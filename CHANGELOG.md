@@ -1,3 +1,10 @@
+## Part 1.9 — 2026-12-09
+
+- **Fact-check replies.** When someone posts a statement that a field guide clearly contradicts, the bot replies with a short, friendly "🔎 Quick fact check", cites the guide and adds a Read-the-full-guide button. The AI must return an explicit verdict; it only replies on CONTRADICTED, with numbers that appear in the guide. Skips questions, opinions, predictions, personal posts, links and anything the security monitor flagged. Separate limits from questions: one check per channel per minute, 10-minute quiet period after a correction, 15 per member and 150 per server a day. `AI_FACT_CHECK=false` turns it off.
+- **Passive replies cover every public group** (`PASSIVE_REPLY_CATEGORIES=all` by default). Bot / Deployment stays moderator-only; disclaimers still apply.
+- **Security monitor unchanged and still first.** Posted secrets and seed/key requests are still deleted, the author DM'd and mods alerted before any AI step runs. New tests drive real messages through the full handler to prove it, and flagged messages never get a second (AI) reply stacked on the monitor's warning.
+- 484 tests.
+
 ## Part 1.8 — 2026-12-09
 
 - **Free hosted AI answers** (`ai_answer.py`). Questions get a short answer written from the best-matching field guides, citing them, with a button to the full guide. Chain: Gemini models → Groq → Gemma, each resting while rate limited or out of daily quota; topic cards if all are unavailable. Invented numbers are rejected. Direct questions no guide covers get a labeled general answer; passive replies never do. Per-member and server daily limits, 6-hour answer cache. Questions containing wallet secrets are refused and never sent.

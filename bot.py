@@ -125,10 +125,11 @@ try:
     DIRECT_REPLY_COOLDOWN = max(0, int(os.getenv("DIRECT_REPLY_COOLDOWN", "10")))
 except ValueError:
     DIRECT_REPLY_COOLDOWN = 10
-# Only low-risk categories may answer unsolicited messages. Safety-critical,
-# financial, tax, legal, and security topics remain available through direct requests.
+# Which menu groups may answer unsolicited messages. "all" (the default since Part 1.9) covers
+# every public group; Bot / Deployment topics stay moderator-only either way. Set a comma-separated
+# list (e.g. "tech & troubleshooting,xrp") to narrow it. Category disclaimers still apply.
 DEFAULT_PASSIVE_REPLY_CATEGORIES = {
-    "tech & troubleshooting",
+    "all",
 }
 PASSIVE_REPLY_CATEGORIES = {
     item.strip().casefold() for item in os.getenv(
@@ -198,6 +199,20 @@ ai_limiter = ai_answer.UsageLimiter(
     total_daily=ai_answer._env_int("AI_DAILY_LIMIT", 600),
 )
 ai_cache = ai_answer.AnswerCache()
+
+# Fact-check replies: when a member posts a statement a field guide clearly contradicts, the bot replies
+# with a short, friendly correction. Only on strong guide matches, never on opinions or predictions.
+AI_FACT_CHECK = _env_bool("AI_FACT_CHECK", True)
+FACT_CHECK_THRESHOLD = min(1.0, max(0.0, ai_answer._env_float("FACT_CHECK_THRESHOLD", 0.55)))
+FACT_CHECK_CHANNEL_COOLDOWN = max(0, ai_answer._env_int("FACT_CHECK_CHANNEL_COOLDOWN_SECONDS", 600))
+FACT_CHECK_CHANNEL_CHECK_INTERVAL = max(0, ai_answer._env_int("FACT_CHECK_CHANNEL_CHECK_INTERVAL_SECONDS", 60))
+fact_check_limiter = ai_answer.UsageLimiter(
+    user_cooldown=ai_answer._env_float("FACT_CHECK_USER_COOLDOWN_SECONDS", 120),
+    user_daily=ai_answer._env_int("FACT_CHECK_USER_DAILY_LIMIT", 15),
+    total_daily=ai_answer._env_int("FACT_CHECK_DAILY_LIMIT", 150),
+)
+last_fact_check_reply: dict[tuple, float] = {}
+last_fact_check_attempt: dict[tuple, float] = {}
 
 
 # ============================================================
@@ -721,7 +736,9 @@ def passive_topic_allowed(entry: dict) -> bool:
     """Allow passive replies by exact category or by top-level menu group (e.g. 'tech & troubleshooting')."""
     category = str(entry.get("category", "")).strip().casefold()
     group = category.split("/")[0].strip()
-    return (category in PASSIVE_REPLY_CATEGORIES or group in PASSIVE_REPLY_CATEGORIES) and not is_internal_topic("", entry)
+    if is_internal_topic("", entry):
+        return False
+    return "all" in PASSIVE_REPLY_CATEGORIES or category in PASSIVE_REPLY_CATEGORIES or group in PASSIVE_REPLY_CATEGORIES
 
 
 def exact_keyword_match(query: str, allow_internal: bool = False):
@@ -2640,6 +2657,84 @@ async def genius_check(interaction: discord.Interaction, test_ai: bool = False, 
 
 
 # ============================================================
+# FACT-CHECK REPLIES
+# ============================================================
+
+def fact_check_best_match(content: str) -> Optional[dict]:
+    """A strong, member-facing guide match for a statement, or None."""
+    semantic = confident_semantic_match(content, FACT_CHECK_THRESHOLD)
+    if semantic:
+        best = {"key": semantic[0], "entry": semantic[1], "score": semantic[2], "method": "semantic"}
+    else:
+        lexical = _lexical_scores(content)
+        if not lexical:
+            return None
+        key, score = max(lexical.items(), key=lambda item: item[1])
+        if score < max(LEXICAL_THRESHOLD, PASSIVE_SEMANTIC_THRESHOLD):
+            return None
+        best = {"key": key, "entry": genius_db[key], "score": score, "method": "lexical"}
+    if is_internal_topic(best["key"], best["entry"]) or not passive_topic_allowed(best["entry"]):
+        return None
+    return best
+
+
+def build_fact_check_embed(result) -> discord.Embed:
+    embed = discord.Embed(title="🔎 Quick fact check", description=result.text[:4000], color=discord.Color.gold())
+    lines = [f"[{i}] **{title_}** — `/genius {title_}`" for i, (_, title_, _cat) in enumerate(result.topics[:3], 1)]
+    if lines:
+        embed.add_field(name="From the Genius field guides", value="\n".join(lines)[:1000], inline=False)
+    embed.set_footer(text="Genius checks statements against its field guides and only speaks up when a guide clearly "
+                          f"disagrees. Think it's wrong? Ask with /genius. • {result.model.split('/', 1)[-1]}")
+    if result.topics:
+        apply_disclaimer(embed, result.topics[0][2])
+    return embed
+
+
+async def maybe_fact_check(message: discord.Message, content: str) -> bool:
+    """Reply with a correction when a field guide clearly contradicts the statement. True if it replied."""
+    if not (AI_FACT_CHECK and ai_ready()):
+        return False
+    now = discord.utils.utcnow().timestamp()
+    channel_key = (message.guild.id, message.channel.id)
+    if now - last_fact_check_reply.get(channel_key, 0) < FACT_CHECK_CHANNEL_COOLDOWN:
+        return False
+    if now - last_fact_check_attempt.get(channel_key, 0) < FACT_CHECK_CHANNEL_CHECK_INTERVAL:
+        return False
+    if fact_check_limiter.check(message.author.id):
+        return False
+    if security_monitor.scan_message(content).has_secret:
+        return False
+    best = await asyncio.to_thread(fact_check_best_match, content)
+    if not best:
+        return False
+    matches = await asyncio.to_thread(ai_context_matches, content, best, False, True)
+    last_fact_check_attempt[channel_key] = now
+    fact_check_limiter.record(message.author.id)
+    try:
+        result = await ai_answer.fact_check(ai_engine, content, matches)
+    except ai_answer.AIUnavailable as exc:
+        print(f"[FACT CHECK] skipped, AI unavailable: {exc}")
+        return False
+    if not result:
+        return False
+    embed = build_fact_check_embed(result)
+    view = TopicCardView(result.topics[0][0]) if result.topics else None
+    kwargs = {"embed": embed}
+    if view is not None:
+        kwargs["view"] = view
+    try:
+        sent = await message.reply(mention_author=False, **kwargs)
+    except discord.HTTPException as exc:
+        print(f"[FACT CHECK ERROR] {type(exc).__name__}: {exc}")
+        return False
+    if view is not None:
+        view.message = sent
+    last_fact_check_reply[channel_key] = now
+    print(f"[FACT CHECK] corrected a statement in #{getattr(message.channel, 'name', '?')} using {result.topics[0][0] if result.topics else '?'}")
+    return True
+
+
+# ============================================================
 # PASSIVE AUTO-REPLY
 # ============================================================
 
@@ -2845,6 +2940,17 @@ async def on_message(message: discord.Message):
         passive_enabled and not direct and not addressed_to_someone_else
         and looks_like_question(content) and passive_channel_allowed(message.channel.id)
     )
+    # The security monitor (which ran first, above) already answered anything it flagged:
+    # don't stack a passive reply or fact check on top of its warning.
+    flagged = bool(security_monitor.scan_message(content).findings)
+    if flagged and not direct:
+        passive = False
+    if (passive_enabled and not direct and not addressed_to_someone_else and not flagged
+            and not looks_like_question(content) and ai_answer.looks_like_claim(content)
+            and passive_channel_allowed(message.channel.id)):
+        await maybe_fact_check(message, content)
+        await bot.process_commands(message)
+        return
     if not ((direct and direct_enabled) or passive):
         await bot.process_commands(message)
         return

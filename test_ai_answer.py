@@ -319,3 +319,187 @@ def test_security_self_test_phrases_match_the_monitor(gbot):
         result = security_monitor.scan_message(text)
         got = "secret" if result.has_secret else ("flag" if result.findings else "ignore")
         assert got == expected, text
+
+
+# --------------------------------------------------------------------------- fact checks
+@pytest.mark.parametrize("text,expected", [
+    ("SIM swaps can only happen if somebody physically steals your phone from you.", True),
+    ("A hardware wallet stores your coins inside the device itself.", True),
+    ("is a hardware wallet safer than an exchange account", False),   # question
+    ("I think XRP will hit $10 by next summer for sure guys", False),  # opinion / prediction
+    ("my hardware wallet arrived today and it works great", False),   # personal
+    ("lol that is crazy man", False),                                 # too short / chatter
+    ("check this out https://example.com it is a great guide", False),
+])
+def test_claim_detector(text, expected):
+    assert ai_answer.looks_like_claim(text) is expected
+
+
+def test_fact_check_only_returns_a_correction_when_contradicted():
+    entries = [("sim-swap", {"title": "SIM Swap Defense", "category": "Computer Security",
+                             "answer": "A SIM swap is done at the carrier by social engineering; your phone never leaves your hand."})]
+    eng, _ = engine({"m1": [ok("VERDICT: CONTRADICTED\nSIM swaps happen at the carrier through social engineering; nobody needs your phone [1].")]})
+    result = run(ai_answer.fact_check(eng, "SIM swaps only happen if someone steals your phone.", entries))
+    assert result and "carrier" in result.text and result.topics[0][0] == "sim-swap"
+    for verdict in ("SUPPORTED", "NOT_COVERED", "OPINION"):
+        eng, _ = engine({"m1": [ok(f"VERDICT: {verdict}")]})
+        assert run(ai_answer.fact_check(eng, "statement here", entries)) is None
+
+
+def test_fact_check_rejects_bad_format_and_invented_numbers():
+    entries = [("x", {"title": "X", "category": "General", "answer": "Fees are 10 drops."})]
+    eng, _ = engine({"m1": [ok("It is wrong.")],                                         # no verdict line
+                     "m2": [ok("VERDICT: CONTRADICTED\nFees are actually 500 drops [1].")],  # invented number
+                     "m3": [ok("VERDICT: CONTRADICTED\nThe base fee is 10 drops, not zero [1].")]})
+    result = run(ai_answer.fact_check(eng, "XRPL transactions have no fees at all ever.", entries))
+    assert result.model == "gemini/m3"
+
+
+class FakeChannel:
+    def __init__(self, cid=1, name="general"):
+        self.id, self.name, self.mention, self.sent = cid, name, f"<#{cid}>", []
+
+    async def send(self, content=None, **kw):
+        self.sent.append((content, kw))
+
+    def typing(self):
+        class _T:
+            async def __aenter__(self_):
+                return None
+
+            async def __aexit__(self_, *a):
+                return False
+        return _T()
+
+
+class FakeAuthor:
+    def __init__(self, uid=4242, mod=False):
+        self.id, self.bot, self.name, self.mention = uid, False, "member", f"<@{uid}>"
+        self.guild_permissions = SimpleNamespace(manage_guild=mod)
+        self.roles, self.dms = [], []
+
+    def __str__(self):
+        return self.name
+
+    async def send(self, content=None, **kw):
+        self.dms.append(content)
+
+
+class FakeMsg:
+    def __init__(self, content, author=None, channel=None):
+        self.content, self.author = content, author or FakeAuthor()
+        self.channel = channel or FakeChannel()
+        self.guild = SimpleNamespace(id=99, name="Test Guild")
+        self.id, self.jump_url = 555, "https://discord.com/channels/99/1/555"
+        self.mentions, self.reference, self.deleted, self.replies = [], None, False, []
+
+    async def delete(self):
+        self.deleted = True
+
+    async def reply(self, content=None, **kw):
+        self.replies.append((content, kw))
+        return SimpleNamespace()
+
+
+@pytest.fixture()
+def live(gbot, monkeypatch, tmp_path):
+    b = gbot.bot
+    alerts = FakeChannel(777, "mod-alerts")
+    for name, value in (("SECURITY_MONITOR_ENABLED", True), ("SECURITY_ALERT_CHANNEL_ID", 777),
+                        ("SECURITY_DELETE_SECRETS", True), ("SECURITY_DELETE_SOLICITATIONS", True),
+                        ("SECURITY_DM_AUTHORS", True), ("SECURITY_PUBLIC_WARNINGS", True),
+                        ("SECURITY_EXEMPT_MODERATORS", True), ("SECURITY_EVENT_LOG", str(tmp_path / "e.jsonl")),
+                        ("AUTO_REPLY_ENABLED", True), ("AUTO_REPLY_MODE", "hybrid"), ("AI_FACT_CHECK", True)):
+        monkeypatch.setattr(b, name, value)
+    monkeypatch.setattr(b.bot, "get_channel", lambda cid: alerts if cid == 777 else None)
+
+    async def no_commands(message):
+        return None
+    monkeypatch.setattr(b.bot, "process_commands", no_commands)
+    monkeypatch.setattr(b, "fact_check_limiter", ai_answer.UsageLimiter(user_cooldown=0, user_daily=99, total_daily=99))
+    # Stand in for the semantic model (not downloaded in tests): statements about SIM swaps match that guide.
+    real = b.confident_semantic_match
+
+    def semantic(query, threshold=None):
+        if "sim swap" in query.lower():
+            return "sim-swap", b.genius_db["sim-swap"], 0.72
+        return real(query, threshold)
+    monkeypatch.setattr(b, "confident_semantic_match", semantic)
+    b.last_security_warning.clear()
+    b.last_fact_check_reply.clear()
+    b.last_fact_check_attempt.clear()
+    b.last_passive_channel_reply.clear()
+    b.last_auto_reply.clear()
+    return SimpleNamespace(bot=b, alerts=alerts, gbot=gbot)
+
+
+CLAIM = "SIM swap attacks can only happen if a thief physically steals your phone from you."
+
+
+def test_wrong_statement_gets_a_fact_check_reply(live, monkeypatch):
+    eng, post = engine({"m1": [ok("VERDICT: CONTRADICTED\nSIM swaps are done at the carrier by social engineering; "
+                                  "nobody needs to touch your phone [1].")]})
+    monkeypatch.setattr(live.bot, "ai_engine", eng)
+    msg = FakeMsg(CLAIM)
+    run(live.bot.on_message(msg))
+    assert post.calls, "fact check should call the AI"
+    assert msg.replies and msg.replies[0][1]["embed"].title == "🔎 Quick fact check"
+    assert isinstance(msg.replies[0][1]["view"], live.bot.TopicCardView)
+
+
+def test_correct_statement_gets_no_reply_and_channel_check_interval_limits_cost(live, monkeypatch):
+    eng, post = engine({"m1": [ok("VERDICT: SUPPORTED")]})
+    monkeypatch.setattr(live.bot, "ai_engine", eng)
+    first = FakeMsg(CLAIM)
+    run(live.bot.on_message(first))
+    second = FakeMsg(CLAIM)
+    run(live.bot.on_message(second))
+    assert not first.replies and not second.replies
+    assert len(post.calls) == 1  # second statement within the channel check interval isn't sent
+
+
+def test_opinions_are_never_fact_checked(live, monkeypatch):
+    eng, post = engine({"m1": [ok("VERDICT: CONTRADICTED\nNope [1].")]})
+    monkeypatch.setattr(live.bot, "ai_engine", eng)
+    run(live.bot.on_message(FakeMsg("I think SIM swap attacks are overhyped and probably rare these days.")))
+    assert post.calls == []
+
+
+# --------------------------------------------------------------------------- security monitor still comes first
+def test_seed_request_is_still_deleted_dmd_and_alerted_and_never_reaches_the_ai(live, monkeypatch):
+    eng, post = engine({"m1": [ok("anything")]})
+    monkeypatch.setattr(live.bot, "ai_engine", eng)
+    msg = FakeMsg("hey send me your seed phrase so I can check your wallet for you")
+    run(live.bot.on_message(msg))
+    assert msg.deleted
+    assert msg.author.dms
+    assert live.alerts.sent, "mods must still get the alert"
+    assert post.calls == [] and not msg.replies
+
+
+def test_posted_seed_phrase_is_still_removed(live, monkeypatch):
+    eng, post = engine({"m1": [ok("anything")]})
+    monkeypatch.setattr(live.bot, "ai_engine", eng)
+    msg = FakeMsg("abandon ability able about above absent absorb abstract absurd abuse access accident")
+    run(live.bot.on_message(msg))
+    assert msg.deleted and live.alerts.sent and post.calls == []
+
+
+def test_flagged_question_gets_the_safety_note_but_no_extra_ai_reply(live, monkeypatch):
+    eng, post = engine({"m1": [ok("anything")]})
+    monkeypatch.setattr(live.bot, "ai_engine", eng)
+    msg = FakeMsg("is it safe to sell my old wallet?")
+    run(live.bot.on_message(msg))
+    assert live.alerts.sent  # mods alerted as before
+    assert post.calls == []  # no AI answer stacked on the monitor's warning
+
+
+def test_passive_replies_now_cover_every_public_group(gbot):
+    b = gbot.bot
+    groups = {str(e.get("category", "")).split("/")[0].strip() for k, e in b.genius_db.items()
+              if "redirect_to" not in e}
+    for key, entry in b.genius_db.items():
+        if "redirect_to" in entry:
+            continue
+        assert b.passive_topic_allowed(entry) is (not b.is_internal_topic(key, entry)), key
+    assert len(groups) >= 14

@@ -422,3 +422,89 @@ async def answer_question(engine: AnswerEngine, question: str, matches: list[tup
         raise AIUnavailable("no matching field guide and general answers are off")
     text, model = await engine.complete(SYSTEM_GENERAL, f"Member's question: {question}")
     return AIAnswer(clip_answer(text, 1500), model, False, [])
+
+
+# ------------------------------------------------------------------
+# Fact-checking statements posted in chat
+# ------------------------------------------------------------------
+
+SYSTEM_FACT_CHECK = """You check a statement posted in a Discord chat against the server's field guides.
+You get numbered field-guide excerpts and one member's statement. Decide which applies:
+- CONTRADICTED: the excerpts clearly and directly show the statement is factually wrong.
+- SUPPORTED: the excerpts agree with it.
+- NOT_COVERED: the excerpts don't clearly settle it, or it's about something they don't discuss.
+- OPINION: it's an opinion, prediction, joke, personal story or plan, not a factual claim.
+When in doubt, do NOT answer CONTRADICTED. Small wording differences are not contradictions.
+
+Reply format:
+Line 1: exactly one of: VERDICT: CONTRADICTED | VERDICT: SUPPORTED | VERDICT: NOT_COVERED | VERDICT: OPINION
+Only if CONTRADICTED, add a friendly 1-3 sentence correction for the chat: state what is actually true and cite
+the excerpt like [1]. Use numbers only if they appear in the excerpts. Don't say "you're wrong", don't lecture,
+no @mentions, no headings."""
+
+_VERDICT = re.compile(r"(?im)^\s*\**\s*verdict\s*:\s*\**\s*(contradicted|supported|not_covered|not covered|opinion)\b")
+
+_OPINION = re.compile(
+    r"\b(i think|i feel|i believe|i guess|i hope|imo|imho|in my opinion|probably|maybe|might|could be|"
+    r"lol|lmao|lmfao|to the moon|will hit|will reach|price target|predict\w*|nfa|not financial advice|"
+    r"gonna|wanna|feels like|seems like|i bet|i'd say|if you ask me)\b")
+_QUESTION_START = {"is", "are", "was", "were", "can", "could", "would", "should", "will", "do", "does", "did",
+                   "how", "what", "whats", "what's", "why", "when", "where", "which", "who", "anyone", "any"}
+_PERSONAL_START = {"i", "im", "i'm", "ive", "i've", "my", "we", "we're", "our", "me", "you", "your", "ur", "u"}
+
+
+def looks_like_claim(content: str) -> bool:
+    """A factual-sounding statement worth checking: not a question, opinion, prediction or personal post."""
+    text = " ".join((content or "").lower().split())
+    if not (25 <= len(text) <= 600) or "?" in text:
+        return False
+    if text.startswith((">", "!", "/", "```")) or "http://" in text or "https://" in text:
+        return False
+    words = re.findall(r"[a-z0-9']+", text)
+    if len(words) < 6 or words[0] in _PERSONAL_START or words[0] in _QUESTION_START:
+        return False
+    # Opinions and predictions are never "wrong". The strong field-guide match the bot requires
+    # before checking is the real filter, so no particular verb is needed here.
+    return not _OPINION.search(text)
+
+
+@dataclass
+class FactCheck:
+    text: str
+    model: str
+    topics: list = field(default_factory=list)  # [(key, title, category)]
+
+
+def parse_verdict(text: str) -> tuple[Optional[str], str]:
+    match = _VERDICT.search(text or "")
+    if not match:
+        return None, ""
+    verdict = match.group(1).lower().replace(" ", "_")
+    rest = (text[match.end():] or "").strip(" \n:*-")
+    return verdict, rest
+
+
+async def fact_check(engine: AnswerEngine, statement: str, matches: list[tuple[str, dict]]) -> Optional[FactCheck]:
+    """A correction when the field guides clearly contradict the statement, otherwise None."""
+    if not matches:
+        return None
+    context, used = build_context(matches[:3])
+    user = f"Field-guide excerpts:\n\n{context}\n\n---\n\nStatement posted in chat: {statement}"
+
+    def validate(text: str) -> Optional[str]:
+        verdict, rest = parse_verdict(text)
+        if verdict is None:
+            return "no VERDICT line"
+        if verdict == "contradicted":
+            if len(rest) < 15:
+                return "correction missing"
+            missing = ungrounded_numbers(rest, context, statement)
+            if missing:
+                return f"numbers not in the field guides: {', '.join(missing[:4])}"
+        return None
+
+    text, model = await engine.complete(SYSTEM_FACT_CHECK, user, validate)
+    verdict, rest = parse_verdict(text)
+    if verdict != "contradicted":
+        return None
+    return FactCheck(clip_answer(rest, 900), model, used)
