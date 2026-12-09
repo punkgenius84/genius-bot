@@ -1,0 +1,36 @@
+WAYNES WORLD AFTER DARK — FULL RECOVERY BUILD
+Build date: 2026-11-10
+
+This is a complete project-folder build, not a partial patch.
+It includes the current bot.py, all JSON knowledge/Academy/resource data,
+all project documentation, tests, helper scripts, requirements, and the
+local pizza instructional image asset.
+
+IMPORTANT: This archive intentionally does NOT contain your .env file or
+Discord bot token. Preserve your existing .env file. Never share it.
+
+INSTALLATION
+1. Stop the running bot.
+2. Make a backup copy of your current waynes_world_after_dark folder.
+3. Extract this archive. It contains a folder named waynes_world_after_dark.
+4. Copy/replace the extracted folder contents into:
+   C:\Users\My Dell PC\Desktop\waynes_world_after_dark
+   Allow files to be replaced, but do NOT delete or replace your existing .env.
+5. Confirm assets\images\pizza-reference-guide.png exists.
+6. From the project folder run:
+   python -m pip install -r requirements.txt
+   python bot.py
+
+OPTIONAL TESTS
+   python -m pip install -r requirements-dev.txt
+   pytest -q
+
+VERIFICATION PERFORMED FOR THIS BUILD
+- bot.py compiles successfully.
+- Full pytest suite: 153 passed.
+- Knowledge base contains 324 topics.
+- Local and HTTPS topic-image validation is supported.
+- Pizza topic uses the bundled local image attachment.
+
+Discord live rendering and login are not tested in this build environment;
+confirm startup and the /academy pizza guide in your own Discord server.

@@ -1,0 +1,2670 @@
+#!/usr/bin/env python3
+"""
+Genius Bot — Community Learning Assistant
+
+Features:
+- Discord slash commands
+- Semantic search using Sentence Transformers
+- Deterministic lexical/title fallback
+- Selective conversational participation
+- Structured learning and tutorials through `/academy`
+- Moderator-only knowledge reload
+- Category browsing
+- Topic listing
+- Search debugging
+"""
+
+import asyncio
+import json
+import os
+import re
+from datetime import datetime, timezone
+from collections import defaultdict
+from pathlib import Path
+from typing import Optional
+
+import discord
+
+import security_monitor
+from discord import app_commands
+from discord.ext import commands
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(BASE_DIR / ".env")
+
+try:
+    from sentence_transformers import SentenceTransformer, util
+except Exception as exc:  # Semantic search is optional; lexical search must still work.
+    SentenceTransformer = None
+    util = None
+    SEMANTIC_IMPORT_ERROR = exc
+else:
+    SEMANTIC_IMPORT_ERROR = None
+
+
+# ============================================================
+# CONFIG
+# ============================================================
+
+DATA_FILE = BASE_DIR / "genius_data.json"
+RESOURCE_FILE = BASE_DIR / "curated_resources.json"
+ACADEMY_GUIDES_FILE = BASE_DIR / "academy_guides.json"
+GAP_LOG_FILE = BASE_DIR / "unanswered_questions.jsonl"
+QUESTION_GAP_LOGGING_ENABLED = os.getenv("QUESTION_GAP_LOGGING_ENABLED", "false").strip().lower() == "true"
+MAX_GAP_LOG_ENTRIES = 2000
+
+TOKEN = os.getenv("DISCORD_BOT_TOKEN", "").strip()
+
+try:
+    GUILD_ID = int(os.getenv("DISCORD_GUILD_ID", "0"))
+except ValueError:
+    GUILD_ID = 0
+
+MOD_ROLE_NAME = os.getenv("MOD_ROLE_NAME", "Moderator").strip()  # Legacy fallback.
+try:
+    MOD_ROLE_ID = int(os.getenv("MOD_ROLE_ID", "0"))
+except ValueError:
+    MOD_ROLE_ID = 0
+
+AUTO_REPLY_ENABLED = (
+    os.getenv("AUTO_REPLY_ENABLED", "true").strip().lower() == "true"
+)
+
+try:
+    AUTO_REPLY_COOLDOWN = int(os.getenv("AUTO_REPLY_COOLDOWN", "300"))
+except ValueError:
+    AUTO_REPLY_COOLDOWN = 300
+
+# hybrid = answer direct mentions/replies plus carefully selected public questions.
+# mentions = only direct mentions/replies; questions = passive questions only; off = no message listener replies.
+AUTO_REPLY_MODE = os.getenv("AUTO_REPLY_MODE", "hybrid").strip().lower()
+if AUTO_REPLY_MODE not in {"off", "mentions", "questions", "hybrid"}:
+    AUTO_REPLY_MODE = "hybrid"
+
+def _parse_id_set(value: str):
+    ids = set()
+    for part in value.split(","):
+        part = part.strip()
+        if part.isdigit() and int(part) > 0:
+            ids.add(int(part))
+    return ids
+
+AUTO_REPLY_CHANNEL_ALLOWLIST = _parse_id_set(os.getenv("AUTO_REPLY_CHANNEL_ALLOWLIST", ""))
+
+# Security monitor: flags wallet/account trading, seed/key requests, shared access,
+# aged-account offers, sybil recruitment, and removes posted wallet secrets.
+def _env_bool(name: str, default: bool) -> bool:
+    return os.getenv(name, "true" if default else "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
+SECURITY_MONITOR_ENABLED = _env_bool("SECURITY_MONITOR_ENABLED", True)
+SECURITY_DELETE_SECRETS = _env_bool("SECURITY_DELETE_SECRETS", True)
+SECURITY_PUBLIC_WARNINGS = _env_bool("SECURITY_PUBLIC_WARNINGS", True)
+# Delete high-severity solicitations (seed/key requests, wallet/account sales, shared access, sybil recruiting).
+# Medium findings and messages phrased as questions are never deleted, only DM'd + reported.
+SECURITY_DELETE_SOLICITATIONS = _env_bool("SECURITY_DELETE_SOLICITATIONS", True)
+SECURITY_DM_AUTHORS = _env_bool("SECURITY_DM_AUTHORS", True)
+SECURITY_EXEMPT_MODERATORS = _env_bool("SECURITY_EXEMPT_MODERATORS", True)
+try:
+    SECURITY_ALERT_CHANNEL_ID = int(os.getenv("SECURITY_ALERT_CHANNEL_ID", "0") or 0)
+except ValueError:
+    SECURITY_ALERT_CHANNEL_ID = 0
+try:
+    SECURITY_WARNING_COOLDOWN = max(0, int(os.getenv("SECURITY_WARNING_COOLDOWN_SECONDS", "600")))
+except ValueError:
+    SECURITY_WARNING_COOLDOWN = 600
+SECURITY_EVENT_LOG = os.getenv("SECURITY_EVENT_LOG", "security_events.jsonl").strip()
+AUTO_REPLY_CHANNEL_DENYLIST = _parse_id_set(os.getenv("AUTO_REPLY_CHANNEL_DENYLIST", ""))
+try:
+    PASSIVE_CHANNEL_COOLDOWN = max(0, int(os.getenv("PASSIVE_CHANNEL_COOLDOWN", "90")))
+except ValueError:
+    PASSIVE_CHANNEL_COOLDOWN = 90
+try:
+    DIRECT_REPLY_COOLDOWN = max(0, int(os.getenv("DIRECT_REPLY_COOLDOWN", "10")))
+except ValueError:
+    DIRECT_REPLY_COOLDOWN = 10
+# Only low-risk categories may answer unsolicited messages. Safety-critical,
+# financial, tax, legal, and security topics remain available through direct requests.
+DEFAULT_PASSIVE_REPLY_CATEGORIES = {
+    "tech & troubleshooting",
+}
+PASSIVE_REPLY_CATEGORIES = {
+    item.strip().casefold() for item in os.getenv(
+        "PASSIVE_REPLY_CATEGORIES",
+        ",".join(sorted(DEFAULT_PASSIVE_REPLY_CATEGORIES)),
+    ).split(",") if item.strip()
+}
+
+SEMANTIC_SEARCH_ENABLED = (
+    os.getenv("SEMANTIC_SEARCH_ENABLED", "true").strip().lower() == "true"
+)
+
+SEMANTIC_MODEL = os.getenv(
+    "SEMANTIC_MODEL",
+    "all-MiniLM-L6-v2",
+).strip()
+
+try:
+    SEMANTIC_THRESHOLD = float(
+        os.getenv("SEMANTIC_THRESHOLD", "0.42")
+    )
+except ValueError:
+    SEMANTIC_THRESHOLD = 0.42
+
+try:
+    SEMANTIC_TOP_K = int(
+        os.getenv("SEMANTIC_TOP_K", "3")
+    )
+except ValueError:
+    SEMANTIC_TOP_K = 3
+
+SEMANTIC_DEBUG = (
+    os.getenv("SEMANTIC_DEBUG", "false").strip().lower() == "true"
+)
+
+# Conservative threshold for the lexical fallback.
+# Semantic search remains the primary matching system.
+LEXICAL_THRESHOLD = 0.42
+try:
+    PASSIVE_SEMANTIC_THRESHOLD = float(os.getenv("PASSIVE_SEMANTIC_THRESHOLD", "0.60"))
+except ValueError:
+    PASSIVE_SEMANTIC_THRESHOLD = 0.60
+PASSIVE_SEMANTIC_THRESHOLD = min(1.0, max(0.0, PASSIVE_SEMANTIC_THRESHOLD))
+SEMANTIC_THRESHOLD = min(1.0, max(0.0, SEMANTIC_THRESHOLD))
+AUTO_REPLY_COOLDOWN = max(0, AUTO_REPLY_COOLDOWN)
+SEMANTIC_TOP_K = max(1, min(25, SEMANTIC_TOP_K))
+
+
+# ============================================================
+# DISCORD SETUP
+# ============================================================
+
+intents = discord.Intents.default()
+# Request the privileged Message Content intent only when passive replies are enabled.
+# Slash commands do not require this intent. This lets command-only deployments work
+# without enabling Message Content in the Discord Developer Portal.
+# The security monitor also needs to read message text.
+intents.message_content = AUTO_REPLY_ENABLED or SECURITY_MONITOR_ENABLED
+
+# ============================================================
+# GLOBAL STATE
+# ============================================================
+
+genius_db = {}
+DOWNLOAD_EXTENSIONS = {".docx", ".pdf", ".txt", ".md"}
+topic_redirects: dict[str, str] = {}
+curated_resources = []
+academy_guides = {}
+semantic_model = None  # Compatibility/debug mirrors; search reads the immutable state pointer.
+semantic_embeddings = None
+semantic_keys = []
+semantic_index_state = None
+
+last_auto_reply = {}
+last_passive_channel_reply = {}
+
+
+# ============================================================
+# DATA LOADING
+# ============================================================
+
+def load_genius_data():
+    """Validate a complete candidate database before replacing live state."""
+    global genius_db
+
+    if not DATA_FILE.exists():
+        raise FileNotFoundError(f"Knowledge file not found: {DATA_FILE}")
+
+    with DATA_FILE.open("r", encoding="utf-8") as f:
+        candidate = json.load(f)
+
+    if not isinstance(candidate, dict):
+        raise ValueError("genius_data.json must contain a JSON object.")
+
+    # Merged duplicate topics are kept as lightweight redirect records so old
+    # topic IDs, bookmarks, and guide references keep resolving to one canonical
+    # chapter. Redirect records never appear in menus or search results.
+    candidate_redirects = {}
+    for key, entry in list(candidate.items()):
+        if isinstance(entry, dict) and "redirect_to" in entry:
+            target = entry.get("redirect_to")
+            if not isinstance(target, str) or not target.strip():
+                raise ValueError(f"Topic {key!r}: redirect_to must be a topic ID.")
+            candidate_redirects[key] = target
+            del candidate[key]
+    for key, target in candidate_redirects.items():
+        if target not in candidate:
+            raise ValueError(f"Redirect {key!r} points to missing or chained topic {target!r}.")
+
+    for key, entry in candidate.items():
+        if not isinstance(key, str) or not isinstance(entry, dict):
+            raise ValueError(f"Invalid topic record: {key!r}")
+        for field in ("title", "category", "answer"):
+            if not isinstance(entry.get(field), str) or not entry[field].strip():
+                raise ValueError(f"Topic {key!r} has a missing/invalid {field}.")
+        if not isinstance(entry.get("keywords", []), list) or not all(
+            isinstance(item, str) and item.strip() for item in entry.get("keywords", [])
+        ):
+            raise ValueError(f"Topic {key!r}: keywords must be a list of non-empty strings.")
+        if not isinstance(entry.get("sources", []), list):
+            raise ValueError(f"Topic {key!r}: sources must be a list.")
+        if not all(
+            isinstance(source, str)
+            and source.strip() == source
+            and source.startswith(("https://", "http://"))
+            and len(source) <= 2048
+            for source in entry.get("sources", [])
+        ):
+            raise ValueError(f"Topic {key!r}: sources must contain clean HTTP(S) URLs no longer than 2048 characters.")
+        downloads = entry.get("downloads", [])
+        if not isinstance(downloads, list) or len(downloads) > 5:
+            raise ValueError(f"Topic {key!r}: downloads must be a list containing at most 5 records.")
+        for download_index, download in enumerate(downloads):
+            if not isinstance(download, dict) or not isinstance(download.get("title"), str) or not download["title"].strip():
+                raise ValueError(f"Topic {key!r}: download {download_index} needs a title.")
+            relative = download.get("path")
+            if not isinstance(relative, str) or not relative.strip() or Path(relative).suffix.lower() not in DOWNLOAD_EXTENSIONS:
+                raise ValueError(f"Topic {key!r}: download {download_index} path must be a .docx, .pdf, .txt, or .md file.")
+            download_path = (BASE_DIR / relative).resolve()
+            try:
+                download_path.relative_to(BASE_DIR.resolve())
+            except ValueError as exc:
+                raise ValueError(f"Topic {key!r}: download {download_index} must stay inside the bot folder.") from exc
+            if not download_path.is_file() or download_path.stat().st_size > 8 * 1024 * 1024:
+                raise ValueError(f"Topic {key!r}: download {download_index} is missing or larger than 8 MB.")
+        images = entry.get("images", [])
+        if not isinstance(images, list) or len(images) > 8:
+            raise ValueError(f"Topic {key!r}: images must be a list containing at most 8 records.")
+        for image_index, image in enumerate(images):
+            if not isinstance(image, dict):
+                raise ValueError(f"Topic {key!r}: image {image_index} must be an object.")
+            for field in ("alt", "caption", "source"):
+                value = image.get(field)
+                if not isinstance(value, str) or not value.strip() or value.strip() != value:
+                    raise ValueError(f"Topic {key!r}: image {image_index} requires a clean {field} string.")
+
+            # Curated images may be either HTTPS-hosted images or local project
+            # attachments. Local assets are used for reliable Discord rendering.
+            image_url = image.get("url")
+            attachment = image.get("attachment")
+            if bool(image_url) == bool(attachment):
+                raise ValueError(
+                    f"Topic {key!r}: image {image_index} must define exactly one of url or attachment."
+                )
+            if image_url is not None:
+                if (not isinstance(image_url, str) or image_url.strip() != image_url
+                        or not image_url.startswith("https://") or len(image_url) > 2048):
+                    raise ValueError(f"Topic {key!r}: image {image_index} URL must be HTTPS and no longer than 2048 characters.")
+                if not image["source"].startswith("https://") or len(image["source"]) > 2048:
+                    raise ValueError(f"Topic {key!r}: image {image_index} source must be an HTTPS attribution/source URL.")
+            else:
+                if (not isinstance(attachment, str) or not attachment.strip()
+                        or attachment.strip() != attachment or len(attachment) > 500):
+                    raise ValueError(f"Topic {key!r}: image {image_index} attachment must be a clean relative path.")
+                asset_path = (BASE_DIR / attachment).resolve()
+                try:
+                    asset_path.relative_to(BASE_DIR.resolve())
+                except ValueError as exc:
+                    raise ValueError(f"Topic {key!r}: image {image_index} attachment escapes the project directory.") from exc
+                if not asset_path.is_file():
+                    raise ValueError(f"Topic {key!r}: image {image_index} attachment file does not exist: {attachment!r}.")
+            if len(image["alt"]) > 500 or len(image["caption"]) > 500:
+                raise ValueError(f"Topic {key!r}: image {image_index} alt text/caption exceeds 500 characters.")
+            for optional_field in ("credit", "license"):
+                optional_value = image.get(optional_field)
+                if optional_value is not None and (
+                    not isinstance(optional_value, str)
+                    or not optional_value.strip()
+                    or optional_value.strip() != optional_value
+                    or len(optional_value) > 300
+                ):
+                    raise ValueError(f"Topic {key!r}: image {image_index} has invalid {optional_field} metadata.")
+        if "summary" in entry and (not isinstance(entry["summary"], str) or not entry["summary"].strip()):
+            raise ValueError(f"Topic {key!r}: summary must be a non-empty string when provided.")
+        if not isinstance(entry.get("related", []), list):
+            raise ValueError(f"Topic {key!r}: related must be a list.")
+        if not all(isinstance(item, str) for item in entry.get("related", [])):
+            raise ValueError(f"Topic {key!r}: related entries must be strings.")
+
+    for key, entry in candidate.items():
+        for related in entry.get("related", []):
+            if related == key or related not in candidate:
+                raise ValueError(f"Topic {key!r}: invalid related topic {related!r}.")
+
+    genius_db = candidate
+    topic_redirects.clear()
+    topic_redirects.update(candidate_redirects)
+    return genius_db
+
+
+def resolve_topic_key(key: str) -> str:
+    """Map a merged/retired topic ID to its canonical chapter ID."""
+    return topic_redirects.get(key, key)
+
+
+def get_topic(key: str):
+    """Return the canonical topic record for a live or redirected topic ID."""
+    return genius_db.get(resolve_topic_key(key))
+
+
+# ============================================================
+# TEXT HELPERS
+# ============================================================
+
+def normalize_text(text: str) -> str:
+    text = text.lower()
+    text = re.sub(r"[^a-z0-9\s]", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+def topic_text(key: str, entry: dict) -> str:
+    """
+    Build the string that gets embedded for semantic search.
+
+    IMPORTANT: this must stay well under the embedding model's token limit
+    (all-MiniLM-L6-v2 hard-truncates at 256 tokens, roughly 1000-1100 characters).
+    A handful of answers in genius_data.json run 1500-4000+ characters; stuffing
+    the full answer in here either gets silently truncated or, even when it fits,
+    dilutes the embedding by averaging meaning across a long block of prose instead
+    of representing what the topic is actually about.
+
+    Fix: entries with a long answer carry a short "summary" field written specifically
+    for embedding. topic_text() uses that when present and falls back to the full
+    answer for entries that are already short enough not to need one. The full
+    "answer" field is untouched and still goes to Discord in build_embed() -- only
+    what gets embedded changes, never what gets displayed.
+    """
+    title = entry.get("title", "")
+    category = entry.get("category", "")
+    keywords = entry.get("keywords", [])
+
+    if isinstance(keywords, list):
+        keyword_text = " ".join(str(x) for x in keywords)
+    else:
+        keyword_text = str(keywords)
+
+    embed_text = entry.get("summary") or entry.get("answer", "")
+
+    return " ".join(
+        [
+            str(key),
+            str(title),
+            str(category),
+            keyword_text,
+            str(embed_text),
+        ]
+    )
+
+
+# ============================================================
+# LEXICAL SEARCH
+# ============================================================
+
+LEXICAL_STOP_WORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "can", "could",
+    "do", "does", "for", "from", "get", "give", "how", "i", "in", "is",
+    "it", "me", "my", "of", "on", "or", "please", "should", "the", "to",
+    "what", "when", "where", "which", "who", "why", "with", "would", "you",
+    "your", "tell", "about", "some", "any", "please", "help", "want", "need",
+    "have", "new",
+}
+
+
+def _topic_anchor_tokens(key: str, entry: dict):
+    """Return topic-identifying words, excluding long answer prose."""
+    keywords = entry.get("keywords", [])
+    if not isinstance(keywords, list):
+        keywords = [str(keywords)]
+    identity = " ".join([
+        str(key), str(entry.get("title", "")), str(entry.get("category", "")),
+        " ".join(str(item) for item in keywords),
+    ])
+    return set(normalize_text(identity).split()) - LEXICAL_STOP_WORDS
+
+
+def _has_topic_anchor(query: str, key: str, entry: dict) -> bool:
+    """Require more than a generic shared word before returning a topic."""
+    query_tokens = set(normalize_text(query).split()) - LEXICAL_STOP_WORDS
+    if not query_tokens:
+        return False
+    overlap = query_tokens.intersection(_topic_anchor_tokens(key, entry))
+    # Multi-word questions need at least two identifying terms. This blocks
+    # accidental matches such as "build a fire" -> "Build a Discord Bot".
+    required = 1 if len(query_tokens) == 1 else 2
+    return len(overlap) >= required
+
+
+_LEXICAL_INDEX_CACHE: dict = {"db_id": None, "size": None, "anchors": {}, "idf": {}, "phrases": {}}
+
+
+def _lexical_index():
+    """Anchor tokens, keyword phrases, and token rarity for the live knowledge base (rebuilt on reload)."""
+    import math
+    cache = _LEXICAL_INDEX_CACHE
+    if cache["db_id"] == id(genius_db) and cache["size"] == len(genius_db):
+        return cache
+    anchors, phrases, document_frequency = {}, {}, {}
+    for key, entry in genius_db.items():
+        tokens = _topic_anchor_tokens(key, entry)
+        anchors[key] = tokens
+        for token in tokens:
+            document_frequency[token] = document_frequency.get(token, 0) + 1
+        keyword_list = entry.get("keywords", []) if isinstance(entry.get("keywords", []), list) else []
+        phrase_sets = []
+        for phrase in [entry.get("title", "")] + keyword_list:
+            phrase_tokens = frozenset(normalize_text(str(phrase)).split()) - LEXICAL_STOP_WORDS
+            if len(phrase_tokens) >= 2:
+                phrase_sets.append(phrase_tokens)
+        phrases[key] = phrase_sets
+    total = max(1, len(genius_db))
+    idf = {token: math.log(1 + total / count) for token, count in document_frequency.items()}
+    cache.update({"db_id": id(genius_db), "size": len(genius_db), "anchors": anchors, "idf": idf, "phrases": phrases})
+    return cache
+
+
+def _lexical_scores(query: str):
+    """Score topic identity, not incidental words buried in long answers.
+
+    Overlap is weighted by how rare each word is across topics, so a topic with
+    a long keyword list cannot win on common words alone; a complete multi-word
+    keyword phrase found in the question earns a bonus.
+    """
+    query_tokens = set(normalize_text(query).split()) - LEXICAL_STOP_WORDS
+    if not query_tokens:
+        return {}
+    index = _lexical_index()
+    idf = index["idf"]
+    default_idf = max(idf.values(), default=1.0)
+    query_weight = sum(idf.get(token, default_idf) for token in query_tokens)
+
+    scores = {}
+    for key, entry in genius_db.items():
+        topic_tokens = index["anchors"].get(key) or _topic_anchor_tokens(key, entry)
+        overlap = query_tokens.intersection(topic_tokens)
+        required = 1 if len(query_tokens) == 1 else 2
+        if len(overlap) < required:
+            continue
+
+        score = sum(idf.get(token, default_idf) for token in overlap) / query_weight
+        best_phrase = max((len(p) for p in index["phrases"].get(key, []) if p <= query_tokens), default=0)
+        if best_phrase:
+            score += 0.15 * best_phrase / len(query_tokens)
+        title_tokens = set(normalize_text(entry.get("title", "")).split())
+        title_overlap = query_tokens.intersection(title_tokens)
+        if title_overlap:
+            # Reward title agreement, but normalize by title length so a broad
+            # one-word concept beats a narrower subtopic on a generic query.
+            score += 0.20 * len(title_overlap) / len(query_tokens) / max(1, len(title_tokens))
+        scores[key] = score
+    return scores
+
+
+def find_match(query: str):
+    """
+    Existing deterministic keyword/title matching used by
+    passive auto-replies.
+    """
+
+    query_clean = normalize_text(query)
+
+    if not query_clean:
+        return None
+
+    # Exact case-sensitive slug wins before normalized aliases (important for
+    # distinct identifiers such as `rLUSD` and `rlusd`).
+    if query in genius_db:
+        return query, genius_db[query]
+
+    # Exact normalized slug match.
+    for key, entry in genius_db.items():
+        if query_clean == normalize_text(key):
+            return key, entry
+
+    # Exact title match.
+    for key, entry in genius_db.items():
+        title = entry.get("title", "")
+
+        if query_clean == normalize_text(title):
+            return key, entry
+
+    scores = _lexical_scores(query)
+
+    if not scores:
+        return None
+
+    key = max(scores, key=scores.get)
+
+    if scores[key] <= 0:
+        return None
+
+    return key, genius_db[key]
+
+
+def confident_lexical_match(query: str):
+    """
+    Conservative lexical fallback.
+
+    Semantic search is the primary matching system. This fallback
+    only returns a result when the lexical evidence is strong enough
+    to justify an answer.
+
+    Exact topic/title matches are always accepted. Otherwise, the
+    normalized lexical score must clear LEXICAL_THRESHOLD.
+    """
+
+    query_clean = normalize_text(query)
+
+    # Strongest possible match: preserve exact case-sensitive identifiers.
+    if query in genius_db:
+        return query, genius_db[query]
+
+    # Then accept normalized slug or exact title aliases.
+    for key, entry in genius_db.items():
+        title = normalize_text(entry.get("title", ""))
+
+        if query_clean == normalize_text(key) or query_clean == title:
+            return key, entry
+
+    # Score the query against the knowledge base.
+    scores = _lexical_scores(query)
+
+    if not scores:
+        return None
+
+    key = max(scores, key=scores.get)
+    score = scores.get(key, 0.0)
+
+    # Reject weak/incidental keyword matches.
+    if score < LEXICAL_THRESHOLD:
+        return None
+
+    return key, genius_db[key]
+
+
+# ============================================================
+# SEMANTIC SEARCH
+# ============================================================
+
+def build_semantic_index():
+    """Build a replacement semantic index off-thread; swap only after success.
+
+    On failure the previous working index remains available. At startup that means
+    lexical fallback remains active until a successful build completes.
+    """
+    global semantic_model, semantic_embeddings, semantic_keys, semantic_index_state
+
+    if not SEMANTIC_SEARCH_ENABLED:
+        print("[SEARCH] Semantic search disabled; using lexical search.")
+        return False
+    if SentenceTransformer is None or util is None:
+        print(f"[SEARCH] Semantic dependencies unavailable: {SEMANTIC_IMPORT_ERROR}")
+        return False
+
+    try:
+        model = SentenceTransformer(SEMANTIC_MODEL)
+        keys = list(genius_db.keys())
+        documents = [topic_text(key, genius_db[key]) for key in keys]
+        embeddings = model.encode(
+            documents, convert_to_tensor=True,
+            normalize_embeddings=True, show_progress_bar=False,
+        )
+        # One pointer assignment publishes the complete, internally consistent index.
+        semantic_index_state = (model, tuple(keys), embeddings)
+        semantic_model, semantic_keys, semantic_embeddings = model, keys, embeddings
+        print(f"[SEARCH] Semantic index ready: {len(keys)} topics using {SEMANTIC_MODEL}")
+        return True
+    except Exception as exc:
+        print(f"[SEARCH] Semantic index rebuild failed; keeping prior index (if any): {type(exc).__name__}: {exc}")
+        return False
+
+
+def search_genius(query: str, top_k: Optional[int] = None):
+    # Snapshot a single immutable index generation so reload cannot mix model,
+    # keys, and embeddings from different builds.
+    index_state = semantic_index_state
+    if not query or not query.strip() or not index_state:
+        return []
+    model, keys, embeddings = index_state
+    if top_k is None:
+        top_k = SEMANTIC_TOP_K
+    top_k = max(1, min(int(top_k), 25, len(keys)))
+    try:
+        query_embedding = model.encode(
+            query, convert_to_tensor=True, normalize_embeddings=True,
+        )
+        scores = util.cos_sim(query_embedding, embeddings)[0]
+        top_results = scores.topk(min(top_k, len(keys)))
+        results = []
+        for score, index in zip(top_results.values, top_results.indices):
+            key = keys[int(index)]
+            if key in genius_db:
+                results.append({"key": key, "entry": genius_db[key], "score": float(score)})
+        return results
+    except Exception as exc:
+        print(f"[SEARCH] Semantic query failed; lexical fallback active: {type(exc).__name__}: {exc}")
+        return []
+
+
+def confident_semantic_match(query: str, threshold: Optional[float] = None):
+    results = search_genius(query, SEMANTIC_TOP_K)
+    if not results:
+        return None
+    required_threshold = SEMANTIC_THRESHOLD if threshold is None else threshold
+    for candidate in results:
+        if SEMANTIC_DEBUG:
+            print(f"[SEMANTIC] query={query!r} candidate={candidate['key']!r} score={candidate['score']:.3f}")
+        if candidate["score"] < required_threshold:
+            continue
+        # Similarity alone is not enough: require topic-specific lexical support.
+        # This prevents semantically adjacent but unrelated results from being
+        # presented as factual answers while still allowing a valid lower-ranked hit.
+        if not _has_topic_anchor(query, candidate["key"], candidate["entry"]):
+            if SEMANTIC_DEBUG:
+                print(f"[SEMANTIC] rejected unsupported topic anchor: {candidate['key']!r}")
+            continue
+        return candidate["key"], candidate["entry"], candidate["score"]
+    return None
+
+
+# ============================================================
+# COMBINED SEARCH
+# ============================================================
+
+def is_internal_topic(key: str, entry: dict | None = None) -> bool:
+    """Deployment documentation is never exposed through member-facing features."""
+    entry = entry if isinstance(entry, dict) else genius_db.get(key, {})
+    return str(entry.get("category", "")).strip().casefold() == "bot / deployment"
+
+
+def member_can_manage_genius(member) -> bool:
+    permissions = getattr(member, "guild_permissions", None)
+    if permissions and getattr(permissions, "manage_guild", False):
+        return True
+    roles = getattr(member, "roles", [])
+    if MOD_ROLE_ID and any(getattr(role, "id", None) == MOD_ROLE_ID for role in roles):
+        return True
+    # Backward-compatible name fallback; configure MOD_ROLE_ID for reliable access control.
+    return bool(MOD_ROLE_NAME and MOD_ROLE_NAME in {getattr(role, "name", "") for role in roles})
+
+
+def can_manage_genius(interaction: discord.Interaction) -> bool:
+    return member_can_manage_genius(interaction.user)
+
+
+def passive_topic_allowed(entry: dict) -> bool:
+    """Allow passive replies by exact category or by top-level menu group (e.g. 'tech & troubleshooting')."""
+    category = str(entry.get("category", "")).strip().casefold()
+    group = category.split("/")[0].strip()
+    return (category in PASSIVE_REPLY_CATEGORIES or group in PASSIVE_REPLY_CATEGORIES) and not is_internal_topic("", entry)
+
+
+def exact_keyword_match(query: str, allow_internal: bool = False):
+    """Resolve a complete keyword phrase before semantic similarity can drift.
+
+    Meaningful query tokens must match the complete keyword phrase. This lets
+    `/genius pizza` select the Pizza Guide without allowing a generic word such
+    as "phishing" or "wifi" inside a longer question to hijack retrieval.
+    """
+    query_tokens = set(normalize_text(query).split()) - LEXICAL_STOP_WORDS
+    if not query_tokens:
+        return None
+    matches = []
+    for key, entry in genius_db.items():
+        if is_internal_topic(key, entry) and not allow_internal:
+            continue
+        keywords = entry.get("keywords", [])
+        if not isinstance(keywords, list):
+            continue
+        for keyword in keywords:
+            phrase_tokens = set(normalize_text(str(keyword)).split()) - LEXICAL_STOP_WORDS
+            if phrase_tokens and phrase_tokens == query_tokens:
+                matches.append(key)
+                break
+    matches = list(dict.fromkeys(matches))
+    if len(matches) == 1:
+        key = matches[0]
+        return {"key": key, "entry": genius_db[key], "score": 1.0, "method": "keyword"}
+    return None
+
+
+def get_best_match(query: str, allow_internal: bool = False):
+    """Prefer exact identifiers/titles, then semantic, then lexical evidence."""
+    query_clean = normalize_text(query)
+    query = resolve_topic_key(query.strip()) if query.strip() in topic_redirects else query
+    if query in genius_db:
+        if is_internal_topic(query, genius_db[query]) and not allow_internal:
+            return None
+        return {"key": query, "entry": genius_db[query], "score": 1.0, "method": "exact"}
+    if query_clean:
+        for key, entry in genius_db.items():
+            if query_clean == normalize_text(key) or query_clean == normalize_text(entry.get("title", "")):
+                if is_internal_topic(key, entry) and not allow_internal:
+                    return None
+                return {"key": key, "entry": entry, "score": 1.0, "method": "exact"}
+
+    keyword_match = exact_keyword_match(query, allow_internal=allow_internal)
+    if keyword_match:
+        return keyword_match
+
+    semantic_match = confident_semantic_match(query)
+
+    if semantic_match and (allow_internal or not is_internal_topic(semantic_match[0], semantic_match[1])):
+        return {
+            "key": semantic_match[0],
+            "entry": semantic_match[1],
+            "score": semantic_match[2],
+            "method": "semantic",
+        }
+
+    lexical_scores = _lexical_scores(query)
+    if lexical_scores:
+        eligible = [(key, score) for key, score in lexical_scores.items()
+                    if allow_internal or not is_internal_topic(key, genius_db[key])]
+        if eligible:
+            key, score = max(eligible, key=lambda item: item[1])
+            if score >= LEXICAL_THRESHOLD:
+                return {"key": key, "entry": genius_db[key], "score": None, "method": "lexical"}
+
+    return None
+
+
+# ============================================================
+# EMBEDS
+# ============================================================
+
+def render_discord_markdown(text: str) -> str:
+    """Convert Markdown tables into readable Discord-native sections.
+
+    Discord does not render Markdown tables. Leaving pipe-delimited source in an
+    embed makes field manuals look broken, so each table row becomes a compact
+    labeled block. Paragraph boundaries are retained for safe page splitting.
+    """
+    lines = str(text or "").splitlines()
+    output = []
+    index = 0
+
+    def cells(line):
+        value = line.strip()
+        if value.startswith("|"):
+            value = value[1:]
+        if value.endswith("|"):
+            value = value[:-1]
+        return [part.strip() for part in value.split("|")]
+
+    def is_separator(line):
+        parts = cells(line)
+        return bool(parts) and all(
+            part and all(char in "-: " for char in part) and "-" in part
+            for part in parts
+        )
+
+    while index < len(lines):
+        if ("|" in lines[index] and index + 1 < len(lines)
+                and "|" in lines[index + 1] and is_separator(lines[index + 1])):
+            headers = cells(lines[index])
+            index += 2
+            rendered_rows = []
+            while index < len(lines) and "|" in lines[index] and lines[index].strip():
+                values = cells(lines[index])
+                if len(values) == len(headers):
+                    label = values[0] or f"Item {len(rendered_rows) + 1}"
+                    details = [
+                        f"• **{header}:** {value}"
+                        for header, value in zip(headers[1:], values[1:])
+                        if value
+                    ]
+                    rendered_rows.append("**" + label + "**" + ("\n" + "\n".join(details) if details else ""))
+                else:
+                    rendered_rows.append(" • ".join(value for value in values if value))
+                index += 1
+            output.append("\n\n".join(rendered_rows))
+            continue
+        output.append(lines[index])
+        index += 1
+
+    return "\n".join(output)
+
+
+# --- Category disclaimers -------------------------------------------------
+DISCLAIMER_FINANCE = "⚠️ Educational only — not financial or investment advice. DYOR."
+DISCLAIMER_LEGAL_TAX = "⚠️ Educational only — not legal or tax advice. Ask a licensed attorney or CPA about your situation."
+DISCLAIMER_MEDICAL_FOOD = "⚠️ Educational only — not medical advice. Emergency: call 911. If you can't 100% ID it, don't eat it."
+DISCLAIMER_SECURITY_TESTING = "⚠️ Educational only — test only systems you own or have written permission to test."
+
+
+def category_disclaimer(category: str) -> str:
+    """Return the disclaimer line for a topic category or menu group ('' if none applies)."""
+    c = str(category or "").casefold()
+    if any(word in c for word in ("tax", "llc", "trust", "estate")):
+        return DISCLAIMER_LEGAL_TAX
+    if any(word in c for word in ("crypto", "xrp", "banking", "finance")):
+        return DISCLAIMER_FINANCE
+    if any(word in c for word in ("first aid", "food", "forag", "harvest", "canning")):
+        return DISCLAIMER_MEDICAL_FOOD
+    if "pentest" in c or "defensive security" in c:
+        return DISCLAIMER_SECURITY_TESTING
+    return ""
+
+
+def apply_disclaimer(embed, category: str):
+    """Prefix the embed footer with the category disclaimer (footer limit 2048)."""
+    line = category_disclaimer(category)
+    if not line:
+        return embed
+    current = embed.footer.text if embed.footer and embed.footer.text else ""
+    embed.set_footer(text=(f"{line}\n{current}" if current else line)[:2048])
+    return embed
+
+
+def build_embed(
+    key: str,
+    entry: dict,
+    method: str = "semantic",
+    score: Optional[float] = None,
+):
+    """Build a Discord embed while respecting both per-field and total limits."""
+    title = str(entry.get("title", key))[:256]
+    answer = render_discord_markdown(str(entry.get("answer", "No answer is available for this topic.")))
+    category = str(entry.get("category", "General"))[:256]
+
+    # Discord allows a 4,096-character embed description and 6,000 combined
+    # characters per embed. Use the full description capacity; delivery helpers
+    # below send continuation pages as separate messages for genuinely longer
+    # knowledge entries instead of silently cutting off the answer.
+    description_limit = 4096
+    description = answer[:description_limit]
+    if len(answer) > description_limit:
+        description = answer[:description_limit].rsplit(" ", 1)[0]
+
+    embed = discord.Embed(
+        title=title,
+        description=description,
+        color=discord.Color.blurple(),
+    )
+    embed.add_field(name="Category", value=category or "General", inline=True)
+
+    # Display only the image explicitly curated for this exact topic.
+    add_topic_image(embed, entry)
+
+    sources = entry.get("sources", [])
+    if sources:
+        # Keep complete URLs where possible; never slice a URL mid-link.
+        source_lines = []
+        remaining = 600
+        for url in sources[:4]:
+            line = f"• {str(url)}"
+            if len(line) > remaining:
+                break
+            source_lines.append(line)
+            remaining -= len(line) + 1
+        if source_lines:
+            embed.add_field(name="Sources", value="\n".join(source_lines), inline=False)
+    else:
+        embed.add_field(
+            name="Source note",
+            value="No source links are attached to this knowledge entry. Verify time-sensitive or high-stakes details against current primary sources.",
+            inline=False,
+        )
+
+    related = entry.get("related", [])
+    valid_related = [str(item) for item in related if item in genius_db
+                     and not is_internal_topic(item, genius_db[item])]
+    if valid_related:
+        related_titles = [str(genius_db[item].get("title", item)) for item in valid_related[:6]]
+        related_text = ", ".join(related_titles)
+        embed.add_field(name="Related topics", value=related_text[:600], inline=False)
+
+    if method == "exact":
+        embed.set_footer(text="Exact topic/title match • verify current details where applicable")
+    elif method == "semantic" and score is not None:
+        embed.set_footer(text=f"Genius semantic match • similarity {score:.2f}; not a factual confidence score")
+    elif method == "lexical":
+        embed.set_footer(text="Genius keyword/title fallback • verify current rules/details for high-stakes decisions")
+
+    apply_disclaimer(embed, entry.get("category", ""))
+    return embed
+
+
+def build_embed_pages(key: str, entry: dict, method: str = "semantic", score: Optional[float] = None):
+    """Build one or more complete Discord embeds without dropping long answers."""
+    answer = render_discord_markdown(str(entry.get("answer", "No answer is available for this topic.")))
+    limit = 3900  # leaves room for title/footer/metadata within Discord's 6,000 total
+    chunks = []
+    remaining = answer.strip()
+    while remaining:
+        if len(remaining) <= limit:
+            chunks.append(remaining)
+            break
+        cut = remaining.rfind("\n\n", 0, limit)
+        if cut < limit // 2:
+            cut = remaining.rfind(" ", 0, limit)
+        if cut < limit // 2:
+            cut = limit
+        chunks.append(remaining[:cut].rstrip())
+        remaining = remaining[cut:].lstrip()
+    if not chunks:
+        chunks = [""]
+
+    pages = []
+    for index, chunk in enumerate(chunks, start=1):
+        page_entry = dict(entry)
+        page_entry["answer"] = chunk
+        if index > 1:
+            page_entry["title"] = f"{entry.get('title', key)} (continued {index}/{len(chunks)})"
+            page_entry["images"] = []  # the image file is uploaded with page 1 only
+        if index < len(chunks):
+            page_entry["sources"] = []
+            page_entry["related"] = []
+        pages.append(build_embed(key, page_entry, method, score))
+    return pages
+
+
+async def send_embed_pages(destination, key: str, entry: dict, method: str = "semantic", score: Optional[float] = None, *, reply: bool = False, ephemeral: bool = False):
+    """Deliver an answer without flooding the channel.
+
+    Short answers are sent whole. Long field-guide chapters are delivered as one
+    message: a private paginated guide for ephemeral slash-command replies, or a
+    compact public card whose buttons open private copies for each member.
+    """
+    rendered = render_discord_markdown(str(entry.get("answer", "")))
+    if len(rendered) > 3900:
+        files = topic_image_files(entry)
+        if hasattr(destination, "followup") and ephemeral:
+            view = AcademyLearnPaginationView(key, 0)
+            view.message = await destination.followup.send(
+                embed=build_learning_page_embed(key, entry, 0), view=view, files=files, ephemeral=True, wait=True)
+            return
+        embed = build_topic_card_embed(key, entry, method, score)
+        view = TopicCardView(key)
+        if reply:
+            view.message = await destination.reply(embed=embed, files=files, view=view, mention_author=False)
+        elif hasattr(destination, "followup"):
+            view.message = await destination.followup.send(embed=embed, files=files, view=view, ephemeral=ephemeral, wait=True)
+        else:
+            view.message = await destination.channel.send(embed=embed, files=files, view=view)
+        return
+    pages = build_embed_pages(key, entry, method, score)
+    for index, embed in enumerate(pages):
+        files = topic_image_files(entry) if index == 0 else []
+        if index == 0 and reply:
+            await destination.reply(embed=embed, files=files, mention_author=False)
+        elif hasattr(destination, "followup"):
+            await destination.followup.send(embed=embed, files=files, ephemeral=ephemeral)
+        else:
+            await destination.channel.send(embed=embed, files=files)
+
+
+
+# Reading views stay live this long after the LAST click (discord.py restarts the timer on every
+# interaction). Long field-guide pages take more than 5 minutes to read.
+READING_VIEW_TIMEOUT = int(os.getenv("READING_VIEW_TIMEOUT_SECONDS", "1800"))
+MENU_VIEW_TIMEOUT = int(os.getenv("MENU_VIEW_TIMEOUT_SECONDS", "900"))
+
+TUTORIAL_PAGE_BUDGET = 3900  # Discord caps an embed at 6,000 characters in total; leave room for title, image, references, footer.
+TUTORIAL_FIELDS_PER_PAGE = 20  # Discord allows 25 fields; leave room for metadata.
+
+
+def _chunk_field_lines(name: str, lines: list[str], limit: int = 1000) -> list[tuple[str, str]]:
+    """Split a list of lines into Discord field values without cutting a line."""
+    fields: list[tuple[str, str]] = []
+    current = ""
+    for line in lines:
+        line = str(line)
+        if len(line) > limit:
+            line = line[: limit - 1].rsplit(" ", 1)[0] + "…"
+        addition = ("\n" if current else "") + line
+        if current and len(current) + len(addition) > limit:
+            fields.append((name if not fields else f"{name} (cont.)", current))
+            current = line
+        else:
+            current += addition
+    if current:
+        fields.append((name if not fields else f"{name} (cont.)", current))
+    return fields
+
+
+def tutorial_fields(key: str, entry: dict) -> list[tuple[str, str]]:
+    """Every tutorial section as (field name, value) pairs, in teaching order."""
+    lesson = entry.get("tutorial")
+    if not isinstance(lesson, dict):
+        return []
+    fields: list[tuple[str, str]] = [
+        ("Level", str(lesson.get("level", "Self-paced"))[:200]),
+        ("Estimated time", str(lesson.get("duration", "Self-paced"))[:200]),
+    ]
+    for field_name, field_key in (("Before you begin", "prerequisites"), ("What you need", "equipment")):
+        values = lesson.get(field_key, [])
+        if values:
+            fields += _chunk_field_lines(field_name, [f"• {value}" for value in values])
+    steps = lesson.get("steps", [])
+    step_lines = []
+    for index, step in enumerate(steps[:14], 1):
+        if isinstance(step, dict):
+            step_lines.append(f"**{index}. {step.get('title', f'Step {index}')}**\n{step.get('detail', '')}")
+        else:
+            step_lines.append(f"**{index}.** {step}")
+    # Each step stays whole; long walkthroughs continue across fields and pages.
+    part = 1
+    current = ""
+    for chunk in step_lines:
+        chunk = chunk[:1000]
+        addition = ("\n\n" if current else "") + chunk
+        if current and len(current) + len(addition) > 1000:
+            fields.append((f"Walkthrough (part {part})", current))
+            part += 1
+            current = chunk
+        else:
+            current += addition
+    if current:
+        fields.append((f"Walkthrough (part {part})", current))
+    for field_name, field_key in (("Practice scenario", "practice_scenario"), ("Example exchange", "sample_exchange"),
+                                  ("Verify the result", "verification"), ("Check your work", "assessment"),
+                                  ("Answer key (tap to reveal)", "answer_key"),
+                                  ("Safety and stop conditions", "safety_stop"), ("What to do next", "next_steps"),
+                                  ("Worksheet", "worksheet")):
+        value = lesson.get(field_key)
+        if not value:
+            continue
+        if field_key == "answer_key" and isinstance(value, list):
+            fields += _chunk_field_lines(field_name, [f"{n}. ||{item}||" for n, item in enumerate(value, 1)])
+        elif field_key == "assessment" and isinstance(value, list):
+            fields += _chunk_field_lines(field_name, [f"{n}. {item}" for n, item in enumerate(value, 1)])
+        elif isinstance(value, list):
+            fields += _chunk_field_lines(field_name, [f"• {item}" for item in value])
+        elif isinstance(value, dict) and field_key == "practice_scenario":
+            body = str(value.get("prompt", ""))
+            expected = value.get("expected_output") or value.get("expected_outcome")
+            if expected:
+                body += "\n\n**Expected output:** " + str(expected)
+            fields += _chunk_field_lines(field_name, body.split("\n"))
+        elif isinstance(value, dict) and field_key == "worksheet":
+            items = value.get("fields", [])
+            fields += _chunk_field_lines(field_name, ["Complete these fields:"] + [f"• {item}" for item in items])
+        elif isinstance(value, dict):
+            fields += _chunk_field_lines(field_name, [f"**{name}:** {detail}" for name, detail in value.items()])
+        else:
+            fields += _chunk_field_lines(field_name, str(value).split("\n"))
+    return fields
+
+
+def paginate_tutorial_fields(fields: list[tuple[str, str]], objective_len: int = 0) -> list[list[tuple[str, str]]]:
+    """Group tutorial fields into pages that fit Discord's per-embed totals."""
+    pages: list[list[tuple[str, str]]] = []
+    current: list[tuple[str, str]] = []
+    used = objective_len
+    for name, value in fields:
+        size = len(name) + len(value)
+        if current and (used + size > TUTORIAL_PAGE_BUDGET or len(current) >= TUTORIAL_FIELDS_PER_PAGE):
+            pages.append(current)
+            current, used = [], 0
+        current.append((name, value))
+        used += size
+    if current:
+        pages.append(current)
+    return pages or [[]]
+
+
+def tutorial_page_count(key: str, entry: dict) -> int:
+    lesson = entry.get("tutorial")
+    if not isinstance(lesson, dict):
+        return 1
+    objective = str(lesson.get("objective", ""))[:1500]
+    return len(paginate_tutorial_fields(tutorial_fields(key, entry), len(objective)))
+
+
+def build_tutorial_embed(key: str, entry: dict, page: int = 0):
+    """Render a genuinely structured tutorial when one is authored; never relabel the overview as a tutorial.
+
+    Long tutorials are split across pages so no embed exceeds Discord's 6,000-character total.
+    """
+    title = str(entry.get("title", key))[:220]
+    lesson = entry.get("tutorial")
+    total_pages = 1
+    if not isinstance(lesson, dict):
+        embed = discord.Embed(
+            title=f"Guided tutorial: {title}"[:256],
+            description=(
+                "A dedicated step-by-step exercise has not been authored for this topic yet. "
+                "The Learn button contains the current overview. We will not pretend that repeating "
+                "that overview is a hands-on tutorial."
+            ),
+            color=discord.Color.orange(),
+        )
+        embed.add_field(name="Suggested next step", value="Ask Genius a specific practical question, or use the Resources button for reviewed learning material.", inline=False)
+        page = 0
+    else:
+        objective = str(lesson.get("objective", "Follow the steps and complete the practice exercise."))[:1500]
+        pages = paginate_tutorial_fields(tutorial_fields(key, entry), len(objective))
+        total_pages = len(pages)
+        page = max(0, min(page, total_pages - 1))
+        suffix = f" • Part {page + 1}/{total_pages}" if total_pages > 1 else ""
+        embed = discord.Embed(
+            title=f"Tutorial: {title}{suffix}"[:256],
+            description=objective if page == 0 else f"*Continued — {objective[:300]}*",
+            color=discord.Color.green(),
+        )
+        for name, value in pages[page]:
+            embed.add_field(name=name[:256], value=value[:1024], inline=name in {"Level", "Estimated time"})
+
+    if page == total_pages - 1:
+        embed.add_field(name="Learning subject", value=str(entry.get("category", "General"))[:256], inline=True)
+        curated = find_curated_resources(str(entry.get("title", key)), topic_key=key)
+        references = lesson.get("references", []) if isinstance(lesson, dict) else []
+        if curated:
+            lines = [f"• [{item['title']}]({item['url']}) — {item['publisher']} ({item.get('link_status', 'not checked').replace('_', ' ')})" for item in curated[:3]]
+            embed.add_field(name="Further study", value="\n".join(lines)[:1000], inline=False)
+        elif references or entry.get("sources"):
+            lines = [f"• {url}" for url in (references or entry.get("sources", []))[:4]]
+            embed.add_field(name="Primary references", value="\n".join(lines)[:1000], inline=False)
+    if page == 0:
+        add_topic_image(embed, entry)
+    footer = "Training material only • link presence does not imply content endorsement • follow local procedures"
+    if total_pages > 1:
+        footer = f"Tutorial page {page + 1} of {total_pages} • " + footer
+    embed.set_footer(text=footer)
+    apply_disclaimer(embed, entry.get("category", ""))
+    return embed
+
+
+def load_curated_resources():
+    """Load curated learning resources; never infer content-review status from link reachability."""
+    global curated_resources
+    if not RESOURCE_FILE.exists():
+        curated_resources = []
+        return curated_resources
+    with RESOURCE_FILE.open("r", encoding="utf-8") as handle:
+        candidate = json.load(handle)
+    if not isinstance(candidate, dict) or not isinstance(candidate.get("resources"), list):
+        raise ValueError("curated_resources.json must contain a resources list.")
+    seen_ids = set()
+    seen_urls = set()
+    for item in candidate["resources"]:
+        if not isinstance(item, dict):
+            raise ValueError("Invalid curated resource record.")
+        for field in ("id", "title", "subject", "url", "publisher", "resource_type", "trust_level", "link_status", "content_review_status"):
+            if not isinstance(item.get(field), str) or not item[field].strip():
+                raise ValueError(f"Curated resource missing {field}.")
+        resource_id = item["id"].strip()
+        url = item["url"].strip()
+        if resource_id.casefold() in seen_ids or url in seen_urls:
+            raise ValueError(f"Duplicate curated resource ID or URL: {resource_id}")
+        if not url.startswith("https://") or any(ch.isspace() for ch in url):
+            raise ValueError(f"Curated resource URL must be a clean HTTPS URL: {resource_id}")
+        if item["content_review_status"] not in {"not_reviewed", "reviewed", "needs_update", "rejected"}:
+            raise ValueError(f"Invalid content review status for {resource_id}")
+        if item["link_status"] not in {"working", "inconclusive", "broken", "search_result_verified", "not_checked"}:
+            raise ValueError(f"Invalid link status for {resource_id}")
+        topics = item.get("topics", [])
+        if not isinstance(topics, list) or not all(isinstance(tag, str) and tag.strip() for tag in topics):
+            raise ValueError(f"Invalid topic tags for {resource_id}")
+        if len(set(topics)) != len(topics):
+            raise ValueError(f"Duplicate topic tags for {resource_id}")
+        unknown_topics = [tag for tag in topics if tag not in genius_db]
+        if unknown_topics:
+            raise ValueError(f"Curated resource has unknown topic tags: {resource_id}: {unknown_topics}")
+        # A resource cannot be marked reviewed without an auditable reviewer/date.
+        if item["content_review_status"] == "reviewed":
+            if not item.get("content_reviewed_on") or not item.get("reviewed_by"):
+                raise ValueError(f"Reviewed resource requires content_reviewed_on and reviewed_by: {resource_id}")
+        seen_ids.add(resource_id.casefold())
+        seen_urls.add(url)
+    curated_resources = candidate["resources"]
+    return curated_resources
+
+
+def load_academy_guides():
+    """Load and validate one substantial subject guide for every Academy menu category."""
+    global academy_guides
+    if not ACADEMY_GUIDES_FILE.exists():
+        raise FileNotFoundError("academy_guides.json is required for the Academy subject-guide feature.")
+    with ACADEMY_GUIDES_FILE.open("r", encoding="utf-8") as handle:
+        candidate = json.load(handle)
+    if not isinstance(candidate, dict) or not isinstance(candidate.get("guides"), list):
+        raise ValueError("academy_guides.json must contain a guides list.")
+    validated = {}
+    for guide in candidate["guides"]:
+        if not isinstance(guide, dict):
+            raise ValueError("Invalid Academy guide record.")
+        category = str(guide.get("category", "")).strip()
+        title = str(guide.get("title", "")).strip()
+        content = str(guide.get("content", "")).strip()
+        if not category or not title or len(content) < 2000:
+            raise ValueError(f"Academy guide is missing required content: {category or 'unknown category'}")
+        if category in validated:
+            raise ValueError(f"Duplicate Academy guide category: {category}")
+        sources = guide.get("sources", [])
+        if not isinstance(sources, list) or any(not isinstance(url, str) or not url.startswith("https://") for url in sources):
+            raise ValueError(f"Invalid Academy guide sources: {category}")
+        course_records = guide.get("university_courses", [])
+        if not isinstance(course_records, list):
+            raise ValueError(f"Invalid university course list: {category}")
+        for course in course_records:
+            if not isinstance(course, dict) or not str(course.get("url", "")).startswith("https://"):
+                raise ValueError(f"Invalid university course record: {category}")
+        topic_keys = guide.get("topics", [])
+        if not isinstance(topic_keys, list) or any(not isinstance(item, dict) or item.get("key") not in genius_db for item in topic_keys):
+            raise ValueError(f"Invalid or unknown topic mapping in Academy guide: {category}")
+        validated[category] = guide
+    # Validate the complete source guide catalog, including the hidden Bot / Deployment
+    # guide. That category is intentionally excluded from member-facing Academy menus,
+    # but its guide remains part of the maintained internal knowledge catalog.
+    expected = {
+        (str(entry.get("category", "General")).strip().split("/")[0].strip()
+         if "/" in str(entry.get("category", "General"))
+         else str(entry.get("category", "General")).strip() or "General")
+        for entry in genius_db.values()
+    }
+    actual = set(validated)
+    if expected != actual:
+        missing = sorted(expected - actual)
+        extra = sorted(actual - expected)
+        raise ValueError(f"Academy guide coverage mismatch; missing={missing}, extra={extra}")
+    academy_guides = validated
+    return academy_guides
+
+
+RESOURCE_MATCH_STOP_WORDS = LEXICAL_STOP_WORDS | {
+    "control", "security", "guide", "guidance", "learning", "learn", "tutorial",
+    "resource", "resources", "basics", "basic", "introduction", "intro",
+}
+
+
+def find_curated_resources(query: str, limit: int = 6, topic_key: str | None = None):
+    """Return only resources with an explicit topic-tag match or strong content-title match.
+
+    Publisher names are deliberately excluded: generic words in an organization's name
+    must never make an unrelated resource appear relevant.
+    """
+    raw_query = normalize_text(query).replace(" ", "-")
+    query_terms = set(normalize_text(query).split()) - RESOURCE_MATCH_STOP_WORDS
+    ranked = []
+    for item in curated_resources:
+        # Never recommend a confirmed broken link or content explicitly flagged
+        # for replacement. Inconclusive/blocked links remain visible with their
+        # status so a web-retrieval block is not misreported as a dead page.
+        if item.get("link_status") == "broken" or item.get("content_review_status") in {"needs_update", "rejected"}:
+            continue
+        tags = {normalize_text(str(tag)).replace(" ", "-") for tag in item.get("topics", [])}
+        # When a concrete KB topic is selected, tags are the only allowed route.
+        # Do not fall back to fuzzy title overlap: that is how unrelated resources
+        # can leak into an otherwise correctly selected lesson.
+        if topic_key:
+            if topic_key.casefold() in tags:
+                ranked.append((100, item))
+            continue
+        if raw_query in tags:
+            ranked.append((100, item))
+            continue
+        content_text = normalize_text(" ".join([
+            item.get("title", ""), item.get("subject", ""),
+        ]))
+        content_terms = set(content_text.split()) - RESOURCE_MATCH_STOP_WORDS
+        overlap = len(query_terms & content_terms)
+        # Require at least two distinctive shared terms and substantial query coverage.
+        if len(query_terms) >= 2 and overlap >= 2 and overlap / len(query_terms) >= 0.6:
+            ranked.append((overlap, item))
+    ranked.sort(key=lambda pair: (-pair[0], pair[1].get("title", "")))
+    return [item for _, item in ranked[:limit]]
+
+
+# ============================================================
+# INTERACTIVE LEARNING NAVIGATION
+# ============================================================
+
+def academy_category_groups():
+    """Group detailed KB categories into a manageable top-level menu."""
+    groups = defaultdict(list)
+    for key, entry in genius_db.items():
+        if is_internal_topic(key, entry):
+            continue
+        category = str(entry.get("category", "General")).strip() or "General"
+        group = category.split("/")[0].strip() if "/" in category else category
+        groups[group].append(key)
+    return {name: sorted(keys, key=lambda k: str(genius_db[k].get("title", k)).casefold())
+            for name, keys in sorted(groups.items(), key=lambda pair: pair[0].casefold())}
+
+
+class AcademyTopicSelect(discord.ui.Select):
+    def __init__(self, category: str, keys: list[str], page: int):
+        self.category = category
+        self.keys = keys
+        self.page = page
+        start = page * 25
+        page_keys = keys[start:start + 25]
+        options = [discord.SelectOption(
+            label=str(genius_db[key].get("title", key))[:100],
+            value=key,
+            description=str(genius_db[key].get("summary", "Open this learning topic"))[:100],
+        ) for key in page_keys]
+        super().__init__(placeholder="Choose a topic to learn…", min_values=1, max_values=1, options=options)
+
+    async def callback(self, interaction: discord.Interaction):
+        key = resolve_topic_key(self.values[0])
+        entry = genius_db.get(key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        embed = discord.Embed(
+            title=str(entry.get("title", key))[:256],
+            description=str(entry.get("summary", "Choose how you would like to study this topic."))[:4000],
+            color=discord.Color.blurple(),
+        )
+        embed.add_field(name="Category", value=str(entry.get("category", "General"))[:256], inline=True)
+        embed.add_field(name="Next step", value="Choose a lesson, tutorial, or resources below.", inline=False)
+        await interaction.response.edit_message(embed=embed, view=AcademyActionView(key))
+
+
+class AcademyTopicView(discord.ui.View):
+    def __init__(self, category: str, keys: list[str], page: int = 0):
+        super().__init__(timeout=MENU_VIEW_TIMEOUT)
+        self.category = category
+        self.keys = keys
+        self.page = page
+        self.add_item(AcademyTopicSelect(category, keys, page))
+        if category in academy_guides:
+            guide_button = discord.ui.Button(label="Subject Guide", style=discord.ButtonStyle.success, emoji="📘")
+            guide_button.callback = self.open_subject_guide
+            self.add_item(guide_button)
+        pages = max(1, (len(keys) + 24) // 25)
+        if pages > 1:
+            previous = discord.ui.Button(label="Previous", style=discord.ButtonStyle.secondary, disabled=page == 0)
+            next_button = discord.ui.Button(label="Next", style=discord.ButtonStyle.secondary, disabled=page >= pages - 1)
+            previous.callback = self.go_previous
+            next_button.callback = self.go_next
+            self.add_item(previous)
+            self.add_item(next_button)
+
+    async def open_subject_guide(self, interaction: discord.Interaction):
+        guide = academy_guides.get(self.category)
+        if not guide:
+            await interaction.response.send_message("A subject guide is not available for this category yet.", ephemeral=True)
+            return
+        view = AcademyGuidePaginationView(self.category, 0)
+        await interaction.response.edit_message(
+            content=f"**{self.category} — Subject Guide**",
+            embed=build_academy_guide_embed(self.category, 0),
+            view=view,
+        )
+        view.message = await interaction.original_response()
+
+    async def _change_page(self, interaction: discord.Interaction, page: int):
+        pages = max(1, (len(self.keys) + 24) // 25)
+        page = max(0, min(page, pages - 1))
+        await interaction.response.edit_message(
+            content=f"**{self.category}** — choose a topic (page {page + 1} of {pages}).",
+            view=AcademyTopicView(self.category, self.keys, page),
+        )
+
+    async def go_previous(self, interaction: discord.Interaction):
+        await self._change_page(interaction, self.page - 1)
+
+    async def go_next(self, interaction: discord.Interaction):
+        await self._change_page(interaction, self.page + 1)
+
+
+def build_academy_guide_embed(category: str, page: int = 0):
+    guide = academy_guides.get(category, {})
+    pages = split_learning_answer(guide.get("content", ""), limit=2800)
+    page = max(0, min(page, len(pages) - 1))
+    title = str(guide.get("title", category))[:190]
+    embed = discord.Embed(
+        title=f"Subject Guide: {title} • Part {page + 1}/{len(pages)}"[:256],
+        description=pages[page],
+        color=discord.Color.dark_teal(),
+    )
+    if page == 0:
+        topics = guide.get("topics", [])
+        embed.add_field(name="Topics in this subject", value=str(len(topics)), inline=True)
+        embed.add_field(name="Academic resources", value=str(len(guide.get("university_courses", []))), inline=True)
+    if page == len(pages) - 1:
+        courses = guide.get("university_courses", [])
+        if courses:
+            lines = [f"• [{item['title']}]({item['url']}) — {item.get('note', '')}" for item in courses[:3]]
+            embed.add_field(name="University and academic courses", value="\n".join(lines)[:1000], inline=False)
+        sources = guide.get("sources", [])
+        if sources:
+            embed.add_field(name="Primary and specialist references", value="\n".join(f"• {url}" for url in sources[:5])[:1000], inline=False)
+    embed.set_footer(text=f"Genius Academy subject guide • Page {page + 1} of {len(pages)} • University links are supplementary learning material")
+    apply_disclaimer(embed, category)
+    return embed
+
+
+class AcademyGuidePaginationView(discord.ui.View):
+    def __init__(self, category: str, page: int = 0):
+        super().__init__(timeout=READING_VIEW_TIMEOUT)
+        self.message = None
+        self.category = category
+        guide = academy_guides.get(category, {})
+        self.pages = split_learning_answer(guide.get("content", ""), limit=2800)
+        self.page = max(0, min(page, len(self.pages) - 1))
+        self.previous_button.disabled = self.page == 0
+        self.next_button.disabled = self.page >= len(self.pages) - 1
+
+    async def on_timeout(self):
+        for child in self.children:
+            if hasattr(child, "disabled"):
+                child.disabled = True
+        if self.message:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.HTTPException):
+                pass
+
+    async def _show(self, interaction: discord.Interaction, page: int):
+        if self.category not in academy_guides:
+            await interaction.response.send_message("That subject guide is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        page = max(0, min(page, len(self.pages) - 1))
+        view = AcademyGuidePaginationView(self.category, page)
+        await interaction.response.edit_message(
+            embed=build_academy_guide_embed(self.category, page),
+            view=view,
+        )
+        view.message = await interaction.original_response()
+
+    @discord.ui.button(label="Previous part", style=discord.ButtonStyle.secondary, disabled=True)
+    async def previous_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._show(interaction, self.page - 1)
+
+    @discord.ui.button(label="Next part", style=discord.ButtonStyle.primary)
+    async def next_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._show(interaction, self.page + 1)
+
+    @discord.ui.button(label="Browse topics", style=discord.ButtonStyle.success, emoji="📚")
+    async def browse_topics_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        groups = academy_category_groups()
+        keys = groups.get(self.category, [])
+        pages = max(1, (len(keys) + 24) // 25)
+        await interaction.response.edit_message(
+            content=f"**{self.category}** — choose a topic (page 1 of {pages}).",
+            embed=None,
+            view=AcademyTopicView(self.category, keys, 0),
+        )
+
+
+class AcademyCategorySelect(discord.ui.Select):
+    def __init__(self, groups: dict, page: int = 0):
+        self.groups = groups
+        self.page = page
+        # Discord select menus accept at most 25 options. The knowledge base
+        # can grow beyond that, so subject areas use the same bounded paging
+        # approach as the topic menu.
+        page_groups = list(groups.items())[page * 25:(page + 1) * 25]
+        options = [discord.SelectOption(
+            label=name[:100], value=name,
+            description=f"{len(keys)} learning topics"[:100],
+        ) for name, keys in page_groups]
+        super().__init__(placeholder="Choose a subject area…", min_values=1, max_values=1, options=options)
+
+    async def callback(self, interaction: discord.Interaction):
+        category = self.values[0]
+        keys = self.groups.get(category, [])
+        pages = max(1, (len(keys) + 24) // 25)
+        await interaction.response.edit_message(
+            content=f"**{category}** — choose a topic (page 1 of {pages}).",
+            embed=None,
+            view=AcademyTopicView(category, keys),
+        )
+
+
+class AcademyCategoryView(discord.ui.View):
+    def __init__(self, groups: dict | None = None, page: int = 0):
+        super().__init__(timeout=MENU_VIEW_TIMEOUT)
+        self.groups = groups if groups is not None else academy_category_groups()
+        self.page = max(0, page)
+        self.pages = max(1, (len(self.groups) + 24) // 25)
+        self.page = min(self.page, self.pages - 1)
+        self.add_item(AcademyCategorySelect(self.groups, self.page))
+        if self.pages > 1:
+            previous = discord.ui.Button(
+                label="Previous subjects", style=discord.ButtonStyle.secondary,
+                disabled=self.page == 0,
+            )
+            next_button = discord.ui.Button(
+                label="More subjects", style=discord.ButtonStyle.secondary,
+                disabled=self.page >= self.pages - 1,
+            )
+            previous.callback = self.go_previous
+            next_button.callback = self.go_next
+            self.add_item(previous)
+            self.add_item(next_button)
+
+    async def _change_page(self, interaction: discord.Interaction, page: int):
+        page = max(0, min(page, self.pages - 1))
+        await interaction.response.edit_message(
+            content=f"**Genius Academy** — choose a subject area (page {page + 1} of {self.pages}).",
+            embed=None,
+            view=AcademyCategoryView(self.groups, page),
+        )
+
+    async def go_previous(self, interaction: discord.Interaction):
+        await self._change_page(interaction, self.page - 1)
+
+    async def go_next(self, interaction: discord.Interaction):
+        await self._change_page(interaction, self.page + 1)
+
+
+class AcademyRelatedSelect(discord.ui.Select):
+    def __init__(self, current_key: str):
+        entry = genius_db.get(current_key, {})
+        related = [key for key in entry.get("related", []) if key in genius_db and key != current_key
+                   and not is_internal_topic(key, genius_db[key])][:25]
+        options = [discord.SelectOption(
+            label=str(genius_db[key].get("title", key))[:100],
+            value=key,
+            description=str(genius_db[key].get("summary", "Open this related topic"))[:100],
+        ) for key in related]
+        super().__init__(placeholder="Explore a related topic…", min_values=1, max_values=1, options=options)
+
+    async def callback(self, interaction: discord.Interaction):
+        key = resolve_topic_key(self.values[0])
+        entry = genius_db.get(key)
+        if not entry:
+            await interaction.response.send_message("That related topic is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        embed = discord.Embed(
+            title=str(entry.get("title", key))[:256],
+            description=str(entry.get("summary", "Choose how you would like to study this topic."))[:4000],
+            color=discord.Color.blurple(),
+        )
+        embed.add_field(name="Category", value=str(entry.get("category", "General"))[:256], inline=True)
+        embed.add_field(name="Next step", value="Choose a lesson, tutorial, or resources below.", inline=False)
+        await interaction.response.edit_message(embed=embed, view=AcademyActionView(key))
+
+
+
+def split_learning_answer(answer: str, limit: int = 3000) -> list[str]:
+    """Render Discord-safe text, then split long lessons at paragraph boundaries."""
+    answer = render_discord_markdown(str(answer))
+    paragraphs = [part.strip() for part in answer.split("\n\n") if part.strip()]
+    pages: list[str] = []
+    current = ""
+    for paragraph in paragraphs:
+        while len(paragraph) > limit:
+            if current:
+                pages.append(current)
+                current = ""
+            cut = paragraph.rfind(" ", 0, limit)
+            if cut < 1:
+                cut = limit
+            pages.append(paragraph[:cut].strip())
+            paragraph = paragraph[cut:].strip()
+        addition = ("\n\n" if current else "") + paragraph
+        if len(current) + len(addition) > limit:
+            if current:
+                pages.append(current)
+            current = paragraph
+        else:
+            current += addition
+    if current:
+        pages.append(current)
+    return pages or ["No learning content is available for this topic yet."]
+
+
+def topic_image_files(entry: dict):
+    """Return a fresh Discord file for a topic's explicitly curated local image."""
+    images = entry.get("images", [])
+    if not isinstance(images, list) or not images or not isinstance(images[0], dict):
+        return []
+    relative = images[0].get("attachment")
+    if not isinstance(relative, str) or not relative.strip():
+        return []
+    path = (BASE_DIR / relative).resolve()
+    try:
+        path.relative_to(BASE_DIR.resolve())
+    except ValueError:
+        return []
+    if not path.is_file():
+        return []
+    return [discord.File(str(path), filename=path.name)]
+
+
+def topic_download_files(entry: dict):
+    """Fresh Discord files for a topic's reference downloads (templates, worksheets)."""
+    files = []
+    for download in entry.get("downloads", [])[:5]:
+        path = (BASE_DIR / str(download.get("path", ""))).resolve()
+        try:
+            path.relative_to(BASE_DIR.resolve())
+        except ValueError:
+            continue
+        if path.is_file():
+            files.append(discord.File(str(path), filename=path.name))
+    return files
+
+
+def add_topic_image(embed: discord.Embed, entry: dict):
+    """Attach only imagery explicitly curated on this exact topic record."""
+    images = entry.get("images", [])
+    if not isinstance(images, list) or not images or not isinstance(images[0], dict):
+        return embed
+    image = images[0]
+    caption = str(image.get("caption", "")).strip()
+    alt = str(image.get("alt", "")).strip()
+    attachment = image.get("attachment")
+    if isinstance(attachment, str) and attachment.strip():
+        path = (BASE_DIR / attachment).resolve()
+        try:
+            path.relative_to(BASE_DIR.resolve())
+        except ValueError:
+            return embed
+        if not path.is_file():
+            return embed
+        embed.set_image(url=f"attachment://{path.name}")
+    else:
+        url = image.get("url", "")
+        source = image.get("source", "")
+        if not (isinstance(url, str) and url.startswith("https://")
+                and isinstance(source, str) and source.startswith("https://")):
+            return embed
+        embed.set_image(url=url)
+    note = caption or alt or "Instructional reference image."
+    if alt and alt.casefold() != note.casefold():
+        note += f"\n{alt}"
+    credit = str(image.get("credit", "")).strip()
+    license_name = str(image.get("license", "")).strip()
+    attribution = " — ".join(part for part in (credit, license_name) if part)
+    if attribution:
+        note += f"\nCredit/license: {attribution}"
+    source = image.get("source", "")
+    if isinstance(source, str) and source.startswith("https://") and not attachment:
+        note += f"\n[Image source]({source})"
+    embed.add_field(name="Topic image", value=note[:1000], inline=False)
+    return embed
+
+
+def build_learning_page_embed(key: str, entry: dict, page: int = 0):
+    pages = split_learning_answer(entry.get("answer", ""))
+    page = max(0, min(page, len(pages) - 1))
+    title = str(entry.get("title", key))[:210]
+    embed = discord.Embed(
+        title=f"Learn: {title} • Part {page + 1}/{len(pages)}"[:256],
+        description=pages[page],
+        color=discord.Color.blurple(),
+    )
+    if page == 0:
+        embed.add_field(name="Category", value=str(entry.get("category", "General"))[:256], inline=True)
+        add_topic_image(embed, entry)
+    if page == len(pages) - 1:
+        sources = entry.get("sources", [])
+        if sources:
+            lines = [f"• {url}" for url in sources[:4]]
+            embed.add_field(name="Sources", value="\n".join(lines)[:1000], inline=False)
+        related = [genius_db[item].get("title", item) for item in entry.get("related", [])
+                   if item in genius_db and item != key and not is_internal_topic(item, genius_db[item])]
+        if related:
+            embed.add_field(name="Related topics", value=", ".join(str(item) for item in related[:6])[:1000], inline=False)
+    embed.set_footer(text=f"Learning material • Page {page + 1} of {len(pages)} • Use the Academy tutorial button for a guided exercise")
+    apply_disclaimer(embed, entry.get("category", ""))
+    return embed
+
+
+def learning_sections(entry: dict) -> list[tuple[str, int]]:
+    """Map each `##` chapter heading to the Learn page that contains it."""
+    sections: list[tuple[str, int]] = []
+    for page_index, page_text in enumerate(split_learning_answer(entry.get("answer", ""))):
+        for line in page_text.splitlines():
+            stripped = line.strip()
+            if stripped.startswith("## ") and not stripped.startswith("### "):
+                heading = stripped[3:].strip().strip("*").strip()
+                if heading:
+                    sections.append((heading, page_index))
+    return sections
+
+
+class LearnSectionSelect(discord.ui.Select):
+    def __init__(self, key: str, sections: list[tuple[str, int]], current_page: int):
+        self.key = key
+        options = []
+        for index, (heading, page_index) in enumerate(sections[:25]):
+            options.append(discord.SelectOption(
+                label=heading[:100],
+                value=f"{index}:{page_index}",
+                description=f"Part {page_index + 1}",
+                default=False,
+            ))
+        super().__init__(placeholder="Jump to a section…", min_values=1, max_values=1, options=options, row=1)
+
+    async def callback(self, interaction: discord.Interaction):
+        page = int(self.values[0].split(":", 1)[1])
+        view = self.view
+        if isinstance(view, AcademyLearnPaginationView):
+            await view._show(interaction, page)
+
+
+class AcademyLearnPaginationView(discord.ui.View):
+    def __init__(self, key: str, page: int = 0):
+        super().__init__(timeout=READING_VIEW_TIMEOUT)
+        self.message = None
+        self.key = key
+        entry = genius_db.get(key, {})
+        self.pages = split_learning_answer(entry.get("answer", ""))
+        self.page = max(0, min(page, len(self.pages) - 1))
+        self.previous_button.disabled = self.page == 0
+        self.next_button.disabled = self.page >= len(self.pages) - 1
+        sections = learning_sections(entry)
+        if len(sections) >= 2:
+            self.add_item(LearnSectionSelect(key, sections, self.page))
+
+    async def on_timeout(self):
+        for child in self.children:
+            if hasattr(child, "disabled"):
+                child.disabled = True
+        if self.message:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.HTTPException):
+                pass
+
+    async def _show(self, interaction: discord.Interaction, page: int):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        view = AcademyLearnPaginationView(self.key, page)
+        await interaction.response.edit_message(
+            embed=build_learning_page_embed(self.key, entry, page),
+            view=view,
+            attachments=topic_image_files(entry) if page == 0 else [],
+        )
+        view.message = await interaction.original_response()
+
+    @discord.ui.button(label="Previous part", style=discord.ButtonStyle.secondary, disabled=True)
+    async def previous_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._show(interaction, self.page - 1)
+
+    @discord.ui.button(label="Next part", style=discord.ButtonStyle.primary)
+    async def next_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._show(interaction, self.page + 1)
+
+    @discord.ui.button(label="Tutorial", style=discord.ButtonStyle.success, emoji="🧭")
+    async def tutorial_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        view = AcademyTutorialView(self.key, 0)
+        await interaction.response.edit_message(
+            embed=build_tutorial_embed(self.key, entry, 0),
+            view=view,
+            attachments=topic_image_files(entry),
+        )
+        view.message = await interaction.original_response()
+
+    @discord.ui.button(label="Back to lesson options", style=discord.ButtonStyle.secondary)
+    async def back_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        await interaction.response.edit_message(embed=topic_overview_embed(self.key, entry), view=AcademyActionView(self.key), attachments=[])
+
+
+def build_resources_embed(key: str, entry: dict) -> discord.Embed:
+    curated = find_curated_resources(str(entry.get("title", key)), topic_key=key)
+    lines = []
+    for url in entry.get("sources", [])[:6]:
+        lines.append(f"• {url}")
+    for item in curated[:5]:
+        lines.append(f"• [{item['title']}]({item['url']}) — {item['publisher']} · link: {item.get('link_status', 'not checked').replace('_', ' ')} · material: {item.get('content_review_status', 'not_reviewed').replace('_', ' ')}")
+    embed = discord.Embed(title=f"Resources: {entry.get('title', key)}"[:256], description="\n".join(lines)[:4000] if lines else "No learning links are attached to this topic yet.", color=discord.Color.blurple())
+    downloads = entry.get("downloads", [])
+    if downloads:
+        embed.add_field(name="Downloads (attached below)", value="\n".join(f"📎 **{d['title']}** — {d.get('description', '')}".strip(" —") for d in downloads)[:1000], inline=False)
+    embed.set_footer(text="A listed link is not automatically reviewed or endorsed. Verify current guidance before acting.")
+    return embed
+
+
+def chapter_fast_path(entry: dict, limit: int = 1800) -> str:
+    """Return the chapter's opening quick-start block (the '> Fast path' box) when present."""
+    answer = str(entry.get("answer", ""))
+    quoted = [line for line in answer.splitlines() if line.startswith(">")]
+    if quoted:
+        text = "\n".join(quoted)
+    else:
+        blocks = [block for block in answer.split("\n\n") if block.strip() and not block.lstrip().startswith("# ")]
+        text = blocks[0] if blocks else ""
+    text = render_discord_markdown(text)
+    if len(text) > limit:
+        text = text[:limit].rsplit("\n", 1)[0] + "\n…"
+    return text
+
+
+def build_topic_card_embed(key: str, entry: dict, method: str = "semantic", score: Optional[float] = None) -> discord.Embed:
+    """Compact public answer card for long chapters; the full guide opens privately per member."""
+    summary = str(entry.get("summary", "")).strip()
+    fast = chapter_fast_path(entry)
+    description = summary + ("\n\n" + fast if fast else "")
+    embed = discord.Embed(title=str(entry.get("title", key))[:256], description=description[:4000], color=discord.Color.blurple())
+    embed.add_field(name="Category", value=str(entry.get("category", "General"))[:256], inline=True)
+    embed.add_field(name="Full field guide", value=f"{len(split_learning_answer(entry.get('answer', '')))} parts • tap **Read the full guide** below (only you will see it)", inline=True)
+    add_topic_image(embed, entry)
+    if method == "exact":
+        embed.set_footer(text="Exact topic/title match • verify current details where applicable")
+    elif method == "semantic" and score is not None:
+        embed.set_footer(text=f"Genius semantic match • similarity {score:.2f}; not a factual confidence score")
+    else:
+        embed.set_footer(text="Genius keyword match • verify current rules/details for high-stakes decisions")
+    apply_disclaimer(embed, entry.get("category", ""))
+    return embed
+
+
+class TopicCardView(discord.ui.View):
+    """Buttons on a public answer card. Each opens a private (ephemeral) copy for the member who taps it."""
+
+    def __init__(self, key: str):
+        super().__init__(timeout=3600)
+        self.key = key
+        self.message = None
+
+    async def on_timeout(self):
+        for child in self.children:
+            if hasattr(child, "disabled"):
+                child.disabled = True
+        if self.message:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.HTTPException):
+                pass
+
+    @discord.ui.button(label="Read the full guide", style=discord.ButtonStyle.primary, emoji="📘")
+    async def read_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available.", ephemeral=True)
+            return
+        view = AcademyLearnPaginationView(self.key, 0)
+        await interaction.response.send_message(embed=build_learning_page_embed(self.key, entry, 0), view=view,
+                                                files=topic_image_files(entry), ephemeral=True)
+        view.message = await interaction.original_response()
+
+    @discord.ui.button(label="Tutorial", style=discord.ButtonStyle.success, emoji="🧭")
+    async def tutorial_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available.", ephemeral=True)
+            return
+        view = AcademyTutorialView(self.key, 0)
+        await interaction.response.send_message(embed=build_tutorial_embed(self.key, entry, 0), view=view,
+                                                files=topic_image_files(entry), ephemeral=True)
+        view.message = await interaction.original_response()
+
+    @discord.ui.button(label="Resources", style=discord.ButtonStyle.secondary, emoji="🔗")
+    async def resources_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available.", ephemeral=True)
+            return
+        await interaction.response.send_message(embed=build_resources_embed(self.key, entry), files=topic_download_files(entry), ephemeral=True)
+
+
+def topic_overview_embed(key: str, entry: dict) -> discord.Embed:
+    embed = discord.Embed(title=str(entry.get("title", key))[:256], description=str(entry.get("summary", "Choose a learning option."))[:4000], color=discord.Color.blurple())
+    embed.add_field(name="Category", value=str(entry.get("category", "General"))[:256], inline=True)
+    embed.add_field(name="Next step", value="Choose a lesson, tutorial, or resources.", inline=False)
+    return embed
+
+
+class AcademyTutorialView(discord.ui.View):
+    """Page through a long tutorial without exceeding Discord's embed limits."""
+
+    def __init__(self, key: str, page: int = 0):
+        super().__init__(timeout=READING_VIEW_TIMEOUT)
+        self.message = None
+        self.key = key
+        entry = genius_db.get(key, {})
+        self.total = tutorial_page_count(key, entry)
+        self.page = max(0, min(page, self.total - 1))
+        self.previous_button.disabled = self.page == 0
+        self.next_button.disabled = self.page >= self.total - 1
+
+    async def on_timeout(self):
+        for child in self.children:
+            if hasattr(child, "disabled"):
+                child.disabled = True
+        if self.message:
+            try:
+                await self.message.edit(view=self)
+            except (discord.NotFound, discord.HTTPException):
+                pass
+
+    async def _show(self, interaction: discord.Interaction, page: int):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        view = AcademyTutorialView(self.key, page)
+        await interaction.response.edit_message(
+            embed=build_tutorial_embed(self.key, entry, view.page),
+            view=view,
+            attachments=topic_image_files(entry) if view.page == 0 else [],
+        )
+        view.message = await interaction.original_response()
+
+    @discord.ui.button(label="Previous", style=discord.ButtonStyle.secondary, disabled=True)
+    async def previous_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._show(interaction, self.page - 1)
+
+    @discord.ui.button(label="Next", style=discord.ButtonStyle.primary)
+    async def next_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._show(interaction, self.page + 1)
+
+    @discord.ui.button(label="Learn", style=discord.ButtonStyle.secondary, emoji="📘")
+    async def learn_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        view = AcademyLearnPaginationView(self.key, 0)
+        await interaction.response.edit_message(
+            embed=build_learning_page_embed(self.key, entry, 0), view=view, attachments=topic_image_files(entry)
+        )
+        view.message = await interaction.original_response()
+
+    @discord.ui.button(label="Back to lesson options", style=discord.ButtonStyle.secondary)
+    async def back_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        await interaction.response.edit_message(embed=topic_overview_embed(self.key, entry), view=AcademyActionView(self.key), attachments=[])
+
+
+class AcademyActionView(discord.ui.View):
+    def __init__(self, key: str):
+        super().__init__(timeout=READING_VIEW_TIMEOUT)
+        self.key = key
+        related = [item for item in genius_db.get(key, {}).get("related", []) if item in genius_db and item != key]
+        if related:
+            self.add_item(AcademyRelatedSelect(key))
+
+    @discord.ui.button(label="Learn", style=discord.ButtonStyle.primary, emoji="📘")
+    async def learn_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        embed = build_learning_page_embed(self.key, entry, 0)
+        view = AcademyLearnPaginationView(self.key, 0)
+        await interaction.response.edit_message(
+            embed=embed, view=view, attachments=topic_image_files(entry)
+        )
+        view.message = await interaction.original_response()
+
+    @discord.ui.button(label="Tutorial", style=discord.ButtonStyle.success, emoji="🧭")
+    async def tutorial_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        embed = build_tutorial_embed(self.key, entry, 0)
+        view = AcademyTutorialView(self.key, 0)
+        await interaction.response.edit_message(embed=embed, view=view, attachments=topic_image_files(entry))
+        view.message = await interaction.original_response()
+
+    @discord.ui.button(label="Resources", style=discord.ButtonStyle.secondary, emoji="🔗")
+    async def resources_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That topic is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        embed = build_resources_embed(self.key, entry)
+        await interaction.response.edit_message(embed=embed, view=self, attachments=topic_download_files(entry))
+
+    @discord.ui.button(label="All subjects", style=discord.ButtonStyle.secondary, emoji="📚")
+    async def all_subjects_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        groups = academy_category_groups()
+        pages = max(1, (len(groups) + 24) // 25)
+        await interaction.response.edit_message(
+            content=f"**Genius Academy** — choose a subject area (page 1 of {pages}).",
+            embed=None,
+            view=AcademyCategoryView(groups, 0),
+        )
+
+
+
+# ============================================================
+# COMMAND REGISTRATION
+# ============================================================
+
+class GeniusBot(commands.Bot):
+    async def setup_hook(self):
+        # Guild sync makes updated commands appear immediately in the configured server.
+        if GUILD_ID <= 0:
+            raise RuntimeError("DISCORD_GUILD_ID must be a positive server ID.")
+        guild = discord.Object(id=GUILD_ID)
+        self.tree.copy_global_to(guild=guild)
+        synced = await self.tree.sync(guild=guild)
+        print(f"[DISCORD] Synced {len(synced)} slash commands to guild {GUILD_ID}.")
+
+    async def on_ready(self):
+        print(f"Logged in as {self.user} — {len(genius_db)} Genius Bot knowledge topics loaded. "
+              f"Passive replies: {'enabled' if AUTO_REPLY_ENABLED else 'disabled'}.")
+        alert_channel = bot.get_channel(SECURITY_ALERT_CHANNEL_ID) if SECURITY_ALERT_CHANNEL_ID else None
+        print(f"[SECURITY] Monitor: {'ON' if SECURITY_MONITOR_ENABLED else 'OFF'} | "
+              f"delete secrets: {'yes' if SECURITY_DELETE_SECRETS else 'no'} | "
+              f"public warnings: {'yes' if SECURITY_PUBLIC_WARNINGS else 'no'} | "
+              f"delete solicitations: {'yes' if SECURITY_DELETE_SOLICITATIONS else 'no'} | "
+              f"DM authors: {'yes' if SECURITY_DM_AUTHORS else 'no'} | "
+              f"moderators exempt from warnings: {'yes' if SECURITY_EXEMPT_MODERATORS else 'no'} | "
+              f"alert channel: {('#' + alert_channel.name) if alert_channel else ('NOT FOUND (' + str(SECURITY_ALERT_CHANNEL_ID) + ')' if SECURITY_ALERT_CHANNEL_ID else 'not set')}")
+
+
+bot = GeniusBot(command_prefix="!", intents=intents)
+
+
+EXPIRED_BUTTON_GRACE_SECONDS = 2.2
+
+
+@bot.listen("on_interaction")
+async def answer_expired_buttons(interaction: discord.Interaction):
+    """Give a clear message instead of Discord's "This interaction failed" when a menu has expired.
+
+    Live views answer within milliseconds. If a button/select click is still unanswered after a short
+    grace period, no view is listening any more (it timed out or the bot restarted), so say so.
+    """
+    if interaction.type != discord.InteractionType.component:
+        return
+    await asyncio.sleep(EXPIRED_BUTTON_GRACE_SECONDS)
+    if interaction.response.is_done():
+        return
+    try:
+        await interaction.response.send_message(
+            "⏳ This menu expired (menus close after a while idle, or when the bot restarts). "
+            "Run `/academy` or `/genius` again to pick up where you left off.",
+            ephemeral=True,
+        )
+    except (discord.InteractionResponded, discord.NotFound, discord.HTTPException):
+        pass
+
+
+# ============================================================
+# /genius
+# ============================================================
+
+@bot.tree.command(
+    name="genius",
+    description="Ask Genius a question",
+)
+@app_commands.describe(
+    question="Your question"
+)
+async def genius(
+    interaction: discord.Interaction,
+    question: str,
+):
+    await interaction.response.defer(ephemeral=True)
+
+    result = get_best_match(question, allow_internal=can_manage_genius(interaction))
+
+    if not result:
+        await interaction.followup.send(
+            "I don't have a confident match for that question "
+            "in my current Genius knowledge base."
+        )
+        return
+
+    await send_embed_pages(
+        interaction, result["key"], result["entry"],
+        result["method"], result["score"], ephemeral=True,
+    )
+
+
+def _send_topic_guidance(question: str):
+    """Resolve a subject against the trusted local knowledge base."""
+    return get_best_match(question)
+
+
+@bot.tree.command(name="academy", description="Browse subjects, choose a topic, and start learning")
+async def academy(interaction: discord.Interaction):
+    groups = academy_category_groups()
+    await interaction.response.send_message(
+        "**Welcome to Genius Academy**\nChoose a subject area below. Then choose a topic and select Learn, Tutorial, or Resources.",
+        view=AcademyCategoryView(),
+        ephemeral=True,
+    )
+
+
+# Learning, tutorials, and resources are intentionally accessed through /academy.
+
+
+# ============================================================
+# AUTOCOMPLETE
+# ============================================================
+
+@genius.autocomplete("question")
+async def genius_autocomplete(
+    interaction: discord.Interaction,
+    current: str,
+):
+    if not current:
+        return []
+
+    current_clean = normalize_text(current)
+
+    matches = []
+
+    for key, entry in genius_db.items():
+        if is_internal_topic(key, entry) and not can_manage_genius(interaction):
+            continue
+        title = entry.get("title", key)
+
+        searchable = normalize_text(
+            f"{key} {title}"
+        )
+
+        if current_clean in searchable:
+            matches.append(
+                app_commands.Choice(
+                    name=title[:100],
+                    value=title[:100],
+                )
+            )
+
+        if len(matches) >= 25:
+            break
+
+    return matches
+
+
+# ============================================================
+# /genius-search
+# ============================================================
+
+@bot.tree.command(
+    name="genius-search",
+    description="Search Genius knowledge",
+)
+@app_commands.describe(
+    query="Search query"
+)
+async def genius_search(
+    interaction: discord.Interaction,
+    query: str,
+):
+    await interaction.response.defer(ephemeral=True)
+
+    semantic_results = search_genius(query, SEMANTIC_TOP_K)
+    results = [
+        item for item in semantic_results
+        if item["score"] >= SEMANTIC_THRESHOLD
+        and _has_topic_anchor(query, item["key"], item["entry"])
+        and (can_manage_genius(interaction) or not is_internal_topic(item["key"], item["entry"]))
+    ]
+    method_label = "Semantic"
+    if not results:
+        lexical = _lexical_scores(query)
+        ranked = sorted(lexical.items(), key=lambda item: item[1], reverse=True)[:SEMANTIC_TOP_K]
+        results = [
+            {"key": key, "entry": genius_db[key], "score": score}
+            for key, score in ranked if score >= LEXICAL_THRESHOLD
+            and (can_manage_genius(interaction) or not is_internal_topic(key, genius_db[key]))
+        ]
+        method_label = "Keyword"
+    if not results:
+        await interaction.followup.send("No confident results found. Try a more specific phrase or browse `/academy`.")
+        return
+
+    lines = []
+
+    for index, result in enumerate(results, start=1):
+        title = result["entry"].get(
+            "title",
+            result["key"],
+        )
+
+        lines.append(
+            f"**{index}. {title}** — "
+            f"{result['score']:.3f}"
+        )
+
+    embed = discord.Embed(
+        title=f"Genius Bot — {method_label} Search",
+        description="\n".join(lines) + "\n\nUse `/genius` with a result title to open its full answer.",
+        color=discord.Color.blurple(),
+    )
+
+    await interaction.followup.send(
+        embed=embed, ephemeral=True
+    )
+
+
+# Category browsing is consolidated into /academy.
+
+
+# ============================================================
+# /genius-reload
+# ============================================================
+
+@bot.tree.command(
+    name="genius-reload",
+    description="Reload Genius knowledge",
+)
+async def genius_reload(
+    interaction: discord.Interaction,
+):
+    if not can_manage_genius(interaction):
+        await interaction.response.send_message(
+            "You do not have permission to reload Genius.",
+            ephemeral=True,
+        )
+        return
+
+    await interaction.response.defer(
+        ephemeral=True
+    )
+
+    try:
+        load_genius_data()
+        load_curated_resources()
+        load_academy_guides()
+
+        await asyncio.to_thread(build_semantic_index)
+
+        await interaction.followup.send(
+            f"Genius reloaded successfully. "
+            f"{len(genius_db)} topics and {len(curated_resources)} curated resources loaded.",
+            ephemeral=True,
+        )
+
+    except Exception as exc:
+        print(f"[RELOAD ERROR] {type(exc).__name__}: {exc}")
+        await interaction.followup.send(
+            "Reload failed. The bot owner can check the service logs for details.",
+            ephemeral=True,
+        )
+
+
+# Topic browsing is consolidated into the paginated /academy interface.
+
+
+# ============================================================
+# UNANSWERED QUESTION REVIEW
+# ============================================================
+
+def record_unanswered_question(content: str, channel_id: int, guild_id: int):
+    """Optionally record a short, no-user-ID question sample for moderator review."""
+    if not QUESTION_GAP_LOGGING_ENABLED:
+        return False
+    clean = re.sub(r"<@!?\d+>", "@member", content).strip()[:600]
+    if len(clean) < 8:
+        return False
+    record = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "guild_id": int(guild_id),
+        "channel_id": int(channel_id),
+        "question": clean,
+    }
+    try:
+        GAP_LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with GAP_LOG_FILE.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        # Bound disk use. Retain only the newest entries.
+        lines = GAP_LOG_FILE.read_text(encoding="utf-8").splitlines()
+        if len(lines) > MAX_GAP_LOG_ENTRIES:
+            GAP_LOG_FILE.write_text("\n".join(lines[-MAX_GAP_LOG_ENTRIES:]) + "\n", encoding="utf-8")
+        return True
+    except OSError as exc:
+        print(f"[GAP LOG ERROR] {type(exc).__name__}: {exc}")
+        return False
+
+def load_unanswered_questions(limit: int = 10):
+    if not GAP_LOG_FILE.exists():
+        return []
+    records = []
+    for line in GAP_LOG_FILE.read_text(encoding="utf-8").splitlines()[-max(1, min(limit, 25)):]:
+        try:
+            item = json.loads(line)
+            if isinstance(item, dict) and isinstance(item.get("question"), str):
+                records.append(item)
+        except json.JSONDecodeError:
+            continue
+    return records
+
+@bot.tree.command(name="genius-gaps", description="Review recent questions Genius could not confidently answer")
+@app_commands.describe(limit="How many recent unanswered questions to show (1–25)")
+async def genius_gaps(interaction: discord.Interaction, limit: app_commands.Range[int, 1, 25] = 10):
+    if not can_manage_genius(interaction):
+        await interaction.response.send_message("You do not have permission to review Genius question gaps.", ephemeral=True)
+        return
+    if not QUESTION_GAP_LOGGING_ENABLED:
+        await interaction.response.send_message("Question-gap logging is disabled. Set QUESTION_GAP_LOGGING_ENABLED=true in .env and restart the bot to enable it.", ephemeral=True)
+        return
+    records = load_unanswered_questions(limit)
+    if not records:
+        await interaction.response.send_message("No unanswered questions have been logged yet.", ephemeral=True)
+        return
+    lines = [f"• <#{item.get('channel_id', 0)}> — {item['question'][:350]}" for item in records]
+    embed = discord.Embed(title="Genius Bot — Knowledge Gaps", description="\n".join(lines)[:4000], color=discord.Color.orange())
+    embed.set_footer(text="Question text is stored locally without user IDs. Review before adding new knowledge.")
+    await interaction.response.send_message(embed=embed, ephemeral=True)
+
+# ============================================================
+# PASSIVE AUTO-REPLY
+# ============================================================
+
+def looks_like_question(content: str):
+    """Recognize clear help-seeking questions, not ordinary conversational remarks."""
+    text = content.lower().strip()
+    if len(text) < 8 or len(text) > 1200:
+        return False
+    if '?' in text:
+        return True
+    starters = ('what ', "what's ", 'whats ', 'why ', 'how ', 'when ', 'where ', 'which ', 'who ', 'can ', 'could ', 'would ', 'should ', 'is ', 'are ', 'do ', 'does ', 'did ', 'will ', 'any ', 'help ', 'tell me ', 'explain ', 'show me ', 'recommend ', 'compare ')
+    request_phrases = ('i need help', 'i need to know', 'i want to know', "i'm trying to", 'im trying to', 'how can i', 'how do i', 'what should i', 'which one should i', 'what kind of', 'what type of', 'is there a way', 'any advice', 'any recommendations')
+    learning_intent_phrases = (
+        'can someone explain', 'someone explain', 'trying to understand',
+        'help me understand', 'i want to learn', 'i would like to learn',
+        'how does this work', 'how this works', 'looking for a tutorial',
+        'any good tutorials', 'where can i learn', 'teach me about',
+        'anyone know about', 'anyone familiar with', 'what are your thoughts on',
+        'what do you think about', 'has anyone used', 'is anyone using',
+        'can anyone recommend', 'looking into', 'trying to figure out',
+    )
+    return (
+        text.startswith(starters)
+        or any(phrase in text for phrase in request_phrases)
+        or any(phrase in text for phrase in learning_intent_phrases)
+    )
+
+
+def is_directly_addressed_to_bot(message: discord.Message) -> bool:
+    """True for an explicit bot mention or a reply to one of the bot's messages."""
+    bot_id = bot.user.id if bot.user else None
+    if bot_id and any(user.id == bot_id for user in message.mentions):
+        return True
+    reference = message.reference
+    resolved = getattr(reference, "resolved", None) if reference else None
+    return bool(bot_id and resolved and getattr(getattr(resolved, "author", None), "id", None) == bot_id)
+
+
+def passive_channel_allowed(channel_id: int) -> bool:
+    if channel_id in AUTO_REPLY_CHANNEL_DENYLIST:
+        return False
+    return not AUTO_REPLY_CHANNEL_ALLOWLIST or channel_id in AUTO_REPLY_CHANNEL_ALLOWLIST
+
+
+last_security_warning: dict[tuple, float] = {}
+
+
+def _log_security_event(record: dict) -> None:
+    """Append a security event without message secrets (best effort)."""
+    if not SECURITY_EVENT_LOG:
+        return
+    try:
+        path = Path(SECURITY_EVENT_LOG)
+        if not path.is_absolute():
+            path = BASE_DIR / path
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+    except OSError as exc:
+        print(f"[SECURITY] could not write event log: {exc}")
+
+
+async def run_security_monitor(message: discord.Message, *, edited: bool = False) -> bool:
+    """Scan a guild message. Returns True when the message was removed (stop further handling)."""
+    if not SECURITY_MONITOR_ENABLED or not message.guild or message.author.bot:
+        return False
+    result = security_monitor.scan_message(message.content or "")
+    if not result.findings:
+        return False
+    is_mod = member_can_manage_genius(message.author)
+    if not result.has_secret and is_mod and SECURITY_EXEMPT_MODERATORS:
+        # Moderators posting warnings/education about these topics are not flagged.
+        print(f"[SECURITY] skipped {result.categories} from moderator {message.author} (SECURITY_EXEMPT_MODERATORS=true)")
+        return False
+
+    labels = [security_monitor.CATEGORY_LABELS.get(c, c) for c in result.categories]
+    deleted = False
+    actions: list[str] = []
+    if result.has_secret and SECURITY_DELETE_SECRETS:
+        try:
+            await message.delete()
+            deleted = True
+            actions.append("message deleted")
+        except discord.Forbidden:
+            actions.append("could NOT delete (bot lacks Manage Messages)")
+        except discord.NotFound:
+            deleted = True
+            actions.append("already deleted")
+        except discord.HTTPException as exc:
+            actions.append(f"delete failed ({exc.status})")
+        secret_label = next((security_monitor.CATEGORY_LABELS[f.category] for f in result.findings
+                             if f.kind == "secret"), "wallet secret")
+        try:
+            await message.author.send(security_monitor.SECRET_DM.format(guild=message.guild.name, label=secret_label.lower()))
+            actions.append("author warned by DM")
+        except (discord.Forbidden, discord.HTTPException):
+            actions.append("DM to author failed (DMs closed)")
+            if deleted:
+                try:
+                    await message.channel.send(
+                        f"🚨 {message.author.mention} a message of yours was removed because it looked like a wallet "
+                        "secret. Treat that wallet as compromised: make a new wallet and move your funds now. "
+                        "Never post a seed phrase or private key anywhere.", delete_after=120)
+                except discord.HTTPException:
+                    pass
+    elif result.has_solicitation:
+        if SECURITY_DELETE_SOLICITATIONS and result.top_severity in {"critical", "high"}:
+            try:
+                await message.delete()
+                deleted = True
+                actions.append("message deleted")
+            except discord.Forbidden:
+                actions.append("could NOT delete (bot lacks Manage Messages)")
+            except discord.NotFound:
+                deleted = True
+                actions.append("already deleted")
+            except discord.HTTPException as exc:
+                actions.append(f"delete failed ({exc.status})")
+        if SECURITY_DM_AUTHORS:
+            try:
+                await message.author.send(security_monitor.solicitation_dm(result.categories, message.guild.name, deleted))
+                actions.append("author warned by DM")
+            except (discord.Forbidden, discord.HTTPException):
+                actions.append("DM to author failed (DMs closed)")
+        if SECURITY_PUBLIC_WARNINGS:
+            now = discord.utils.utcnow().timestamp()
+            warn_key = (message.guild.id, message.channel.id, tuple(result.categories))
+            if now - last_security_warning.get(warn_key, 0) >= SECURITY_WARNING_COOLDOWN:
+                try:
+                    if deleted:
+                        await message.channel.send("🛡️ A message was removed by Genius Bot.\n" + security_monitor.PUBLIC_WARNING,
+                                                   allowed_mentions=discord.AllowedMentions.none())
+                    else:
+                        await message.reply(security_monitor.PUBLIC_WARNING, mention_author=False)
+                    last_security_warning[warn_key] = now
+                    actions.append("public safety note posted")
+                except discord.HTTPException:
+                    actions.append("safety note failed")
+            else:
+                actions.append("safety note skipped (cooldown)")
+
+    excerpt = "[withheld — possible secret]" if result.has_secret else security_monitor.redact(message.content or "")
+    record = {
+        "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "guild_id": message.guild.id, "channel_id": message.channel.id, "message_id": message.id,
+        "author_id": message.author.id, "author": str(message.author), "edited": edited,
+        "severity": result.top_severity, "categories": result.categories, "actions": actions,
+        "excerpt": excerpt,
+    }
+    _log_security_event(record)
+    print(f"[SECURITY] {result.top_severity.upper()} {result.categories} by {message.author} in #{getattr(message.channel, 'name', '?')}: {', '.join(actions) or 'logged'}")
+
+    channel = bot.get_channel(SECURITY_ALERT_CHANNEL_ID) if SECURITY_ALERT_CHANNEL_ID else None
+    if channel is not None:
+        color = discord.Color.red() if result.top_severity in {"critical", "high"} else discord.Color.orange()
+        embed = discord.Embed(title=f"🛡️ Security flag — {result.top_severity.upper()}",
+                              description="\n".join(f"• {label}" for label in labels)[:1000], color=color)
+        embed.add_field(name="Member", value=f"{message.author.mention} (`{message.author.id}`)", inline=True)
+        embed.add_field(name="Channel", value=getattr(message.channel, "mention", "?"), inline=True)
+        if not deleted:
+            embed.add_field(name="Message", value=f"[Jump to message]({message.jump_url})", inline=True)
+        embed.add_field(name="Excerpt (redacted)", value=excerpt[:1000] or "—", inline=False)
+        embed.add_field(name="Bot action", value=(", ".join(actions) or "logged only")[:1000], inline=False)
+        if any(f.detail == "question" for f in result.findings):
+            embed.set_footer(text="Phrased as a question — may be a member asking whether this is safe.")
+        try:
+            await channel.send(embed=embed, allowed_mentions=discord.AllowedMentions.none())
+        except discord.HTTPException as exc:
+            print(f"[SECURITY] could not post alert: {exc}")
+    return deleted
+
+
+@bot.event
+async def on_message_edit(before: discord.Message, after: discord.Message):
+    if after.content != before.content:
+        await run_security_monitor(after, edited=True)
+
+
+@bot.event
+async def on_message(message: discord.Message):
+    if message.author.bot:
+        return
+
+    if await run_security_monitor(message):
+        return
+
+    if not AUTO_REPLY_ENABLED or AUTO_REPLY_MODE == "off" or not message.guild:
+        await bot.process_commands(message)
+        return
+
+    content = message.content.strip()
+    if not content:
+        await bot.process_commands(message)
+        return
+
+    direct = is_directly_addressed_to_bot(message)
+    passive_enabled = AUTO_REPLY_MODE in {"questions", "hybrid"}
+    direct_enabled = AUTO_REPLY_MODE in {"mentions", "hybrid"}
+    # Do not interrupt a question clearly directed at another member.
+    addressed_to_someone_else = any(
+        user.id != (bot.user.id if bot.user else None) for user in message.mentions
+    )
+    passive = (
+        passive_enabled and not direct and not addressed_to_someone_else
+        and looks_like_question(content) and passive_channel_allowed(message.channel.id)
+    )
+    if not ((direct and direct_enabled) or passive):
+        await bot.process_commands(message)
+        return
+
+    # Remove the bot mention before retrieval so it does not pollute matching.
+    query = re.sub(r"<@!?\d+>", "", content).strip() if direct else content
+    if len(query) < 3:
+        await bot.process_commands(message)
+        return
+
+    now = discord.utils.utcnow().timestamp()
+    user_key = (message.guild.id, message.channel.id, message.author.id)
+    user_cooldown = DIRECT_REPLY_COOLDOWN if direct else AUTO_REPLY_COOLDOWN
+    if now - last_auto_reply.get(user_key, 0) < user_cooldown:
+        await bot.process_commands(message)
+        return
+    if passive and now - last_passive_channel_reply.get((message.guild.id, message.channel.id), 0) < PASSIVE_CHANNEL_COOLDOWN:
+        await bot.process_commands(message)
+        return
+
+    best = None
+    semantic_match = await asyncio.to_thread(
+        confident_semantic_match,
+        query, PASSIVE_SEMANTIC_THRESHOLD if passive else SEMANTIC_THRESHOLD,
+    )
+    if semantic_match:
+        best = {"key": semantic_match[0], "entry": semantic_match[1],
+                "score": semantic_match[2], "method": "semantic"}
+    else:
+        lexical = _lexical_scores(query)
+        if lexical:
+            key, score = max(lexical.items(), key=lambda item: item[1])
+            required = max(LEXICAL_THRESHOLD, PASSIVE_SEMANTIC_THRESHOLD) if passive else LEXICAL_THRESHOLD
+            if score >= required and not (passive and is_internal_topic(key, genius_db[key])):
+                best = {"key": key, "entry": genius_db[key], "score": score, "method": "lexical"}
+
+    if best and is_internal_topic(best["key"], best["entry"]) and not member_can_manage_genius(message.author):
+        best = None
+    if best and passive and not passive_topic_allowed(best["entry"]):
+        best = None
+
+    if not best and (direct or passive):
+        record_unanswered_question(query, message.channel.id, message.guild.id)
+
+    if best:
+        if SEMANTIC_DEBUG:
+            print(f"[PASSIVE] query={query!r} best={best['key']!r} score={best['score']:.3f} method={best['method']}")
+        try:
+            await send_embed_pages(
+                message, best["key"], best["entry"], best["method"], best["score"], reply=True,
+            )
+            last_auto_reply[user_key] = now
+            if passive:
+                last_passive_channel_reply[(message.guild.id, message.channel.id)] = now
+            # Bound in-memory cooldown state during long-running sessions.
+            if len(last_auto_reply) > 5000:
+                cutoff = now - max(AUTO_REPLY_COOLDOWN * 4, 300)
+                for old_key, old_time in list(last_auto_reply.items()):
+                    if old_time < cutoff:
+                        last_auto_reply.pop(old_key, None)
+            if len(last_passive_channel_reply) > 2000:
+                cutoff = now - max(PASSIVE_CHANNEL_COOLDOWN * 4, 300)
+                for old_key, old_time in list(last_passive_channel_reply.items()):
+                    if old_time < cutoff:
+                        last_passive_channel_reply.pop(old_key, None)
+        except discord.HTTPException as exc:
+            print(f"[PASSIVE REPLY ERROR] {type(exc).__name__}: {exc}")
+
+    await bot.process_commands(message)
+
+
+# Natural-language questions are handled by the single /genius command.
+
+
+# ============================================================
+# COMMAND ERROR HANDLER
+# ============================================================
+
+@bot.tree.error
+async def on_app_command_error(
+    interaction: discord.Interaction,
+    error: app_commands.AppCommandError,
+):
+    print(f"[COMMAND ERROR] {type(error).__name__}: {error}")
+    if interaction.response.is_done():
+        await interaction.followup.send(
+            f"Something went wrong while running that command. Please try again; the error was logged for the bot owner.",
+            ephemeral=True,
+        )
+    else:
+        await interaction.response.send_message(
+            f"Something went wrong while running that command. Please try again; the error was logged for the bot owner.",
+            ephemeral=True,
+        )
+
+
+# ============================================================
+# STARTUP
+# ============================================================
+
+def main():
+    if not TOKEN:
+        raise RuntimeError(
+            "DISCORD_BOT_TOKEN is missing from .env"
+        )
+
+    if GUILD_ID == 0:
+        raise RuntimeError(
+            "DISCORD_GUILD_ID is missing or invalid in .env"
+        )
+
+    load_genius_data()
+    load_curated_resources()
+    load_academy_guides()
+
+    build_semantic_index()  # Optional: lexical search remains available if this fails.
+    bot.run(TOKEN)
+
+
+if __name__ == "__main__":
+    main()

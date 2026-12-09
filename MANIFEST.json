@@ -1,0 +1,43 @@
+{
+  "counts": {
+    "topics": 238,
+    "member_facing": 222,
+    "internal": 16,
+    "redirects": 90,
+    "menu_groups": 15,
+    "tutorials": 238,
+    "field_guide_status": {
+      "field_guide_quality": 238
+    },
+    "sourced": 238,
+    "source_urls": 1336,
+    "images": 14,
+    "downloads": 1,
+    "resources": 74,
+    "academy_guides": 15
+  },
+  "sha256": {
+    "bot.py": "3b648f69bb92e043a93c3f5f0873302f8de12b39eaf244f401067b84a6bcfa04",
+    "security_monitor.py": "8e29d7733225adaa879c6e9c3a10f289926118591f6bc9b09eeb19b7313d4496",
+    "preflight.py": "de849a02b6953ffc260c49011c586bba398a52446a42211c577db3a00cbef4e5",
+    "check_resources.py": "77c57e557b208229e36f0b7902b10e4002591d41f3b9ecdc4744e704cee96d9a",
+    "build_academy_guides.py": "a5ab9acfdcef958c03a8b2acf5316f101f8d15ceb9fc8d61e77856caa36fb831",
+    "build_docs.py": "da150891edfdb4846855307d35e6a9d0043f681e0c126459291144d743a3fbc3",
+    "genius_data.json": "3b136bbf2b0e252c06a07c0682b3c99d63c671c9a560c09b954bd55596bff041",
+    "academy_guides.json": "cdf4ef0e9cb2427efee4ddb459937cd802628917f7c2dde201266291cd255dc3",
+    "curated_resources.json": "03c71d32116fe93bdc6641ca89411c690154d61f0da96def86a1b091ead09bb7",
+    "search_regression_cases.json": "863b4aa8f945a53a4b0fabf79b87a661312ab6013cd11fc9686e7751f626998b",
+    "bip39_english.txt": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
+    "requirements.txt": "0f88fe644f0ce77b7707aaad2221fbb38ecad69040cdec87a62a9e074b66d9ad",
+    "requirements-dev.txt": "c1815f938262f9a92e8442880be0ee5a53df890eca361e8101367cf621a0245a",
+    "assets/images/321-backup-strategy.png": "f36344b28a05286ddb5b345c8007621a979617f76b9fe7094858c80d6508edd8",
+    "assets/images/dust-address-poisoning-field-guide.png": "2e5bc22ea339404c96f5899f576d88f16d45716f7bcb732b3f61756fbbc78029",
+    "assets/images/emergency-kit-field-guide.png": "15be1c1d4374940c9f5a7134cbab9f39e3157b3b40a8b168b7fa42c7ff752aad",
+    "assets/images/physical-wallet-backup-storage.png": "815c7364f9eb1303be8ce0739865ee729703db189ad1b6ea662ff22e7bd6e854",
+    "assets/images/pizza-reference-guide.png": "c01fd01264ca99a40eccd1dece28dfa8c0ea3f24c689c231e8e042f36d506886",
+    "assets/images/sim-swap-defense-map.png": "4ef0bcc2116dcdea735e40d9aa3f20a07ded82a21a24d5cb109441d432bcab14",
+    "assets/images/wallet-backup-strategy-field-guide.png": "375ba1103c02ba80978f6aa2b81ad0a2d93d34f8ad754535284aa36cafac55a5",
+    "reference_docs/Wyoming_SMLLC_Digital_Asset_Operating_Agreement_TEMPLATE.docx": "8f115d8ddefe0a0b6685122616e61744fc9db2c7eebe9253b501fd8ddf9b672a",
+    "reference_docs/Wyoming_SMLLC_Digital_Asset_Operating_Agreement_TEMPLATE.pdf": "81cb1fb411661e42824bf674edd092f250902059e9fc765f9855cb84a9f2f9ff"
+  }
+}

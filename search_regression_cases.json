@@ -1,0 +1,456 @@
+{
+  "version": 1,
+  "description": "Deterministic retrieval regression prompts. Expected keys reflect the best existing knowledge-base topic, not a claim that the topic is exhaustive. Expanded with automotive, generator, small-engine, foraging, wild-harvest, and food-preservation regression coverage. Updated 2026-11-10 with LLC operating-agreement retrieval coverage. Wyoming LLC charging-order, qualified spendthrift trust, trust-owned LLC, Florida-resident foreign qualification, and layered asset-protection routing cases added 2026-11-10. Added dedicated single-member creditor-protection and LLC-interest-to-trust transfer intent cases; Discord answer pagination coverage updated 2026-11-10. Added five LLC/trust/banking retrieval cases on 2026-11-10. Phase 2 LLC/trust/banking retrieval cases added 2026-11-10. Added probate, durable power of attorney, crypto transfer reconciliation, and expanded cost-basis identification cases on 2026-11-12.",
+  "positive": [
+    {
+      "query": "how do I build a fire",
+      "expected_key": "build-a-safe-campfire"
+    },
+    {
+      "query": "how do I create an LLC",
+      "expected_key": "llc-basics"
+    },
+    {
+      "query": "what is a stablecoin",
+      "expected_key": "stablecoins"
+    },
+    {
+      "query": "how do I secure home wifi",
+      "expected_key": "router-hardening"
+    },
+    {
+      "query": "how do I protect my seed phrase",
+      "expected_key": "seed-phrase-storage"
+    },
+    {
+      "query": "how do I set up a hardware wallet",
+      "expected_key": "cold-wallets"
+    },
+    {
+      "query": "how do bank wire transfers work",
+      "expected_key": "wire-vs-ach"
+    },
+    {
+      "query": "how do I set up a revocable trust",
+      "expected_key": "trust-basics"
+    },
+    {
+      "query": "how do I use a password manager",
+      "expected_key": "computer-passwords"
+    },
+    {
+      "query": "what is two factor authentication",
+      "expected_key": "mfa"
+    },
+    {
+      "query": "how do I protect my discord bot token",
+      "expected_key": "discord-bot-security"
+    },
+    {
+      "query": "how do I calculate crypto cost basis",
+      "expected_key": "cost-basis"
+    },
+    {
+      "query": "how do I freeze my credit",
+      "expected_key": "credit-freeze"
+    },
+    {
+      "query": "what is an XRPL trust line",
+      "expected_key": "xrpl-trust-lines"
+    },
+    {
+      "query": "how do I update my router firmware",
+      "expected_key": "router-hardening"
+    },
+    {
+      "query": "how do I backup my crypto wallet",
+      "expected_key": "wallet-backup"
+    },
+    {
+      "query": "what is proof of reserves",
+      "expected_key": "proof-of-reserves"
+    },
+    {
+      "query": "how do I secure a discord bot",
+      "expected_key": "discord-bot-security"
+    },
+    {
+      "query": "what is a trust line on the XRP ledger",
+      "expected_key": "xrpl-trust-lines"
+    },
+    {
+      "query": "how do I avoid wire fraud",
+      "expected_key": "wire-security"
+    },
+    {
+      "query": "what is a hardware wallet PIN",
+      "expected_key": "hardware-wallet-pin"
+    },
+    {
+      "query": "how do I store a seed phrase safely",
+      "expected_key": "seed-phrase-storage"
+    },
+    {
+      "query": "how do i use a map and compass",
+      "expected_key": "outdoor-map-compass-navigation"
+    },
+    {
+      "query": "what knots should a scout know",
+      "expected_key": "outdoor-knots-and-lashings"
+    },
+    {
+      "query": "how do i make an emergency shelter and stay warm",
+      "expected_key": "outdoor-shelter-and-cold-weather"
+    },
+    {
+      "query": "how do i purify water while camping",
+      "expected_key": "water-safety-treatment-outdoors"
+    },
+    {
+      "query": "what should i do for a serious injury hiking",
+      "expected_key": "outdoor-first-aid-emergency-response"
+    },
+    {
+      "query": "how do i recognize heat stroke outdoors",
+      "expected_key": "heat-illness-outdoor-safety"
+    },
+    {
+      "query": "what goes in a 72 hour bug out bag",
+      "expected_key": "72-hour-emergency-kit"
+    },
+    {
+      "query": "how do i make a family emergency plan",
+      "expected_key": "home-emergency-plan-family"
+    },
+    {
+      "query": "how do i prepare for a hurricane and flooding",
+      "expected_key": "hurricane-flood-preparedness"
+    },
+    {
+      "query": "how should i store emergency food and water",
+      "expected_key": "food-water-storage-rotation"
+    },
+    {
+      "query": "how do i get my ham radio technician license",
+      "expected_key": "ham-radio-getting-started"
+    },
+    {
+      "query": "how do i use a ham radio repeater",
+      "expected_key": "ham-radio-vhf-uhf-repeaters"
+    },
+    {
+      "query": "what is ARES ham radio emergency communications",
+      "expected_key": "ham-radio-emergency-comms-ares"
+    },
+    {
+      "query": "how do i set up a safe ham radio antenna and battery",
+      "expected_key": "ham-radio-antennas-power-basics"
+    },
+    {
+      "query": "what are the leave no trace principles",
+      "expected_key": "outdoor-leave-no-trace"
+    },
+    {
+      "query": "what do i do if lightning starts while hiking",
+      "expected_key": "outdoor-weather-lightning-safety"
+    },
+    {
+      "query": "Basic Vehicle Maintenance and Inspection",
+      "expected_key": "vehicle-maintenance-basics"
+    },
+    {
+      "query": "Tire Safety, Pressure, Tread, and Changing a Flat",
+      "expected_key": "vehicle-tire-safety"
+    },
+    {
+      "query": "Automotive Battery Testing, Care, and Jump-Starting",
+      "expected_key": "vehicle-battery-testing-and-care"
+    },
+    {
+      "query": "Portable Generator Setup, Sizing, and Safe Operation",
+      "expected_key": "portable-generator-safe-operation"
+    },
+    {
+      "query": "Portable Generator Maintenance and Storage",
+      "expected_key": "generator-maintenance-and-storage"
+    },
+    {
+      "query": "Small Engine Basics: No-Start and Rough-Running Diagnosis",
+      "expected_key": "small-engine-troubleshooting"
+    },
+    {
+      "query": "Small Engine Fuel Systems and Carburetor Fundamentals",
+      "expected_key": "small-engine-carburetor-basics"
+    },
+    {
+      "query": "Wild Foraging: Safe Identification and Harvest Rules",
+      "expected_key": "foraging-safety-identification"
+    },
+    {
+      "query": "Cleaning and Preparing Positively Identified Wild Plants",
+      "expected_key": "foraged-plant-preparation"
+    },
+    {
+      "query": "Wild Mushroom Safety and Poisoning Response",
+      "expected_key": "wild-mushroom-caution"
+    },
+    {
+      "query": "Cleaning, Icing, and Handling Wild-Caught Fish",
+      "expected_key": "wild-fish-cleaning-handling"
+    },
+    {
+      "query": "Wild Game Field Dressing, Cooling, and Transport",
+      "expected_key": "wild-game-field-handling"
+    },
+    {
+      "query": "Preparing and Cooking Wild Game Safely",
+      "expected_key": "wild-game-cooking-temperatures"
+    },
+    {
+      "query": "Food Preservation: Refrigeration, Freezing, Drying, Curing, and Canning",
+      "expected_key": "food-preservation-methods-overview"
+    },
+    {
+      "query": "Can You Keep Meat or Fish Cold in a Creek?",
+      "expected_key": "cold-water-food-cooling-reality"
+    },
+    {
+      "query": "Salt Curing Meat: What Salt Can and Cannot Do",
+      "expected_key": "salt-curing-meat-safety"
+    },
+    {
+      "query": "Pressure Canning Meat, Fish, and Game",
+      "expected_key": "food-preservation-pressure-canning-meat"
+    },
+    {
+      "query": "Smoking and Drying Fish Safely",
+      "expected_key": "fish-smoking-drying-safety"
+    },
+    {
+      "query": "Camp Cooking with Wild Fish, Game, and Foraged Foods",
+      "expected_key": "wild-food-camp-cooking"
+    },
+    {
+      "query": "How do I inspect a car before a road trip?",
+      "expected_key": "vehicle-maintenance-basics"
+    },
+    {
+      "query": "How do I check tire pressure and tread?",
+      "expected_key": "vehicle-tire-safety"
+    },
+    {
+      "query": "My car battery is weak; how do I test it safely?",
+      "expected_key": "vehicle-battery-testing-and-care"
+    },
+    {
+      "query": "How do I maintain a four-stroke small engine?",
+      "expected_key": "small-engine-oil-and-maintenance"
+    },
+    {
+      "query": "How do I check a mower spark plug and air filter?",
+      "expected_key": "small-engine-spark-plug-and-air-filter"
+    },
+    {
+      "query": "How do I prepare a generator for long-term storage?",
+      "expected_key": "generator-maintenance-and-storage"
+    },
+    {
+      "query": "How do I safely identify wild edible plants?",
+      "expected_key": "foraging-safety-identification"
+    },
+    {
+      "query": "What should I do about poisonous plant lookalikes?",
+      "expected_key": "foraging-toxic-lookalikes-and-poisoning-response"
+    },
+    {
+      "query": "How do I clean confirmed edible wild greens?",
+      "expected_key": "foraged-plant-preparation"
+    },
+    {
+      "query": "How do I field dress and cool harvested game?",
+      "expected_key": "wild-game-field-handling"
+    },
+    {
+      "query": "What temperature should wild game be cooked to?",
+      "expected_key": "wild-game-cooking-temperatures"
+    },
+    {
+      "query": "How do I clean and ice freshly caught fish?",
+      "expected_key": "wild-fish-cleaning-handling"
+    },
+    {
+      "query": "How do I safely smoke or salt fish?",
+      "expected_key": "fish-smoking-drying-safety"
+    },
+    {
+      "query": "How do I salt cure meat safely?",
+      "expected_key": "salt-curing-meat-safety"
+    },
+    {
+      "query": "How do I make jerky safely?",
+      "expected_key": "food-preservation-dehydrating-and-jerky"
+    },
+    {
+      "query": "Can I keep food cold in a snowmelt creek?",
+      "expected_key": "cold-water-food-cooling-reality"
+    },
+    {
+      "query": "How do I pressure can venison safely?",
+      "expected_key": "food-preservation-pressure-canning-meat"
+    },
+    {
+      "query": "what is an LLC operating agreement",
+      "expected_key": "multi-member-llc-governance"
+    },
+    {
+      "query": "what is Wyoming charging order protection for an LLC",
+      "expected_key": "wyoming-single-member-llc-creditor-protection"
+    },
+    {
+      "query": "does Wyoming protect a single member LLC from personal creditors",
+      "expected_key": "wyoming-single-member-llc-creditor-protection"
+    },
+    {
+      "query": "what is a Wyoming qualified spendthrift trust for settlor asset protection",
+      "expected_key": "wyoming-qualified-spendthrift-trust"
+    },
+    {
+      "query": "how does a Wyoming qualified spendthrift trust protect settlor assets",
+      "expected_key": "wyoming-qualified-spendthrift-trust"
+    },
+    {
+      "query": "how to title an LLC membership interest in a Wyoming trust",
+      "expected_key": "transferring-llc-membership-interest-to-trust"
+    },
+    {
+      "query": "how to transfer LLC membership interest to trust",
+      "expected_key": "transferring-llc-membership-interest-to-trust"
+    },
+    {
+      "query": "I live in Florida can I form a Wyoming LLC",
+      "expected_key": "llc-foreign-qualification"
+    },
+    {
+      "query": "what is the best state and structure to protect my assets with an LLC and trust",
+      "expected_key": "wyoming-asset-protection-structure-review"
+    },
+    {
+      "query": "can a personal creditor take assets from my Wyoming single member LLC",
+      "expected_key": "wyoming-single-member-llc-creditor-protection"
+    },
+    {
+      "query": "what happens when someone gets a judgment against the sole owner of a Wyoming LLC",
+      "expected_key": "wyoming-single-member-llc-creditor-protection"
+    },
+    {
+      "query": "how do I assign my LLC ownership to my living trust",
+      "expected_key": "transferring-llc-membership-interest-to-trust"
+    },
+    {
+      "query": "what paperwork and approvals are needed to transfer LLC membership interest to trustee",
+      "expected_key": "transferring-llc-membership-interest-to-trust"
+    },
+    {
+      "query": "does transferring an LLC interest to a trust automatically give the trustee voting rights",
+      "expected_key": "transferring-llc-membership-interest-to-trust"
+    },
+    {
+      "query": "do I have to file FinCEN BOI for my Florida LLC in 2026",
+      "expected_key": "finCEN-boa"
+    },
+    {
+      "query": "does the new 2026 BOI rule exempt US LLCs",
+      "expected_key": "finCEN-boa"
+    },
+    {
+      "query": "LLC commingling",
+      "expected_key": "llc-separateness"
+    },
+    {
+      "query": "what should an executor do to recover a deceased persons crypto wallet",
+      "expected_key": "estate-plan-crypto"
+    },
+    {
+      "query": "how do I make a crypto estate plan for my heirs",
+      "expected_key": "estate-plan-crypto"
+    },
+    {
+      "query": "how do I form and maintain a Wyoming LLC while operating in another state",
+      "expected_key": "llc-foreign-qualification"
+    },
+    {
+      "query": "What is a holding company and operating company structure?",
+      "expected_key": "holdco-opco"
+    },
+    {
+      "query": "What is trust funding and trust administration?",
+      "expected_key": "trust-basics"
+    },
+    {
+      "query": "Do beneficiary forms override a will?",
+      "expected_key": "beneficiary-designations"
+    },
+    {
+      "query": "How do I open and manage an LLC bank account?",
+      "expected_key": "llc-bank-account"
+    },
+    {
+      "query": "What is the difference between an LLC owner draw and distribution?",
+      "expected_key": "llc-owner-payments"
+    },
+    {
+      "query": "How do I make homemade pizza from scratch, including dough, sauce, toppings and baking?",
+      "expected_key": "pizza-reference-guide"
+    },
+    {
+      "query": "Florida probate personal representative estate administration",
+      "expected_key": "probate-basics"
+    },
+    {
+      "query": "Florida durable power of attorney agent",
+      "expected_key": "durable-power-of-attorney"
+    },
+    {
+      "query": "How do I reconcile crypto moved between my own wallets and account for network fees?",
+      "expected_key": "crypto-transfers"
+    },
+    {
+      "query": "When can I use specific identification instead of FIFO for crypto tax lots?",
+      "expected_key": "cost-basis"
+    },
+    {
+      "query": "how do I stop phishing attacks",
+      "expected_key": "phishing"
+    },
+    {
+      "query": "how do I protect my online accounts",
+      "expected_key": "financial-security-baseline"
+    }
+  ],
+  "negative": [
+    {
+      "query": "how do I build a fire",
+      "forbidden_key": "secure-discord-bot-from-scratch"
+    },
+    {
+      "query": "how do I create an LLC",
+      "forbidden_key": "trust-basics"
+    },
+    {
+      "query": "what is a stablecoin",
+      "forbidden_key": "xrpl-issued-assets"
+    },
+    {
+      "query": "how do i use a map and compass",
+      "forbidden_key": "ham-radio-getting-started"
+    },
+    {
+      "query": "how do i get my ham radio technician license",
+      "forbidden_key": "secure-discord-bot-from-scratch"
+    },
+    {
+      "query": "how do i purify water while camping",
+      "forbidden_key": "xrpl-issued-assets"
+    }
+  ]
+}

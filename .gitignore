@@ -1,0 +1,16 @@
+.env
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db
+unanswered_questions.jsonl
+
+# Security monitor event log (no secrets, but contains member IDs)
+security_events.jsonl
+genius-bot.log.*
+.hf-cache/
+resource_check_report.json

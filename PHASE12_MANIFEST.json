@@ -1,0 +1,22 @@
+{
+  "phase": 12,
+  "date": "2026-11-12",
+  "base": "Phase 11",
+  "topics_total": 326,
+  "topics_rewritten": [
+    "hurricane-flood-preparedness",
+    "72-hour-emergency-kit",
+    "home-emergency-plan-family",
+    "ham-radio-getting-started",
+    "portable-generator-safe-operation",
+    "1099da",
+    "cost-basis",
+    "crypto-transfers",
+    "seed-phrase"
+  ],
+  "topic_ids_preserved": true,
+  "field_guide_quality_certified": [],
+  "audit_matrix": "PHASE12_TOPIC_AUDIT_MATRIX.csv",
+  "live_discord_test": false,
+  "automated_tests": 179
+}
