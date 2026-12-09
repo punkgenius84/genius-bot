@@ -17,13 +17,13 @@
     "academy_guides": 15
   },
   "sha256": {
-    "bot.py": "3b648f69bb92e043a93c3f5f0873302f8de12b39eaf244f401067b84a6bcfa04",
+    "bot.py": "235b946893096f5a39a97fafebad8626e1a1eecf58b59506b0d066e1766f7bce",
     "security_monitor.py": "8e29d7733225adaa879c6e9c3a10f289926118591f6bc9b09eeb19b7313d4496",
     "preflight.py": "de849a02b6953ffc260c49011c586bba398a52446a42211c577db3a00cbef4e5",
     "check_resources.py": "77c57e557b208229e36f0b7902b10e4002591d41f3b9ecdc4744e704cee96d9a",
     "build_academy_guides.py": "a5ab9acfdcef958c03a8b2acf5316f101f8d15ceb9fc8d61e77856caa36fb831",
     "build_docs.py": "da150891edfdb4846855307d35e6a9d0043f681e0c126459291144d743a3fbc3",
-    "genius_data.json": "3b136bbf2b0e252c06a07c0682b3c99d63c671c9a560c09b954bd55596bff041",
+    "genius_data.json": "8d335e80a80919c3774b02132788930f83548bf504820b4d89938cdb0eb49a38",
     "academy_guides.json": "cdf4ef0e9cb2427efee4ddb459937cd802628917f7c2dde201266291cd255dc3",
     "curated_resources.json": "03c71d32116fe93bdc6641ca89411c690154d61f0da96def86a1b091ead09bb7",
     "search_regression_cases.json": "863b4aa8f945a53a4b0fabf79b87a661312ab6013cd11fc9686e7751f626998b",

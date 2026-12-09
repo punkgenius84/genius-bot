@@ -72,12 +72,17 @@ The chapter writers verified current facts against live sources where they could
 - **discord-bot-security / secure-discord-bot-from-scratch** said privileged intents need approval at **100 servers**. Discord replaced that on June 10, 2026 with a **10,000-unique-user** threshold plus yearly re-application. Both chapters are corrected, and the Discord developer-support announcement is added as a source. `discord-intents` already had it right.
 - **security-reporting**: the PTES source now uses https.
 
-**Still worth a look**
-- **oracle-hosting**: the Always Free A1 allowance was halved to 1,500 OCPU-hours / 9,000 GB-hours a month, which is 2 OCPU / 12 GB (Oracle docs, June 2026). Many tutorials still say 4 / 24. Not checked: whether Pay-As-You-Go stops idle reclaim.
-- **vulnerability-prioritization**: BOD 26-04 compliance date (one secondary source says Dec 7, 2026). KEV catalog size given only as "well over a thousand".
-- **responsible-disclosure**: CERT/CC 45-day policy, DOJ 2022 CFAA policy, RFC 9116 fields, and the CRA CVD-policy date (Dec 2027) are not re-checked.
-- **crypto-failures**: "hybrid post-quantum key exchange on by default" claims for browsers, OpenSSL 3.5 and OpenSSH; FIPS 206 status.
-- **auth-failures / integrity-failures**: the NIST and pip docs pages were blocked, so password lengths and hash-checking details come from memory. They match the other chapters.
-- **logging-alerting**: OMB M-21-31 retention (12 months active + 18 months cold) and PCI DSS 10.5.1 are from memory.
-- **discord-rate-limits / python-logging**: the gateway's ~120 events per 60 s limit and the behavior of discord.py's `log_handler=None` are from memory.
-- **Hosting cost and RAM figures** in github-hosting, oracle-hosting and discord-bot-production-readiness are labeled estimates.
+**Resolved 2026-12-09: confirmed against sources fetched this pass**
+- **oracle-hosting**: confirmed against Oracle's Always Free docs. A1 is 2 OCPU / 12 GB; idle Always Free instances (CPU, network and, on A1, memory all under 20% for 7 days) can be reclaimed. Chapter now recommends 1 OCPU / 3 GB so the bot's ~1 GB keeps memory above 20%, and points to HOSTING.md.
+- **vulnerability-prioritization**: BOD 26-04 was issued June 10, 2026 and requires 3-day remediation (plus forensic triage) for the highest-risk tier: internet-facing, KEV-listed, automatable, full control. Chapter matches.
+- **crypto-failures**: NIST IR 8547 final was published October 27, 2026 (deprecate quantum-vulnerable algorithms after 2030, disallow after 2035; ML-KEM-768 default). Chapter matches.
+
+**Checked 2026-12-09 against long-standing published values (pages not re-fetched)**
+- **auth-failures**: NIST SP 800-63B-4 minimums (15 characters password-only, 8 with MFA, allow at least 64) match the chapter.
+- **logging-alerting**: OMB M-21-31 (12 months active + 18 months cold) and PCI DSS v4.0 10.5.1 (12 months, last 3 immediately available) match.
+- **discord-rate-limits / python-logging**: gateway send limit of 120 events per 60 seconds and `bot.run(..., log_handler=None)` disabling discord.py's default handler match Discord's and discord.py's documentation.
+- **ham-radio-antennas-power-basics**: the 30–300 MHz exemption (ERP ≤ 3.83 × R², R in meters) matches 47 CFR 1.1307(b)(3); 3 m ≈ 34 W, 6 m ≈ 138 W.
+
+**Still open**
+- **responsible-disclosure**: CERT/CC's 45-day default and the DOJ 2022 CFAA charging policy were not re-checked this pass (both long-standing). The CRA's main obligations, including the disclosure policy, apply from December 11, 2027.
+- **Hosting cost and RAM figures** in github-hosting and discord-bot-production-readiness remain labeled estimates.

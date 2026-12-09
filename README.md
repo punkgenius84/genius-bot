@@ -48,6 +48,35 @@ All structured learning is accessed through `/academy`; direct questions use `/g
 | `/genius-search query:` | Search and show ranked matches |
 | `/academy` | The single learning interface: browse subjects and topics, then open the lesson, tutorial, or curated resources |
 | `/genius-reload` | Reload knowledge; requires Manage Server or the configured moderator role |
+| `/genius-gaps` | Moderators: recent questions Genius couldn't answer (when gap logging is on) |
+| `/genius-check` | Moderators: live health check of AI answers, topic images and the security monitor (`test_ai:True` asks the AI one real question; `show_images:True` previews every image topic) |
+
+## AI answers (free hosted models)
+
+Genius still finds the right field guides itself. When a member asks a real question (`/genius`, an
+@mention, or a passive reply), the best matching chapters go to a free hosted model, which writes a
+short, direct answer from them, cites them as [1], [2], and lists them with a **Read the full guide**
+button. A topic asked for by name (`/genius sim swap`) still opens the guide directly, with no AI call.
+
+| Piece | How it works |
+|---|---|
+| Models | Gemini (several models, best first) → Groq → Gemma. Each one steps aside while rate limited or out of its free daily quota (Gemini quotas reset at midnight Pacific). Same chain as the XRP intel bot. |
+| Grounding | The model may only use numbers, prices and dates that appear in the chapters. An answer with an invented figure is rejected and the next model tries. |
+| Not covered by any guide | `/genius` and @mentions get a **general AI answer**, labeled as not from the field guides. Passive replies never do this; they only speak when a guide matches. |
+| Fallback | If every model is busy or out of quota, the bot shows the normal topic cards. It never goes silent. |
+| Limits | 15 s between AI questions per member, 40 per member per day, 600 per server per day (moderators exempt from the per-member limits). Repeat questions within 6 hours reuse the cached answer. |
+| Privacy | Only the question text and matched chapter text are sent: no usernames or server info. Messages the security monitor scans never leave the bot, and a question containing a wallet secret is refused and never sent. Free tiers may use prompts to improve the provider's models. |
+| Pings | Bot output can't ping anyone (`allowed_mentions` is off for the whole bot). |
+
+Turn it on by adding `GEMINI_API_KEY` and/or `GROQ_API_KEY` to `.env` (see `.env.example`; create the Gemini
+key in a **new** Google project so it doesn't share the XRP intel bot's quota). All settings are in the
+"Free hosted AI answers" block of `.env.example`. `/genius-check` shows which models are active or resting.
+
+## Hosting 24/7
+
+See **[HOSTING.md](HOSTING.md)**: a free Oracle Cloud Always Free ARM server, set up from Windows in about
+30–45 minutes, with `deploy/install.sh` (one-time setup + systemd service that restarts on crash and boot)
+and `deploy/update.sh` (pull from GitHub and restart).
 
 ## Install
 
@@ -97,7 +126,7 @@ Use only these member-facing entry points:
 
 Moderator tools remain separate: `/genius-reload` refreshes the local knowledge base, and `/genius-gaps` reviews unanswered questions when gap logging is enabled. Category browsing and topic lists are part of `/academy`; there are no separate `/learn`, `/tutorial`, `/resources`, `/genius-categories`, `/genius-list`, or `/ask` commands.
 
-You can also mention `@Genius Bot` or reply directly to one of its messages to request help in context. The bot only answers when it finds a sufficiently strong topic match.
+You can also mention `@Genius Bot` or reply directly to one of its messages to request help in context. With AI answers on, a direct question no guide covers gets a labeled general answer; otherwise the bot only answers when it finds a sufficiently strong topic match.
 
 ### Conversation behavior
 
@@ -124,7 +153,7 @@ python bot.py
 
 At startup, the bot validates the knowledge file, attempts to build the local semantic index, and syncs slash commands to the configured guild. If semantic model loading fails, the bot logs the reason and continues with keyword search.
 
-Academy sessions are ephemeral, so only the requesting member sees lesson pages. Pagination controls are disabled when their five-minute view expires. Bot / Deployment topics are excluded from public browsing, search, and passive replies; moderators can retrieve them through `/genius` and moderator tools.
+Academy sessions are ephemeral, so only the requesting member sees lesson pages. Reading controls stay live for 30 minutes after the last click (`READING_VIEW_TIMEOUT_SECONDS`). Bot / Deployment topics are excluded from public browsing, search, and passive replies; moderators can retrieve them through `/genius` and moderator tools.
 
 The first semantic-model run may download model files and can take longer. If you prefer to run without semantic retrieval, set `SEMANTIC_SEARCH_ENABLED=false`.
 

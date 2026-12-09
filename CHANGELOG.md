@@ -1,3 +1,14 @@
+## Part 1.8 — 2026-12-09
+
+- **Free hosted AI answers** (`ai_answer.py`). Questions get a short answer written from the best-matching field guides, citing them, with a button to the full guide. Chain: Gemini models → Groq → Gemma, each resting while rate limited or out of daily quota; topic cards if all are unavailable. Invented numbers are rejected. Direct questions no guide covers get a labeled general answer; passive replies never do. Per-member and server daily limits, 6-hour answer cache. Questions containing wallet secrets are refused and never sent.
+- **Bot output can't ping anyone**: `allowed_mentions` is off bot-wide.
+- **`/genius-check`** (moderators): AI chain status and an optional live AI test, remote and local image check, security monitor settings, alert-channel and Manage Messages permission check per channel, and the monitor's detection self-test. `show_images:True` previews every image topic.
+- **Wikimedia images**: the 7 `Special:FilePath` redirect links are resolved once at startup to the direct file, because Discord doesn't reliably follow redirects for embed images. A missing image (404) is hidden instead of showing a broken box. `AmateurRadioAntenna.JPG` appeared missing during this update; `/genius-check` confirms it on the live bot.
+- **24/7 hosting**: `HOSTING.md` (Oracle Cloud Always Free, from Windows), `deploy/install.sh`, `deploy/update.sh`, `deploy/genius-bot.service`. Sized 1 OCPU / 3 GB so Oracle's idle-reclaim rule (CPU, network and memory under 20% for 7 days) doesn't trigger.
+- **Fact checks**: oracle-hosting chapter now covers idle reclaiming and sizing; BOD 26-04 and NIST IR 8547 confirmed; remaining review notes updated.
+- **Cleanup**: 43 old phase/ledger files that Part 1.7 had moved to `docs/history/` were still at the top level of the installed folder (identical copies); removed.
+- 468 tests (new `test_ai_answer.py`, 28 tests).
+
 ## Part 1.7 — 2026-11-22
 
 - **Bug fix:** a long answer with an image used to point every continuation page at an image file that was only uploaded with page 1. Now only page 1 shows it.

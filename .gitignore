@@ -14,3 +14,4 @@ security_events.jsonl
 genius-bot.log.*
 .hf-cache/
 resource_check_report.json
+.claude/settings.local.json

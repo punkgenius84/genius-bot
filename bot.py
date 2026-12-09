@@ -25,6 +25,7 @@ from typing import Optional
 
 import discord
 
+import ai_answer
 import security_monitor
 from discord import app_commands
 from discord.ext import commands
@@ -174,6 +175,29 @@ PASSIVE_SEMANTIC_THRESHOLD = min(1.0, max(0.0, PASSIVE_SEMANTIC_THRESHOLD))
 SEMANTIC_THRESHOLD = min(1.0, max(0.0, SEMANTIC_THRESHOLD))
 AUTO_REPLY_COOLDOWN = max(0, AUTO_REPLY_COOLDOWN)
 SEMANTIC_TOP_K = max(1, min(25, SEMANTIC_TOP_K))
+
+
+# ============================================================
+# FREE HOSTED AI ANSWERS (see ai_answer.py)
+# ============================================================
+
+# On by default whenever GEMINI_API_KEY and/or GROQ_API_KEY is set.
+AI_ENABLED = _env_bool("AI_ENABLED", True)
+# Let the AI answer direct questions (/genius, @Genius) that no field guide covers,
+# clearly labeled as a general answer. Passive replies never use general answers.
+AI_GENERAL_ANSWERS = _env_bool("AI_GENERAL_ANSWERS", True)
+# Use AI wording for passive replies too (still only when a field guide matches confidently).
+AI_PASSIVE_REPLIES = _env_bool("AI_PASSIVE_REPLIES", True)
+AI_CONTEXT_TOPICS = max(1, min(6, ai_answer._env_int("AI_CONTEXT_TOPICS", 4)))
+AI_CONTEXT_MIN_SCORE = ai_answer._env_float("AI_CONTEXT_MIN_SCORE", 0.35)
+ai_engine = ai_answer.AnswerEngine(ai_answer.build_slots_from_env(),
+                                   timeout=ai_answer._env_float("AI_TIMEOUT_SECONDS", 40))
+ai_limiter = ai_answer.UsageLimiter(
+    user_cooldown=ai_answer._env_float("AI_USER_COOLDOWN_SECONDS", 15),
+    user_daily=ai_answer._env_int("AI_USER_DAILY_LIMIT", 40),
+    total_daily=ai_answer._env_int("AI_DAILY_LIMIT", 600),
+)
+ai_cache = ai_answer.AnswerCache()
 
 
 # ============================================================
@@ -1603,6 +1627,50 @@ def split_learning_answer(answer: str, limit: int = 3000) -> list[str]:
     return pages or ["No learning content is available for this topic yet."]
 
 
+# Remote topic images that go through a redirect (Wikimedia "Special:FilePath" links) are
+# resolved once at startup to the direct upload.wikimedia.org file, because Discord does not
+# reliably follow redirects for embed images. None = the image is gone (404), so it is skipped.
+resolved_image_urls: dict[str, Optional[str]] = {}
+IMAGE_FETCH_HEADERS = {"User-Agent": "GeniusBot/1.0 (Discord knowledge bot; github.com/punkgenius84)"}
+
+
+def remote_topic_image_urls() -> list[str]:
+    urls = []
+    for entry in genius_db.values():
+        images = entry.get("images") if isinstance(entry, dict) else None
+        if isinstance(images, list) and images and isinstance(images[0], dict):
+            url = images[0].get("url")
+            if isinstance(url, str) and url.startswith("https://") and url not in urls:
+                urls.append(url)
+    return urls
+
+
+async def resolve_remote_images(urls: Optional[list[str]] = None, *, timeout: float = 20.0) -> dict[str, str]:
+    """Follow each remote image link once. Returns {url: status note} for /genius-check."""
+    import aiohttp
+
+    report: dict[str, str] = {}
+    client_timeout = aiohttp.ClientTimeout(total=timeout)
+    async with aiohttp.ClientSession(timeout=client_timeout, headers=IMAGE_FETCH_HEADERS) as session:
+        for url in urls if urls is not None else remote_topic_image_urls():
+            try:
+                async with session.get(url, allow_redirects=True) as response:
+                    kind = response.headers.get("Content-Type", "")
+                    final = str(response.url)
+                    if response.status == 200 and kind.startswith("image/"):
+                        resolved_image_urls[url] = final if final.startswith("https://") else url
+                        size = response.headers.get("Content-Length")
+                        report[url] = f"OK ({kind}{', ' + str(round(int(size) / 1e6, 1)) + ' MB' if size and size.isdigit() else ''})"
+                    elif response.status in (404, 410):
+                        resolved_image_urls[url] = None
+                        report[url] = f"MISSING (HTTP {response.status}), image hidden"
+                    else:
+                        report[url] = f"HTTP {response.status} {kind or ''}".strip() + ", left as is"
+            except Exception as exc:  # network trouble: keep the original link
+                report[url] = f"could not check ({type(exc).__name__}), left as is"
+    return report
+
+
 def topic_image_files(entry: dict):
     """Return a fresh Discord file for a topic's explicitly curated local image."""
     images = entry.get("images", [])
@@ -1658,6 +1726,9 @@ def add_topic_image(embed: discord.Embed, entry: dict):
         source = image.get("source", "")
         if not (isinstance(url, str) and url.startswith("https://")
                 and isinstance(source, str) and source.startswith("https://")):
+            return embed
+        url = resolved_image_urls.get(url, url)
+        if url is None:  # the remote image is gone; show no broken-image box
             return embed
         embed.set_image(url=url)
     note = caption or alt or "Instructional reference image."
@@ -2040,6 +2111,15 @@ class GeniusBot(commands.Bot):
         print(f"[DISCORD] Synced {len(synced)} slash commands to guild {GUILD_ID}.")
 
     async def on_ready(self):
+        if not getattr(self, "_images_resolved", False):
+            self._images_resolved = True
+            report = await resolve_remote_images()
+            bad = {u: r for u, r in report.items() if not r.startswith("OK")}
+            print(f"[IMAGES] {len(report) - len(bad)}/{len(report)} remote topic images OK"
+                  + ("".join(f"\n[IMAGES] {r}: {u}" for u, r in bad.items()) if bad else ""))
+        print(f"[AI] {'ON' if ai_ready() else 'OFF'}"
+              + (f" | chain: {' -> '.join(slot.name for slot in ai_engine.slots)}" if ai_ready() else
+                 " (set GEMINI_API_KEY and/or GROQ_API_KEY in .env to turn on AI answers)"))
         print(f"Logged in as {self.user} — {len(genius_db)} Genius Bot knowledge topics loaded. "
               f"Passive replies: {'enabled' if AUTO_REPLY_ENABLED else 'disabled'}.")
         alert_channel = bot.get_channel(SECURITY_ALERT_CHANNEL_ID) if SECURITY_ALERT_CHANNEL_ID else None
@@ -2052,7 +2132,8 @@ class GeniusBot(commands.Bot):
               f"alert channel: {('#' + alert_channel.name) if alert_channel else ('NOT FOUND (' + str(SECURITY_ALERT_CHANNEL_ID) + ')' if SECURITY_ALERT_CHANNEL_ID else 'not set')}")
 
 
-bot = GeniusBot(command_prefix="!", intents=intents)
+bot = GeniusBot(command_prefix="!", intents=intents,
+                 allowed_mentions=discord.AllowedMentions.none())  # bot output never pings anyone
 
 
 EXPIRED_BUTTON_GRACE_SECONDS = 2.2
@@ -2084,6 +2165,115 @@ async def answer_expired_buttons(interaction: discord.Interaction):
 # /genius
 # ============================================================
 
+# ============================================================
+# AI ANSWERS
+# ============================================================
+
+GENERAL_AI_NOTE = ("General AI answer, not from the Genius field guides. It can be wrong or out of date: "
+                   "double-check before acting. Not financial, legal or medical advice.")
+
+
+def ai_ready() -> bool:
+    return AI_ENABLED and ai_engine.configured
+
+
+def ai_context_matches(question: str, best: Optional[dict] = None, allow_internal: bool = False,
+                       passive: bool = False) -> list[tuple[str, dict]]:
+    """Chapters to hand the AI: the best match first, then close semantic or lexical neighbours."""
+    picked: list[tuple[str, dict]] = []
+
+    def add(key: str):
+        key = resolve_topic_key(key) if key in topic_redirects else key
+        entry = genius_db.get(key)
+        if not entry or "redirect_to" in entry:
+            return
+        if is_internal_topic(key, entry) and not allow_internal:
+            return
+        if passive and not passive_topic_allowed(entry):
+            return
+        if all(existing != key for existing, _ in picked):
+            picked.append((key, entry))
+
+    if best:
+        add(best["key"])
+    strong = max(AI_CONTEXT_MIN_SCORE + 0.15, SEMANTIC_THRESHOLD + 0.1)
+    for hit in search_genius(question, top_k=AI_CONTEXT_TOPICS + 3):
+        if hit["score"] < AI_CONTEXT_MIN_SCORE:
+            continue
+        # Like the card search, require topic-specific words unless similarity is very high.
+        if hit["score"] >= strong or _has_topic_anchor(question, hit["key"], hit["entry"]):
+            add(hit["key"])
+    if len(picked) < AI_CONTEXT_TOPICS:
+        lexical = sorted(_lexical_scores(question).items(), key=lambda item: item[1], reverse=True)
+        for key, score in lexical[:AI_CONTEXT_TOPICS]:
+            if score >= LEXICAL_THRESHOLD:
+                add(key)
+    return picked[:AI_CONTEXT_TOPICS]
+
+
+async def get_ai_answer(question: str, user_id: int, *, best: Optional[dict] = None,
+                        allow_internal: bool = False, passive: bool = False, exempt: bool = False):
+    """An AIAnswer, or None when AI is off, over budget or unavailable (callers then show topic cards)."""
+    if not ai_ready() or (passive and not AI_PASSIVE_REPLIES):
+        return None
+    if security_monitor.scan_message(question).has_secret:
+        return None  # never send a wallet secret to a third-party service
+    matches = await asyncio.to_thread(ai_context_matches, question, best, allow_internal, passive)
+    if passive and not matches:
+        return None
+    cache_key = ai_answer.normalize_question(question) + ("|mod" if allow_internal else "") + ("|p" if passive else "")
+    cached = ai_cache.get(cache_key)
+    if cached:
+        return cached
+    reason = ai_limiter.check(user_id, exempt=exempt)
+    if reason:
+        print(f"[AI] skipped ({reason}); showing topic cards")
+        return None
+    try:
+        answer = await ai_answer.answer_question(
+            ai_engine, question, matches, allow_general=AI_GENERAL_ANSWERS and not passive)
+    except ai_answer.AIUnavailable as exc:
+        print(f"[AI] unavailable, showing topic cards instead: {exc}")
+        return None
+    ai_limiter.record(user_id)
+    ai_cache.put(cache_key, answer)
+    return answer
+
+
+def build_ai_embed(question: str, answer) -> discord.Embed:
+    title = " ".join(question.split())
+    title = title if len(title) <= 240 else title[:239] + "…"
+    embed = discord.Embed(title=f"🧠 {title}", description=answer.text[:4000],
+                          color=discord.Color.teal() if answer.grounded else discord.Color.dark_grey())
+    model = answer.model.split("/", 1)[-1]
+    if answer.grounded and answer.topics:
+        lines = [f"[{i}] **{title_}** — `/genius {title_}`" for i, (_, title_, _cat) in enumerate(answer.topics[:4], 1)]
+        embed.add_field(name="From the Genius field guides", value="\n".join(lines)[:1000], inline=False)
+        count = len(answer.topics)
+        embed.set_footer(text=f"AI answer written from {count} Genius field guide{'s' if count != 1 else ''} • {model} • "
+                              "tap Read the full guide for the complete chapter")
+        apply_disclaimer(embed, answer.topics[0][2])
+    else:
+        embed.set_footer(text=f"{GENERAL_AI_NOTE} • {model}")
+    return embed
+
+
+async def send_ai_answer(destination, question: str, answer, *, reply: bool = False, ephemeral: bool = False):
+    embed = build_ai_embed(question, answer)
+    view = TopicCardView(answer.topics[0][0]) if answer.grounded and answer.topics else None
+    kwargs = {"embed": embed}
+    if view is not None:
+        kwargs["view"] = view
+    if reply:
+        message = await destination.reply(mention_author=False, **kwargs)
+    elif hasattr(destination, "followup"):
+        message = await destination.followup.send(ephemeral=ephemeral, wait=True, **kwargs)
+    else:
+        message = await destination.channel.send(**kwargs)
+    if view is not None:
+        view.message = message
+
+
 @bot.tree.command(
     name="genius",
     description="Ask Genius a question",
@@ -2097,7 +2287,23 @@ async def genius(
 ):
     await interaction.response.defer(ephemeral=True)
 
-    result = get_best_match(question, allow_internal=can_manage_genius(interaction))
+    allow_internal = can_manage_genius(interaction)
+    if security_monitor.scan_message(question).has_secret:
+        await interaction.followup.send(
+            "⚠️ That looks like a wallet secret (seed phrase or private key). I didn't send it anywhere. "
+            "Never type a secret into Discord, and if it's a real one, move your funds to a new wallet now.",
+            ephemeral=True)
+        return
+
+    result = get_best_match(question, allow_internal=allow_internal)
+
+    # A topic asked for by name opens its guide; real questions get an AI answer built from the guides.
+    if not result or result["method"] not in ("exact", "keyword"):
+        answer = await get_ai_answer(question, interaction.user.id, best=result,
+                                     allow_internal=allow_internal, exempt=allow_internal)
+        if answer:
+            await send_ai_answer(interaction, question, answer, ephemeral=True)
+            return
 
     if not result:
         await interaction.followup.send(
@@ -2340,6 +2546,98 @@ async def genius_gaps(interaction: discord.Interaction, limit: app_commands.Rang
     embed = discord.Embed(title="Genius Bot — Knowledge Gaps", description="\n".join(lines)[:4000], color=discord.Color.orange())
     embed.set_footer(text="Question text is stored locally without user IDs. Review before adding new knowledge.")
     await interaction.response.send_message(embed=embed, ephemeral=True)
+
+BOT_STARTED_AT = datetime.now(timezone.utc)
+
+SECURITY_SELF_TESTS = (
+    ("abandon ability able about above absent absorb abstract absurd abuse access accident", "secret"),
+    ("whats your passphrase", "flag"),
+    ("is it safe to sell my old wallet?", "flag"),
+    ("never share your seed phrase", "ignore"),
+)
+
+
+@bot.tree.command(name="genius-check", description="Mods: live health check of AI answers, images and the security monitor")
+@app_commands.describe(test_ai="Also ask the AI one real question (uses 1 free request)",
+                       show_images="Also show every image topic's first page here so you can eyeball them")
+async def genius_check(interaction: discord.Interaction, test_ai: bool = False, show_images: bool = False):
+    if not can_manage_genius(interaction):
+        await interaction.response.send_message("Only moderators can run the Genius health check.", ephemeral=True)
+        return
+    await interaction.response.defer(ephemeral=True)
+    import platform
+
+    embed = discord.Embed(title="🩺 Genius Bot health check", color=discord.Color.green())
+    uptime = datetime.now(timezone.utc) - BOT_STARTED_AT
+    embed.description = (f"Host: `{platform.node()}` • Python {platform.python_version()} • "
+                         f"up {uptime.days}d {uptime.seconds // 3600}h {(uptime.seconds % 3600) // 60}m • "
+                         f"{len([k for k, e in genius_db.items() if 'redirect_to' not in e])} topics • "
+                         f"semantic search: {'ready' if semantic_index_state else 'OFF (keyword search only)'}")
+
+    # AI
+    if ai_ready():
+        lines = ai_engine.status_lines()
+        lines.append(f"Used today: {ai_limiter.total}/{ai_limiter.total_daily} • passive AI: "
+                     f"{'on' if AI_PASSIVE_REPLIES else 'off'} • general answers: {'on' if AI_GENERAL_ANSWERS else 'off'}")
+        if test_ai:
+            started = asyncio.get_running_loop().time()
+            try:
+                matches = await asyncio.to_thread(ai_context_matches, "How should I store my seed phrase backup?")
+                result = await ai_answer.answer_question(ai_engine, "How should I store my seed phrase backup?",
+                                                         matches, allow_general=False)
+                took = asyncio.get_running_loop().time() - started
+                lines.append(f"Live test: ✅ {result.model} answered in {took:.1f}s from {len(result.topics)} guide(s)")
+            except ai_answer.AIUnavailable as exc:
+                lines.append(f"Live test: ❌ {str(exc)[:300]}")
+    else:
+        lines = ["OFF: add GEMINI_API_KEY and/or GROQ_API_KEY to .env and restart" if AI_ENABLED else "OFF (AI_ENABLED=false)"]
+    embed.add_field(name="AI answers", value="\n".join(lines)[:1024], inline=False)
+
+    # Images
+    report = await resolve_remote_images()
+    local = [e for e in genius_db.values() if isinstance(e.get("images"), list) and e["images"]
+             and isinstance(e["images"][0], dict) and e["images"][0].get("attachment")]
+    local_ok = sum(1 for e in local if topic_image_files(e))
+    image_lines = [f"Local images: {'✅' if local_ok == len(local) else '❌'} {local_ok}/{len(local)} files present"]
+    for url, note in report.items():
+        name = url.split("/")[-1].split("?")[0]
+        image_lines.append(f"{'✅' if note.startswith('OK') else '⚠️'} {name}: {note}")
+    embed.add_field(name="Topic images", value="\n".join(image_lines)[:1024], inline=False)
+
+    # Security monitor
+    sec = [f"Monitor: {'ON' if SECURITY_MONITOR_ENABLED else 'OFF'} • Message Content intent: "
+           f"{'on' if bot.intents.message_content else 'OFF'}"]
+    alert_channel = bot.get_channel(SECURITY_ALERT_CHANNEL_ID) if SECURITY_ALERT_CHANNEL_ID else None
+    guild = interaction.guild
+    me = guild.me if guild else None
+    if alert_channel and me:
+        can_post = alert_channel.permissions_for(me).send_messages
+        sec.append(f"Alert channel #{alert_channel.name}: {'✅ can post' if can_post else '❌ bot cannot post there'}")
+    else:
+        sec.append("Alert channel: ❌ not set or not found (SECURITY_ALERT_CHANNEL_ID)")
+    if guild and me:
+        blind = [c for c in guild.text_channels
+                 if c.permissions_for(me).view_channel and not c.permissions_for(me).manage_messages]
+        sec.append("Manage Messages: ✅ in every channel the bot can see" if not blind else
+                   "Manage Messages missing in: " + ", ".join(f"#{c.name}" for c in blind[:10]))
+    for text, expected in SECURITY_SELF_TESTS:
+        result = security_monitor.scan_message(text)
+        got = "secret" if result.has_secret else ("flag" if result.findings else "ignore")
+        sec.append(f"{'✅' if got == expected else '❌'} \"{text[:28]}…\" → {got}")
+    sec.append("Deletion and DMs need a real member: run DISCORD_OPERATIONS.md 'Security monitor' from a non-mod account.")
+    embed.add_field(name="Security monitor", value="\n".join(sec)[:1024], inline=False)
+    if any(v.startswith(("❌", "Manage Messages missing", "Alert channel: ❌")) for v in sec) or \
+            any(not n.startswith("OK") for n in report.values()):
+        embed.color = discord.Color.orange()
+    await interaction.followup.send(embed=embed, ephemeral=True)
+
+    if show_images:
+        for key, entry in genius_db.items():
+            if "redirect_to" in entry or not entry.get("images"):
+                continue
+            await interaction.followup.send(embed=build_learning_page_embed(key, entry, 0),
+                                            files=topic_image_files(entry), ephemeral=True)
+
 
 # ============================================================
 # PASSIVE AUTO-REPLY
@@ -2590,6 +2888,26 @@ async def on_message(message: discord.Message):
 
     if not best and (direct or passive):
         record_unanswered_question(query, message.channel.id, message.guild.id)
+
+    # Direct questions can get a general AI answer; passive replies only speak when a guide matches.
+    if best or (direct and direct_enabled):
+        is_mod = member_can_manage_genius(message.author)
+        try:
+            async with message.channel.typing():
+                answer = await get_ai_answer(query, message.author.id, best=best, allow_internal=is_mod,
+                                             passive=passive and not direct, exempt=is_mod)
+        except discord.HTTPException:
+            answer = None
+        if answer:
+            try:
+                await send_ai_answer(message, query, answer, reply=True)
+                last_auto_reply[user_key] = now
+                if passive:
+                    last_passive_channel_reply[(message.guild.id, message.channel.id)] = now
+                await bot.process_commands(message)
+                return
+            except discord.HTTPException as exc:
+                print(f"[AI REPLY ERROR] {type(exc).__name__}: {exc}")
 
     if best:
         if SEMANTIC_DEBUG:

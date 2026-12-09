@@ -1,0 +1,31 @@
+# Genius Bot: project rules
+
+Discord knowledge bot for Wayne's World After Dark (owner: Wayne, GitHub punkgenius84).
+discord.py 2.x, Python 3.11+. Runs 24/7 on an Oracle Cloud Always Free ARM server (see HOSTING.md),
+or on Wayne's Windows PC with `python bot.py`.
+
+## Layout
+- `bot.py` — commands (/genius, /genius-search, /academy, /genius-reload, /genius-gaps, /genius-check),
+  search (exact → keyword → semantic → lexical), embeds/views, passive replies, security monitor wiring.
+- `ai_answer.py` — free hosted AI answers: Gemini models → Groq → Gemma failover, grounding check,
+  limits, cache. Same model chain as punkgenius84/xrp-intelligence-feed (`intelligence/llm/hosted.py`).
+- `security_monitor.py` — detects posted wallet secrets and wallet/account solicitations. Runs locally only.
+- `genius_data.json` — 238 field-guide chapters + 90 redirects. Chapters follow FIELD_GUIDE_CHAPTER_SPEC.md
+  and FIELD_GUIDE_QUALITY_STANDARD.md (direct field-manual style, tables, real numbers, sources).
+- `build_docs.py` — regenerates README snapshot, audits, registers and MANIFEST.json. A test fails on drift.
+- `deploy/` — install.sh, update.sh, genius-bot.service.
+
+## Rules
+- Never commit `.env`, `security_events.jsonl`, `unanswered_questions.jsonl` or logs. The bot token, Gemini and
+  Groq keys live only in `.env` on the host.
+- Never send message text the security monitor scans to any outside service. Never send a question that
+  contains a wallet secret to the AI (get_ai_answer and /genius refuse it).
+- Bot output must never ping: keep `allowed_mentions=AllowedMentions.none()` on the bot.
+- Don't break existing behavior: when AI is off or unavailable, everything must work exactly as before
+  (topic cards). Wayne swaps files on a live server, so backward compatibility matters.
+- Facts in chapters need primary sources; mark anything from memory in REVIEW_NOTES_2026-11-15.md.
+- After any change: `python build_docs.py` then `HF_HUB_OFFLINE=1 python -m pytest -q` (all must pass).
+- Commit as `punkgenius84 <punkgenius84@users.noreply.github.com>`. No force-push.
+
+## Releasing
+Use the `genius-release` skill (.claude/skills/genius-release/SKILL.md).
