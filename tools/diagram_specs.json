@@ -1,0 +1,4095 @@
+{
+ "seed-phrase": {
+  "title": "Seed phrase: create it, prove it, keep it offline",
+  "subtitle": "The words ARE the wallet. Whoever sees them can take everything, from anywhere.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "Create and prove it before funding",
+    "per_row": 3,
+    "items": [
+     {
+      "title": "1. Private space",
+      "lines": [
+       "No cameras or smart speakers",
+       "Phone away, paper and pen ready"
+      ]
+     },
+     {
+      "title": "2. Create on the device",
+      "lines": [
+       "Hardware wallet or official app",
+       "Choose \"Create new\", not \"Restore\""
+      ]
+     },
+     {
+      "title": "3. Write by hand",
+      "lines": [
+       "Numbered, block capitals",
+       "Check each word on the screen"
+      ]
+     },
+     {
+      "title": "4. Pass the quiz",
+      "lines": [
+       "Device confirms the backup",
+       "Record first receive address"
+      ]
+     },
+     {
+      "title": "5. Wipe and restore",
+      "lines": [
+       "Restore from paper on the device",
+       "First address must match exactly"
+      ]
+     },
+     {
+      "title": "6. Two copies, two buildings",
+      "lines": [
+       "Metal for one copy if you can",
+       "Then a small test, then the rest"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Where the words may live",
+    "per_row": 2,
+    "items": [
+     {
+      "title": "Safe",
+      "lines": [
+       "Paper or metal, written by hand",
+       "2 copies in 2 buildings",
+       "Typed only into the wallet device during a restore"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Never",
+      "lines": [
+       "Photo, screenshot, cloud note, email",
+       "Password manager, chat, AI prompt",
+       "Any website, form or \"validator\""
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "Anyone asking for your phrase is stealing. Real support never asks for it, ever.",
+  "alt": "Six-step flow for creating a seed phrase safely: private space, create on the device, write by hand, pass the backup quiz, wipe and restore to confirm the first address, then store two copies in two buildings. Below, a comparison of safe storage (paper or metal, two buildings, typed only into the wallet device) versus never (photos, cloud, password managers, chats, AI, websites).",
+  "caption": "Create on the device, prove it with a wipe-and-restore, and keep two offline copies in two buildings."
+ },
+ "cold-wallets": {
+  "title": "Cold wallet: how signing works and what it stops",
+  "subtitle": "The key never leaves the device. Only the signature does.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "The signing loop",
+    "per_row": 3,
+    "items": [
+     {
+      "title": "1. App builds it",
+      "lines": [
+       "Phone or PC makes an unsigned transaction"
+      ]
+     },
+     {
+      "title": "2. Sent to device",
+      "lines": [
+       "USB, Bluetooth, NFC or QR code"
+      ]
+     },
+     {
+      "title": "3. Device shows it",
+      "lines": [
+       "Destination, amount and fee",
+       "on its own screen"
+      ]
+     },
+     {
+      "title": "4. You compare",
+      "lines": [
+       "Device screen vs. what you meant",
+       "The one step malware can't fake"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "5. You approve",
+      "lines": [
+       "Button or touch",
+       "Signed inside the secure chip"
+      ]
+     },
+     {
+      "title": "6. Signature returns",
+      "lines": [
+       "Only the signature leaves",
+       "App broadcasts it"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "What it does and does not stop",
+    "per_row": 2,
+    "items": [
+     {
+      "title": "Stops",
+      "lines": [
+       "Malware copying your key",
+       "A hacked or frozen exchange",
+       "Remote attackers who can't fool you on the device"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Does not stop",
+      "lines": [
+       "Typing your phrase into a fake site",
+       "Approving a malicious contract",
+       "A swapped address you didn't check",
+       "Losing the device AND the backup"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "The hardware wallet screen is the source of truth. Your computer screen is a suggestion that could be lying.",
+  "alt": "Six-step flow of hardware wallet signing: the app builds an unsigned transaction, sends it to the device, the device displays it, you compare it, you approve and the chip signs, and only the signature returns. Below, what a cold wallet stops (malware, exchange failure, remote attackers) versus what it does not (phishing for the phrase, malicious approvals, unchecked addresses, losing every backup).",
+  "caption": "The hardware wallet screen is the source of truth: check it before every approval."
+ },
+ "self-custody": {
+  "title": "Self-custody: the trade you make and how much to protect",
+  "subtitle": "You hold the keys. No company can freeze or lose your coins, and no one can rescue you either.",
+  "sections": [
+   {
+    "type": "compare",
+    "heading": "The trade",
+    "per_row": 2,
+    "items": [
+     {
+      "title": "You remove",
+      "lines": [
+       "Exchange insolvency, freezes, hacks",
+       "Account lockouts and KYC holds",
+       "The company lending out your coins",
+       "Withdrawal limits"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "You take on",
+      "lines": [
+       "Losing a backup, or it being found",
+       "Phishing and fake apps aimed at you",
+       "Physical theft and coercion",
+       "Inheritance failure"
+      ],
+      "tone": "bad"
+     }
+    ]
+   },
+   {
+    "type": "tiers",
+    "heading": "Security by holding size (rule of thumb)",
+    "items": [
+     {
+      "title": "Under ~$500",
+      "lines": [
+       "Exchange with strong MFA,",
+       "or a hot wallet"
+      ]
+     },
+     {
+      "title": "~$500 to $10k",
+      "lines": [
+       "Hardware wallet",
+       "2 backups in 2 places"
+      ]
+     },
+     {
+      "title": "~$10k to $100k",
+      "lines": [
+       "Steel backups, tested recovery",
+       "Family letter",
+       "Consider a passphrase"
+      ]
+     },
+     {
+      "title": "$100k+",
+      "lines": [
+       "2-of-3 multisig, different makers",
+       "or collaborative custody",
+       "Written estate plan"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "Not your keys, not your coins. Also: your keys, your problem. Test recovery before funding and keep quiet about holdings.",
+  "alt": "Comparison of what self-custody removes (exchange failure, lockouts, lending, withdrawal limits) versus what you take on (backup loss, phishing, physical theft, inheritance failure). Below, four security tiers by holding size, from an exchange or hot wallet under about $500 up to multisig or collaborative custody above $100,000.",
+  "caption": "Self-custody swaps company risk for personal risk. Scale your setup to what you hold."
+ },
+ "crypto-scams": {
+  "title": "Crypto scams: one playbook, and what to do if you're hit",
+  "subtitle": "Scams hack people, not blockchains. Every costume runs the same four steps.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "The universal playbook",
+    "items": [
+     {
+      "title": "1. Contact",
+      "lines": [
+       "Wrong-number text, DM, dating app, search ad, call"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "2. Trust",
+      "lines": [
+       "Friendship, authority, a small win, fake dashboard"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "3. Pressure",
+      "lines": [
+       "Deadline, fear, secrecy",
+       "\"Don't tell your bank\""
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "4. Extraction",
+      "lines": [
+       "Send crypto, reveal a secret, sign, or install"
+      ],
+      "tone": "bad"
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "If you got hit",
+    "per_row": 3,
+    "items": [
+     {
+      "title": "1. Stop sending",
+      "lines": [
+       "No \"fees\", \"taxes\" or unlock payments"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "2. Secure",
+      "lines": [
+       "New wallet, new seed, clean device",
+       "Revoke approvals, reset logins"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "3. Save evidence",
+      "lines": [
+       "Tx hashes, addresses, chats",
+       "Usernames, URLs, dates"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "4. Report same day",
+      "lines": [
+       "ic3.gov, ReportFraud.ftc.gov",
+       "The exchange you sent from"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "5. Tell your bank",
+      "lines": [
+       "If money came from a bank,",
+       "card or wire"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "6. Ignore \"recovery\"",
+      "lines": [
+       "Anyone offering to get it back",
+       "for a fee is the second scam"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "Unsolicited contact + urgency + crypto = stop. Nobody legitimate ever needs your seed phrase.",
+  "alt": "Four-step scam playbook flow: contact, trust, pressure, extraction. Below, a six-step response if you were scammed: stop sending, secure accounts with a new wallet, save evidence, report to IC3 and the FTC the same day, tell your bank, and ignore recovery offers.",
+  "caption": "Spot the pressure step, and if you're hit: stop, secure, save, report, ignore recovery offers."
+ },
+ "transaction-verification": {
+  "title": "Verify every send: Source, Network, Address, Tag, Amount, Test",
+  "subtitle": "Confirmed crypto transfers can't be reversed. Prove the send is right before you sign.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "The SNATAT send checklist",
+    "per_row": 3,
+    "items": [
+     {
+      "title": "1. Source",
+      "lines": [
+       "Address from a trusted source",
+       "Typed URL, verified book, phone"
+      ]
+     },
+     {
+      "title": "2. Network",
+      "lines": [
+       "Both sides name the same network",
+       "\"XRP Ledger\", not \"BEP20 XRP\""
+      ]
+     },
+     {
+      "title": "3. Address",
+      "lines": [
+       "Compare the FULL address",
+       "on the device, in chunks of 4"
+      ]
+     },
+     {
+      "title": "4. Tag",
+      "lines": [
+       "Exchange deposit? Exact tag",
+       "Confirm it on the device"
+      ]
+     },
+     {
+      "title": "5. Amount",
+      "lines": [
+       "Decimals and units",
+       "1,000 vs 10,000; XRP vs token"
+      ]
+     },
+     {
+      "title": "6. Test",
+      "lines": [
+       "Small send, credited on receiving side",
+       "Re-copy from the source for main send"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Where the address comes from",
+    "per_row": 2,
+    "items": [
+     {
+      "title": "Trusted",
+      "lines": [
+       "Your device's receive screen",
+       "A verified address-book entry",
+       "Deposit page reached by typed URL",
+       "Recipient confirms by phone"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Never",
+      "lines": [
+       "Transaction history (poisoning)",
+       "DM, email, text or rushed QR code",
+       "Search ads",
+       "A \"new address\" message"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "First-and-last-4 matching is exactly what address poisoners beat. Trust the device screen, not the computer.",
+  "alt": "Six-step SNATAT checklist flow: source, network, address, tag, amount, test. Below, a comparison of trusted address sources (device receive screen, verified address book, typed deposit page, phone confirmation) versus sources never to use (transaction history, messages, search ads, new-address messages).",
+  "caption": "SNATAT: Source, Network, Address, Tag, Amount, Test, checked on the device screen."
+ },
+ "multisig": {
+  "title": "Multisig 2-of-3: set it up, and know where it still fails",
+  "subtitle": "Any 2 of 3 keys can spend. One stolen or lost key is not enough to lose your funds.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "DIY 2-of-3 setup",
+    "per_row": 3,
+    "items": [
+     {
+      "title": "1. Three signers",
+      "lines": [
+       "Ideally 2-3 different brands",
+       "Restore-test each seed"
+      ]
+     },
+     {
+      "title": "2. Build in coordinator",
+      "lines": [
+       "Sparrow or Nunchuk",
+       "Import each xpub, not seeds"
+      ]
+     },
+     {
+      "title": "3. Export config file",
+      "lines": [
+       "Descriptor / wallet backup",
+       "One copy with each seed"
+      ]
+     },
+     {
+      "title": "4. Check the address",
+      "lines": [
+       "Same address on at least",
+       "two hardware screens"
+      ]
+     },
+     {
+      "title": "5. Recovery drill",
+      "lines": [
+       "Fresh install, config only",
+       "Spend a test with any 2 keys"
+      ]
+     },
+     {
+      "title": "6. Fund and spread",
+      "lines": [
+       "Keys in different places",
+       "File the governance doc"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "What 2-of-3 survives, and what breaks it",
+    "per_row": 2,
+    "items": [
+     {
+      "title": "Survives",
+      "lines": [
+       "One key stolen",
+       "One key lost, burned or broken",
+       "One coerced or rogue signer"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Fails",
+      "lines": [
+       "Two of three keys lost",
+       "Signers approving a lying screen",
+       "Missing config file (hard recovery)",
+       "All keys in the same house"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "Multisig protects keys. Only each signer checking address, amount and type on their own device protects what gets signed.",
+  "alt": "Six-step flow for a do-it-yourself 2-of-3 multisig: three signers, build in a coordinator with xpubs, export the configuration file, check the address on two devices, run a recovery drill, then fund and spread the keys. Below, a comparison of what 2-of-3 survives (one stolen, lost or coerced key) versus what breaks it (two lost keys, signers approving a lying screen, a missing config file, all keys in one house).",
+  "caption": "2-of-3 multisig: separate the keys, back up the config file, and verify on every device."
+ },
+ "smart-contract-approvals": {
+  "title": "Wallet drainers: how a signature empties a wallet",
+  "subtitle": "Approve, Permit and delegation prompts let someone move your tokens later, without asking again.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "How a drainer works",
+    "items": [
+     {
+      "title": "1. Bait",
+      "lines": [
+       "Fake mint, airdrop, exchange or hacked site"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "2. Connect",
+      "lines": [
+       "Kit reads your balances"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "3. Signature",
+      "lines": [
+       "Approve, Permit, setApprovalForAll",
+       "or account delegation"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "4. Sweep",
+      "lines": [
+       "A bot moves your tokens minutes or months later"
+      ],
+      "tone": "bad"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Where to cut it",
+    "items": [
+     {
+      "title": "Vault + burner",
+      "lines": [
+       "Savings never connect to dApps",
+       "Burner holds only small funds"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Limit it",
+      "lines": [
+       "Custom cap, never unlimited",
+       "Close unreadable \"claim\" prompts"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Revoke",
+      "lines": [
+       "revoke.cash or explorer checker",
+       "Monthly if active in DeFi"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "XRPL: read the type",
+      "lines": [
+       "A \"login\" is never",
+       "SetRegularKey or SignerListSet"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "Approvals stay live until you revoke them. A hardware wallet signs what you tell it to: it protects keys, not judgment.",
+  "alt": "Four-step drainer attack flow: bait site, wallet connect, a malicious approval or permit signature, then a later sweep by a bot. Below, four defenses: separate vault and burner wallets, custom spending limits, regular revoking of approvals, and on the XRP Ledger reading the transaction type to reject key or signer changes.",
+  "caption": "Drainers steal with signatures. Use a burner, cap approvals, revoke old ones, and read every prompt."
+ },
+ "blind-signing": {
+  "title": "Blind signing: check before you sign, reject when you can't read it",
+  "subtitle": "If the device can't show what you're signing, you're trusting a screen an attacker may control.",
+  "sections": [
+   {
+    "type": "compare",
+    "heading": "Clear vs. blind",
+    "per_row": 2,
+    "items": [
+     {
+      "title": "Clear signing",
+      "lines": [
+       "Action, recipient, amount in plain words",
+       "What you see is what you sign"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Blind signing",
+      "lines": [
+       "A hash, raw hex or \"Data present\"",
+       "You're trusting the website",
+       "Default answer: reject"
+      ],
+      "tone": "bad"
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "Pre-signing check, every time",
+    "per_row": 4,
+    "items": [
+     {
+      "title": "1. Origin",
+      "lines": [
+       "Reached by your own bookmark?"
+      ]
+     },
+     {
+      "title": "2. Intent",
+      "lines": [
+       "Say what you're doing out loud"
+      ]
+     },
+     {
+      "title": "3. Account",
+      "lines": [
+       "Right wallet, right network?"
+      ]
+     },
+     {
+      "title": "4. Simulation",
+      "lines": [
+       "Anything leaving you didn't intend?"
+      ]
+     },
+     {
+      "title": "5. Function",
+      "lines": [
+       "Transfer, approve, permit, upgrade?"
+      ]
+     },
+     {
+      "title": "6. Device screen",
+      "lines": [
+       "Must match steps 2-5"
+      ]
+     },
+     {
+      "title": "7. Spender, amount",
+      "lines": [
+       "Exact amount, known contract"
+      ]
+     },
+     {
+      "title": "8. Sign or reject",
+      "lines": [
+       "In doubt, reject. It costs nothing."
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "Stop words: approve, permit, setApprovalForAll, increaseAllowance, upgrade, delegate, SetRegularKey, SignerListSet.",
+  "alt": "Comparison of clear signing, where the device shows the action in plain words, versus blind signing, where it shows a hash or raw data and should be rejected by default. Below, an eight-step pre-signing check: origin, intent, account, simulation, function, device screen, spender and amount, then sign or reject.",
+  "caption": "If the device can't show it in plain words, reject it. Simulation helps but isn't a guarantee."
+ },
+ "stablecoins": {
+  "title": "Stablecoins: four designs, how the peg holds, and safe holding",
+  "subtitle": "A $1 peg is a design target, not a guarantee. Stablecoins are not FDIC-insured.",
+  "sections": [
+   {
+    "type": "columns",
+    "heading": "The four designs",
+    "items": [
+     {
+      "title": "Fiat-reserved",
+      "lines": [
+       "Cash and T-bills 1:1",
+       "Risk: issuer, bank, freezes"
+      ]
+     },
+     {
+      "title": "Crypto-backed",
+      "lines": [
+       "Over-collateralized loans",
+       "Risk: collateral crash, code"
+      ]
+     },
+     {
+      "title": "Synthetic",
+      "lines": [
+       "Crypto + short futures",
+       "Risk: funding, exchanges"
+      ]
+     },
+     {
+      "title": "Algorithmic",
+      "lines": [
+       "No real reserves",
+       "TerraUSD collapsed (2022)",
+       "Avoid"
+      ],
+      "tone": "bad"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "How a fiat-reserved peg holds",
+    "per_row": 2,
+    "items": [
+     {
+      "title": "Trades below $1",
+      "lines": [
+       "Approved customers buy it cheap",
+       "Redeem with the issuer at $1",
+       "Buying pushes the price up"
+      ]
+     },
+     {
+      "title": "Trades above $1",
+      "lines": [
+       "Approved customers mint at $1",
+       "Sell on the market",
+       "Selling pushes the price down"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "Hold one safely",
+    "items": [
+     {
+      "title": "1. Exact token",
+      "lines": [
+       "Issuer address from official docs"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "2. Reserve report",
+      "lines": [
+       "Monthly, reserves at or above supply"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "3. Test in and out",
+      "lines": [
+       "Small send, then sell a little to your bank"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "4. Split and cap",
+      "lines": [
+       "2+ issuers, 2+ custody points"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "On the XRP Ledger, currency code + issuer address = the token. Same-name fakes are everywhere.",
+  "alt": "Four stablecoin designs: fiat-reserved, crypto-backed, synthetic, and algorithmic (avoid). A comparison shows how arbitrage pulls a fiat-reserved coin back to $1 from below or above. A four-step flow shows safe holding: identify the exact token, read the reserve report, test in and out, and split across issuers and custody.",
+  "caption": "Know the design, know what holds the peg, and test your exit before you need it."
+ },
+ "rlusd": {
+  "title": "RLUSD: where it comes from and how to hold it on XRPL",
+  "subtitle": "Ripple's U.S.-dollar stablecoin, issued by Standard Custody & Trust. It is not XRP.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "Primary vs. secondary market",
+    "items": [
+     {
+      "title": "1. Institution onboards",
+      "lines": [
+       "KYC/AML and sanctions checks"
+      ]
+     },
+     {
+      "title": "2. Dollars in",
+      "lines": [
+       "Wires USD to the issuer"
+      ]
+     },
+     {
+      "title": "3. Issuer mints",
+      "lines": [
+       "RLUSD on XRPL or Ethereum",
+       "Redeem: tokens back, burned"
+      ]
+     },
+     {
+      "title": "4. Retail trades",
+      "lines": [
+       "On exchanges and DEXs",
+       "Arbitrage keeps it near $1"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Know before you hold",
+    "items": [
+     {
+      "title": "Not XRP",
+      "lines": [
+       "Tracks the dollar",
+       "XRP's price floats"
+      ]
+     },
+     {
+      "title": "Not insured",
+      "lines": [
+       "Not a bank deposit",
+       "Not FDIC-insured"
+      ]
+     },
+     {
+      "title": "No interest",
+      "lines": [
+       "\"Yield\" is a platform's",
+       "lending risk"
+      ]
+     },
+     {
+      "title": "Issuer controls",
+      "lines": [
+       "Can freeze and",
+       "claw back tokens"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "Set up an XRPL trust line",
+    "items": [
+     {
+      "title": "1. Get the issuer",
+      "lines": [
+       "From docs.ripple.com",
+       "Never from a DM or ad"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "2. Compare it all",
+      "lines": [
+       "Every character of",
+       "the issuer address"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "3. Sign TrustSet",
+      "lines": [
+       "Code RLUSD, right issuer",
+       "Reserves up 0.2 XRP"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "4. Test first",
+      "lines": [
+       "XRP Ledger network",
+       "Small send, check issuer"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "Real XRPL RLUSD issuer: rMxCKbEDwqr76QuheSUMdEGf4B9xJ8m5De. Any other issuer is not RLUSD.",
+  "alt": "Flow of how RLUSD enters circulation: an institution onboards, wires dollars, the issuer mints RLUSD, and retail trades it on exchanges where arbitrage keeps it near $1. Four facts follow: it is not XRP, not insured, pays no interest, and the issuer can freeze or claw back. A final flow shows setting up an XRPL trust line safely.",
+  "caption": "Institutions mint and redeem; retail trades. Hold it only on a trust line to the official issuer."
+ },
+ "odl": {
+  "title": "ODL: how XRP bridges a payment, and how to check the claims",
+  "subtitle": "A B2B service for licensed payment companies and banks. Individuals don't use it directly.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "One ODL payment (U.S. to Mexico)",
+    "per_row": 5,
+    "items": [
+     {
+      "title": "USD in",
+      "lines": [
+       "Sending institution"
+      ]
+     },
+     {
+      "title": "Buy XRP",
+      "lines": [
+       "U.S. exchange"
+      ]
+     },
+     {
+      "title": "XRP Ledger",
+      "lines": [
+       "Settles in seconds"
+      ]
+     },
+     {
+      "title": "Sell for MXN",
+      "lines": [
+       "Mexican exchange"
+      ]
+     },
+     {
+      "title": "Pay out",
+      "lines": [
+       "SPEI to the beneficiary"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Does a claim show real XRP use?",
+    "per_row": 2,
+    "items": [
+     {
+      "title": "Strong evidence",
+      "lines": [
+       "Institution's own statement or filing",
+       "naming XRP or ODL and a corridor",
+       "Joint release naming ODL or XRP",
+       "Live, not a pilot or MoU"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Proves nothing about XRP",
+      "lines": [
+       "\"Ripple Payments\", RippleNet, RLUSD",
+       "\"Partnership\", \"exploring\", pilot",
+       "Influencer posts, \"sources say\"",
+       "Old announcements"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "No program lets individuals \"join ODL\" or earn ODL yield. Anyone asking you to send XRP for it is scamming.",
+  "alt": "Five-step flow of an ODL payment: US dollars in, buy XRP on a U.S. exchange, move it across the XRP Ledger in seconds, sell it for pesos on a Mexican exchange, and pay out over SPEI. Below, a comparison of strong evidence of XRP use versus claims that prove nothing, such as partnerships, pilots, or influencer posts.",
+  "caption": "ODL buys and sells XRP in minutes to move money. Verify adoption claims with the institution's own words."
+ },
+ "sim-swap": {
+  "title": "SIM swap: the attack path and where to cut it",
+  "subtitle": "A stolen phone number becomes stolen accounts through password-reset texts.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "How the attack runs",
+    "items": [
+     {
+      "title": "1. Recon",
+      "lines": [
+       "Breaches, people-search sites, social media, fake carrier texts"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "2. The swap",
+      "lines": [
+       "Fake SIM/eSIM change",
+       "or port-out to a new carrier"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "3. Number control",
+      "lines": [
+       "Your phone shows No Service; their phone gets your texts"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "4. The harvest",
+      "lines": [
+       "Password resets on email, then money accounts"
+      ],
+      "tone": "bad"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Defense layers",
+    "items": [
+     {
+      "title": "Carrier",
+      "lines": [
+       "Turn on every lock",
+       "Random account PIN",
+       "MFA on carrier login"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Login",
+      "lines": [
+       "Passkeys / security keys",
+       "Authenticator app",
+       "Drop SMS where you can"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Alerts",
+      "lines": [
+       "SIM, PIN and port alerts",
+       "Sent by email too",
+       "Bank transaction alerts"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "No Service?",
+      "lines": [
+       "Call carrier from another phone",
+       "Secure email first",
+       "Then banks and exchanges"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "A carrier lock is a speed bump, not a vault door. The real fix: a stolen number should unlock nothing important.",
+  "alt": "Diagram of a SIM swap attack in four red steps, from recon through the carrier swap to account takeover, followed by four green defense layers: carrier locks, stronger login methods, alerts, and the No Service emergency response.",
+  "caption": "SIM swap: how the attack runs and the four layers that cut it."
+ },
+ "mfa": {
+  "title": "Second factors: strongest to weakest",
+  "subtitle": "Any MFA beats none. The best methods give a phisher nothing to steal or read out.",
+  "sections": [
+   {
+    "type": "tiers",
+    "heading": "Pick the highest level each account offers",
+    "items": [
+     {
+      "title": "Level 0: SMS / email code",
+      "lines": [
+       "Falls to SIM swaps",
+       "Any typed code can be phished",
+       "Use only if nothing else"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Level 1: Authenticator app",
+      "lines": [
+       "6-digit code every 30 seconds",
+       "Beats SIM swaps, works offline",
+       "Still phishable in real time"
+      ]
+     },
+     {
+      "title": "Level 2: Push + number match",
+      "lines": [
+       "Type the number from the login",
+       "Stops prompt-spam approvals",
+       "Mostly phishing-resistant"
+      ]
+     },
+     {
+      "title": "Level 3: Passkey / security key",
+      "lines": [
+       "Signs only for the real site",
+       "Nothing to read out or type",
+       "Phishing-resistant"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Every account needs two independent ways in",
+    "items": [
+     {
+      "title": "Phone + drawer",
+      "lines": [
+       "Passkey on your phone",
+       "Security key in a drawer"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Two keys",
+      "lines": [
+       "One on your keyring",
+       "One in the safe"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "App + paper",
+      "lines": [
+       "Authenticator app",
+       "Backup codes on paper"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Synced + hardware",
+      "lines": [
+       "Passkey in your manager",
+       "Passkey on a security key"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "Most lockouts are a lost phone with the only authenticator and no backup codes. Plan recovery before you need it.",
+  "alt": "Diagram ranking second-factor methods from Level 0 (SMS or email code) through authenticator apps and number-matching push to Level 3 (passkeys and security keys), then four recommended pairs that give every account two independent ways in.",
+  "caption": "MFA methods ranked, plus four safe backup pairings."
+ },
+ "passkeys": {
+  "title": "Passkeys: how sign-in works and how to set them up",
+  "subtitle": "The site keeps a public key. Your device keeps the private key and never sends it.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "What happens when you sign in",
+    "items": [
+     {
+      "title": "1. Site sends a challenge",
+      "lines": [
+       "A one-time puzzle for this sign-in"
+      ]
+     },
+     {
+      "title": "2. Browser checks domain",
+      "lines": [
+       "Tells your device which site is really asking"
+      ]
+     },
+     {
+      "title": "3. You unlock",
+      "lines": [
+       "Face, fingerprint or PIN",
+       "Stays on your device"
+      ]
+     },
+     {
+      "title": "4. Device signs",
+      "lines": [
+       "Site checks it with your public key"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "Setup in four steps",
+    "items": [
+     {
+      "title": "A. Prepare",
+      "lines": [
+       "Update devices",
+       "Strong screen lock",
+       "Pick one passkey home"
+      ]
+     },
+     {
+      "title": "B. Add a passkey",
+      "lines": [
+       "Go to the site directly",
+       "Never from an email link",
+       "Save to your chosen home"
+      ]
+     },
+     {
+      "title": "C. Add a second way in",
+      "lines": [
+       "Another device or a key",
+       "Backup codes on paper"
+      ]
+     },
+     {
+      "title": "D. Test first",
+      "lines": [
+       "Sign in on another device",
+       "Try the backup too",
+       "Then drop the fallback"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "A look-alike site gets nothing: the passkey for bank.com will not answer any other domain.",
+  "alt": "Diagram showing the four steps of a passkey sign-in, from the site's challenge through the browser's domain check and local unlock to the signature, followed by the four setup steps: prepare, add a passkey, add a second way in, and test.",
+  "caption": "Passkeys: why a fake site gets nothing, and a safe four-step setup."
+ },
+ "phishing": {
+  "title": "Phishing: the 60-second check",
+  "subtitle": "You will not spot every fake. Going around the message works even when the fake is perfect.",
+  "sections": [
+   {
+    "type": "flow",
+    "per_row": 3,
+    "heading": "Any channel: email, text, call, QR code",
+    "items": [
+     {
+      "title": "1. Pause",
+      "lines": [
+       "Urgency is the attack",
+       "Nothing real expires in 10 minutes"
+      ]
+     },
+     {
+      "title": "2. Name the ask",
+      "lines": [
+       "Click, sign in, open, scan",
+       "call, approve, pay, paste?"
+      ]
+     },
+     {
+      "title": "3. Check the sender",
+      "lines": [
+       "Read the domain right before .com",
+       "Expand the address on a phone"
+      ]
+     },
+     {
+      "title": "4. Hover, don't click",
+      "lines": [
+       "Preview the real link target",
+       "Odd domain = stop"
+      ]
+     },
+     {
+      "title": "5. Go around it",
+      "lines": [
+       "Open your bookmark or the app",
+       "Call the number on your card"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "6. Report and delete",
+      "lines": [
+       "Report button in your mail app",
+       "Forward scam texts to 7726"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Already clicked? Work from a clean device",
+    "items": [
+     {
+      "title": "Typed a password",
+      "lines": [
+       "Change it on the real site",
+       "Sign out all sessions"
+      ]
+     },
+     {
+      "title": "Gave a code or push",
+      "lines": [
+       "Treat the account as taken",
+       "Add a passkey"
+      ]
+     },
+     {
+      "title": "Opened or pasted",
+      "lines": [
+       "Disconnect that computer",
+       "Follow incident response"
+      ]
+     },
+     {
+      "title": "Sent money",
+      "lines": [
+       "Call bank fraud line now",
+       "Then file at ic3.gov"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "A web page that tells you to paste a command is always an attack. Close the tab.",
+  "alt": "Diagram of a six-step phishing check (pause, name the ask, check the sender, hover, go around the message, report) followed by four first moves if you already clicked, typed a password, gave a code, opened a file or sent money.",
+  "caption": "Phishing: the 60-second check and what to do if you already clicked."
+ },
+ "ransomware": {
+  "title": "Ransomware: the attack chain and where to break it",
+  "subtitle": "Hands-on crews break in, hunt your backups, steal data, then encrypt everything at once.",
+  "sections": [
+   {
+    "type": "flow",
+    "per_row": 3,
+    "heading": "How a hands-on attack runs",
+    "items": [
+     {
+      "title": "1. Initial access",
+      "lines": [
+       "Phishing, stolen VPN/RDP login",
+       "with no MFA, unpatched device"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "2. Foothold",
+      "lines": [
+       "Installs remote-access tools",
+       "so they can come back"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "3. Spread",
+      "lines": [
+       "Steals admin logins",
+       "Moves to servers"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "4. Hunt the backups",
+      "lines": [
+       "Deletes shadow copies",
+       "Wipes NAS and backup consoles"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "5. Steal data",
+      "lines": [
+       "Copies files out for days"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "6. Encrypt and extort",
+      "lines": [
+       "Often nights or holidays",
+       "Pay or we leak your data"
+      ],
+      "tone": "bad"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "per_row": 3,
+    "heading": "Controls that break the chain",
+    "items": [
+     {
+      "title": "Patch everything",
+      "lines": [
+       "OS, browser, router, NAS, VPN",
+       "Internet-facing devices first"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "MFA, no exposed RDP",
+      "lines": [
+       "Remote access via VPN + MFA",
+       "Phishing-resistant for admins"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Least privilege",
+      "lines": [
+       "Daily account is Standard",
+       "Separate admin account"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Out-of-reach backup",
+      "lines": [
+       "Offline or immutable copy",
+       "Test a restore"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Defender / EDR",
+      "lines": [
+       "Tamper protection on",
+       "Someone watches alerts"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Response plan",
+      "lines": [
+       "Isolate, don't power off",
+       "Phone numbers on paper"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "Backups get files back but cannot un-leak stolen data. Prevention and backups work together.",
+  "alt": "Diagram of the six-stage hands-on ransomware attack chain, from initial access to encryption and extortion, with six defensive controls below it: patching, MFA without exposed RDP, least privilege, an out-of-reach backup, Defender or EDR, and a response plan.",
+  "caption": "Ransomware: six attack stages and six controls that break the chain."
+ },
+ "backups-321": {
+  "title": "3-2-1 backups (and the modern 3-2-1-1-0)",
+  "subtitle": "Each number kills a different failure. If it exists in only one place, you are borrowing it from luck.",
+  "sections": [
+   {
+    "type": "columns",
+    "per_row": 5,
+    "heading": "The rule, number by number",
+    "items": [
+     {
+      "title": "3 copies",
+      "lines": [
+       "Original plus two backups",
+       "Two rarely fail together"
+      ]
+     },
+     {
+      "title": "2 kinds",
+      "lines": [
+       "Different storage, e.g. SSD + USB drive + cloud"
+      ]
+     },
+     {
+      "title": "1 off-site",
+      "lines": [
+       "Survives fire, flood, theft"
+      ]
+     },
+     {
+      "title": "1 offline",
+      "lines": [
+       "Unplugged or immutable",
+       "Ransomware can't reach it"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "0 errors",
+      "lines": [
+       "Restore test passes",
+       "Monthly, 10 minutes"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "per_row": 2,
+    "heading": "Sync is not backup",
+    "items": [
+     {
+      "title": "Sync (OneDrive, iCloud Drive)",
+      "lines": [
+       "Deletes and encryption sync too",
+       "Lives in one account",
+       "Account takeover can erase it"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Real backup",
+      "lines": [
+       "Separate device or account",
+       "Versioned: pick last Tuesday",
+       "One copy out of reach"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "Never apply 3-2-1 to a crypto seed phrase: every copy is another way to steal the wallet.",
+  "alt": "Diagram explaining 3-2-1-1-0 backups: three copies, two kinds of storage, one off-site, one offline or immutable, and zero restore errors, followed by a comparison showing why cloud sync is not a real backup.",
+  "caption": "3-2-1-1-0 backups, and why sync is not a backup."
+ },
+ "router-hardening": {
+  "title": "Router hardening: the pass, in order",
+  "subtitle": "The router sees every packet your house sends. Lock down the box every device trusts.",
+  "sections": [
+   {
+    "type": "flow",
+    "per_row": 4,
+    "heading": "The hardening pass",
+    "items": [
+     {
+      "title": "1. Identify the box",
+      "lines": [
+       "Model + hardware version",
+       "EOL? Replace it"
+      ]
+     },
+     {
+      "title": "2. Admin password",
+      "lines": [
+       "16+ random characters",
+       "MFA on the cloud app"
+      ]
+     },
+     {
+      "title": "3. Update firmware",
+      "lines": [
+       "Built-in updater",
+       "Auto-updates on"
+      ]
+     },
+     {
+      "title": "4. Kill remote admin",
+      "lines": [
+       "Admin page LAN-only",
+       "Telnet/SSH off"
+      ]
+     },
+     {
+      "title": "5. Wi-Fi security",
+      "lines": [
+       "WPA3 or WPA2/WPA3",
+       "20+ character passphrase"
+      ]
+     },
+     {
+      "title": "6. WPS + UPnP off",
+      "lines": [
+       "WPS PIN is guessable",
+       "UPnP opens ports for malware"
+      ]
+     },
+     {
+      "title": "7. Ports and DNS",
+      "lines": [
+       "Delete unknown forwards",
+       "DNS you chose on purpose"
+      ]
+     },
+     {
+      "title": "8. Guest network",
+      "lines": [
+       "Visitors + smart gadgets",
+       "Client isolation on"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "per_row": 2,
+    "heading": "Two passwords, two jobs",
+    "items": [
+     {
+      "title": "Admin password",
+      "lines": [
+       "Changes the router's settings",
+       "Only you ever know it"
+      ]
+     },
+     {
+      "title": "Wi-Fi passphrase",
+      "lines": [
+       "Lets devices join",
+       "Fine to share with guests"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "Verify from outside: on cellular data, your public IP should not load the admin page. Never make the two passwords the same.",
+  "alt": "Diagram of an eight-step router hardening pass, from identifying the model and changing the admin password through firmware, remote admin, Wi-Fi security, WPS and UPnP, port forwards and DNS, to a guest network, plus a comparison of the admin password and the Wi-Fi passphrase.",
+  "caption": "Router hardening: eight steps in order, and two passwords that must differ."
+ },
+ "incident-response": {
+  "title": "Incident response: the right moves in the right order",
+  "subtitle": "The instinctive moves (wipe it, delete it, keep using it) often destroy evidence or tip off the attacker.",
+  "sections": [
+   {
+    "type": "flow",
+    "per_row": 3,
+    "heading": "The lifecycle",
+    "items": [
+     {
+      "title": "1. Prepare",
+      "lines": [
+       "Who to call, where backups are"
+      ]
+     },
+     {
+      "title": "2. Detect and analyze",
+      "lines": [
+       "What happened, since when?",
+       "Are they still in?"
+      ]
+     },
+     {
+      "title": "3. Contain",
+      "lines": [
+       "Cut off spread now",
+       "Keep the evidence"
+      ]
+     },
+     {
+      "title": "4. Eradicate",
+      "lines": [
+       "Find the way in",
+       "Remove every foothold"
+      ]
+     },
+     {
+      "title": "5. Recover",
+      "lines": [
+       "Restore from clean sources",
+       "Monitor closely"
+      ]
+     },
+     {
+      "title": "6. Learn",
+      "lines": [
+       "3-5 changes with owners",
+       "Update the plan"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "Household first moves",
+    "items": [
+     {
+      "title": "Money first",
+      "lines": [
+       "Call the fraud line now",
+       "Note the case number"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Clean device",
+      "lines": [
+       "Not the one that showed the problem"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Email first",
+      "lines": [
+       "Password, sessions, forwarding rules"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Isolate and report",
+      "lines": [
+       "Disconnect the suspect PC",
+       "File at ic3.gov"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "A plan limits damage and recovers cleanly. It cannot undo the past. Ignore anyone charging to recover your money.",
+  "alt": "Diagram of the six-phase incident response lifecycle (prepare, detect and analyze, contain, eradicate, recover, learn) followed by four household first moves: money first, switch to a clean device, secure email, then isolate and report.",
+  "caption": "Incident response: the six phases and the household first moves."
+ },
+ "threat-modeling": {
+  "title": "Threat modeling: four questions and STRIDE",
+  "subtitle": "Find design flaws on a whiteboard while the system is still cheap to change.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "The four questions",
+    "items": [
+     {
+      "title": "1. What are we working on?",
+      "lines": [
+       "Draw the data-flow diagram",
+       "Mark trust boundaries"
+      ]
+     },
+     {
+      "title": "2. What can go wrong?",
+      "lines": [
+       "Run STRIDE on each flow that crosses a boundary"
+      ]
+     },
+     {
+      "title": "3. What will we do?",
+      "lines": [
+       "Mitigate, eliminate, transfer or accept"
+      ]
+     },
+     {
+      "title": "4. Good enough?",
+      "lines": [
+       "File tickets",
+       "Re-check when it changes"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "per_row": 3,
+    "heading": "STRIDE: six questions per boundary",
+    "items": [
+     {
+      "title": "Spoofing",
+      "lines": [
+       "Can someone pretend to be a user or service?"
+      ]
+     },
+     {
+      "title": "Tampering",
+      "lines": [
+       "Can data be changed in transit or at rest?"
+      ]
+     },
+     {
+      "title": "Repudiation",
+      "lines": [
+       "Can someone deny doing it?"
+      ]
+     },
+     {
+      "title": "Info disclosure",
+      "lines": [
+       "Can data leak to the wrong party?"
+      ]
+     },
+     {
+      "title": "Denial of service",
+      "lines": [
+       "Can it be made unavailable?"
+      ]
+     },
+     {
+      "title": "Elevation of privilege",
+      "lines": [
+       "Can someone gain rights they shouldn't?"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "Most serious threats live where a data-flow arrow crosses a trust boundary.",
+  "alt": "Diagram of the four threat-modeling questions in order, from modeling the system to checking the work, above the six STRIDE questions: spoofing, tampering, repudiation, information disclosure, denial of service and elevation of privilege.",
+  "caption": "Threat modeling: the four questions and the six STRIDE checks."
+ },
+ "home-network-troubleshooting": {
+  "title": "No internet? Test the chain one link at a time",
+  "subtitle": "Scope first (one device or all?), then go bottom-up and stop at the first test that fails.",
+  "sections": [
+   {
+    "type": "flow",
+    "per_row": 3,
+    "heading": "The layers, in order",
+    "items": [
+     {
+      "title": "1. Power and cables",
+      "lines": [
+       "Lights on, cables seated",
+       "Power-cycle modem, then router"
+      ]
+     },
+     {
+      "title": "2. Wi-Fi link",
+      "lines": [
+       "On your network, not a neighbor's"
+      ]
+     },
+     {
+      "title": "3. IP address",
+      "lines": [
+       "ipconfig",
+       "In router's range, not 169.254"
+      ]
+     },
+     {
+      "title": "4. Gateway",
+      "lines": [
+       "ping your router's address",
+       "Replies = home link is fine"
+      ]
+     },
+     {
+      "title": "5. Internet",
+      "lines": [
+       "ping 1.1.1.1",
+       "Replies = path out works"
+      ]
+     },
+     {
+      "title": "6. DNS",
+      "lines": [
+       "nslookup example.com",
+       "An address back = DNS works"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "per_row": 3,
+    "heading": "Read the result",
+    "items": [
+     {
+      "title": "169.254 address",
+      "lines": [
+       "No reply from DHCP",
+       "Check password or cable, reboot router"
+      ]
+     },
+     {
+      "title": "Gateway OK, 1.1.1.1 fails",
+      "lines": [
+       "Past your router",
+       "Modem, ISP or the WAN link"
+      ]
+     },
+     {
+      "title": "1.1.1.1 OK, names fail",
+      "lines": [
+       "It's DNS",
+       "Reboot router, check its DNS"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "Don't factory-reset first. It wipes your Wi-Fi name, ISP login and port forwards.",
+  "alt": "Diagram of six network layers to test in order (power and cables, Wi-Fi link, IP address, gateway, internet, DNS) with the command for each, followed by how to read three common results.",
+  "caption": "Home network troubleshooting: test each layer in order and read the result."
+ },
+ "wire-security": {
+  "title": "Large wires: verify before you send",
+  "subtitle": "Wires are fast and nearly final. The danger is being tricked into a real wire to the wrong account.",
+  "sections": [
+   {
+    "type": "flow",
+    "per_row": 3,
+    "heading": "The safe-wire procedure",
+    "items": [
+     {
+      "title": "1. Instructions you control",
+      "lines": [
+       "Logged-in site, in person,",
+       "or a call you placed"
+      ]
+     },
+     {
+      "title": "2. Call back",
+      "lines": [
+       "Number you already had",
+       "Never the one in the message"
+      ]
+     },
+     {
+      "title": "3. Read back every detail",
+      "lines": [
+       "Name, bank, routing, account",
+       "Note who and when"
+      ]
+     },
+     {
+      "title": "4. Changed = suspect",
+      "lines": [
+       "Verify with a second person",
+       "by a different channel"
+      ]
+     },
+     {
+      "title": "5. Send it yourself",
+      "lines": [
+       "Branch or your bank's app",
+       "Answer the bank truthfully"
+      ]
+     },
+     {
+      "title": "6. Confirm arrival",
+      "lines": [
+       "Call the recipient same day",
+       "Save the reference"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Sent to a scammer? The first hour",
+    "items": [
+     {
+      "title": "Call your bank",
+      "lines": [
+       "Fraud line on your card",
+       "Ask for a recall and hold"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Freeze request",
+      "lines": [
+       "Bank contacts receiving bank",
+       "Get a case number"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "File at ic3.gov",
+      "lines": [
+       "Same day, with the wire details"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Secure your email",
+      "lines": [
+       "Clean device, new password",
+       "Check forwarding rules"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "A callback costs five minutes. Changed instructions by email are fraud until proven otherwise.",
+  "alt": "Diagram of the six-step safe-wire procedure, from getting instructions through a channel you control to confirming arrival, followed by four first-hour steps if a wire went to a scammer: call your bank, request a freeze, file at ic3.gov and secure your email.",
+  "caption": "Large wires: the safe-wire procedure and the first hour if it goes wrong."
+ },
+ "xrpl-reserves-current": {
+  "title": "XRPL reserves: what's locked and how to free it",
+  "subtitle": "Reserved XRP isn't a fee and isn't burned. It stays yours, frozen while the account and its objects exist.",
+  "sections": [
+   {
+    "type": "columns",
+    "heading": "What your balance is made of",
+    "items": [
+     {
+      "title": "Base reserve",
+      "lines": [
+       "1 XRP per account",
+       "Mainnet value, Nov 2026",
+       "Back only by deleting the account"
+      ]
+     },
+     {
+      "title": "Owner reserve",
+      "lines": [
+       "+0.2 XRP per object you own",
+       "Trust lines, offers, escrows",
+       "NFTs: one per page of up to 32"
+      ]
+     },
+     {
+      "title": "Spendable",
+      "lines": [
+       "Balance minus total reserve",
+       "Keep a few drops for the fee"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Total reserve = 1 + (OwnerCount x 0.2) XRP",
+    "items": [
+     {
+      "title": "0 objects",
+      "lines": [
+       "1.0 XRP locked"
+      ]
+     },
+     {
+      "title": "5 trust lines",
+      "lines": [
+       "2.0 XRP locked"
+      ]
+     },
+     {
+      "title": "12 objects",
+      "lines": [
+       "3.4 XRP locked"
+      ]
+     },
+     {
+      "title": "50 objects",
+      "lines": [
+       "11.0 XRP locked"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Getting reserve back",
+    "items": [
+     {
+      "title": "Remove objects",
+      "lines": [
+       "Trust line at zero: limit to 0",
+       "Cancel stale DEX offers",
+       "Finish or cancel escrow",
+       "Burn or sell junk NFTs"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Delete the account",
+      "lines": [
+       "Only when done with it for good",
+       "Clear every blocking object",
+       "0.2 XRP burned, rest sent out"
+      ]
+     },
+     {
+      "title": "\"Unlock\" services",
+      "lines": [
+       "Classic scam after your secret",
+       "Only your own signed tx frees it",
+       "Checking needs your r address only"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "Validators vote the reserve values and have changed them three times. Check the live number before you plan around it.",
+  "alt": "Diagram showing an XRPL balance split into a 1 XRP base reserve, 0.2 XRP per owned object, and spendable XRP, with example totals for 0 to 50 objects and three ways to approach getting reserve back: remove objects, delete the account, and avoid unlock scams.",
+  "caption": "XRPL reserves: base + 0.2 XRP per object, and the safe ways to free it."
+ },
+ "xrpl-trust-lines": {
+  "title": "XRPL trust lines: a token is its issuer",
+  "subtitle": "Same currency code, different issuer = a different asset. Check the issuer address every time.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "Add a token safely",
+    "items": [
+     {
+      "title": "1. Official issuer",
+      "lines": [
+       "From the project's own site",
+       "Not DMs, replies or ads"
+      ]
+     },
+     {
+      "title": "2. Check explorer",
+      "lines": [
+       "Account age, holders",
+       "Issuer flags and fees"
+      ]
+     },
+     {
+      "title": "3. Check XRP",
+      "lines": [
+       "0.2 XRP free for the line",
+       "Plus drops for the fee"
+      ]
+     },
+     {
+      "title": "4. Sign TrustSet",
+      "lines": [
+       "Pick by issuer address",
+       "Confirm it on review"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "What the issuer can do to you",
+    "items": [
+     {
+      "title": "Freeze",
+      "lines": [
+       "Individual: send only to issuer",
+       "Deep: no send or receive"
+      ]
+     },
+     {
+      "title": "Clawback",
+      "lines": [
+       "Issuer pulls tokens back",
+       "Works on frozen lines too"
+      ]
+     },
+     {
+      "title": "Transfer fee",
+      "lines": [
+       "% cut on holder-to-holder sends"
+      ]
+     },
+     {
+      "title": "Require auth",
+      "lines": [
+       "Issuer must approve your line"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Removing a line vs. red flags",
+    "items": [
+     {
+      "title": "Get your 0.2 XRP back",
+      "lines": [
+       "Balance to exactly zero (dust too)",
+       "Sell it or send back to issuer",
+       "Reset settings: wallet remove option"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Stop if",
+      "lines": [
+       "Two same-name tokens, issuer unclear",
+       "Site asks to sign anything but TrustSet",
+       "Anything asks for your seed phrase"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "A trust line is not a promise anyone will redeem the token. The ledger enforces balances, not promises.",
+  "alt": "Diagram showing four steps to add an XRPL token safely, the four issuer controls to check (freeze, clawback, transfer fee, require authorization), and a comparison of how to remove a line for its reserve versus red flags that mean stop.",
+  "caption": "Trust lines: verify the issuer, know its powers, remove zero-balance lines."
+ },
+ "xrpl-destination-tags": {
+  "title": "Destination tags: send to exchanges without losing it",
+  "subtitle": "Exchanges share one address across many customers. The tag tells them who to credit.",
+  "sections": [
+   {
+    "type": "compare",
+    "heading": "Do you need a tag?",
+    "items": [
+     {
+      "title": "Exchange or hosted wallet",
+      "lines": [
+       "Yes, if the deposit page shows one",
+       "Copy address AND tag every time",
+       "\"Memo\" for XRP = destination tag"
+      ]
+     },
+     {
+      "title": "Your own wallet",
+      "lines": [
+       "No: Xaman, Ledger, etc.",
+       "Leave the tag blank",
+       "Unless you turned on RequireDest"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "Safe deposit, in order",
+    "items": [
+     {
+      "title": "1. Official page",
+      "lines": [
+       "Bookmarked site or app",
+       "XRP Ledger network"
+      ]
+     },
+     {
+      "title": "2. Copy both",
+      "lines": [
+       "Use copy buttons",
+       "Tag in tag field, not memo"
+      ]
+     },
+     {
+      "title": "3. Verify review",
+      "lines": [
+       "Address start, middle, end",
+       "Tag digit for digit"
+      ]
+     },
+     {
+      "title": "4. Test, then rest",
+      "lines": [
+       "Small test, wait for credit",
+       "Same address and tag",
+       "Save the hash"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Forgot the tag?",
+    "items": [
+     {
+      "title": "Rejected: tecDST_TAG_NEEDED",
+      "lines": [
+       "Address requires tags",
+       "Your XRP never left",
+       "Resend with the tag"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Succeeded with no tag",
+      "lines": [
+       "Don't send again",
+       "Save the transaction hash",
+       "Ticket via official site only"
+      ]
+     },
+     {
+      "title": "\"Recovery agent\" DMs",
+      "lines": [
+       "Impostors target this",
+       "No seed phrase, ever",
+       "Real exchanges never ask"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "A tag is public, not a secret or PIN. A wrong address can't be reversed; a missing tag is fixed through the exchange.",
+  "alt": "Diagram comparing when a destination tag is needed (exchanges yes, your own wallet no), a five-step safe deposit procedure ending in a test send, and three outcomes when a tag is forgotten: rejected and safe, succeeded and needs a ticket, or fake recovery agents.",
+  "caption": "Destination tags: copy address and tag, test first, and how to fix a missing tag."
+ },
+ "xrpl-escrow": {
+  "title": "XRPL escrow: a clock and a hash, enforced by the ledger",
+  "subtitle": "Funds locked at create can't be touched until the rules are met. No agent, no edits, no early cancel.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "Create, then wait",
+    "items": [
+     {
+      "title": "1. EscrowCreate",
+      "lines": [
+       "Locks the funds; sender pays 0.2 XRP reserve",
+       "Rules fixed forever: no edits",
+       "Record the create's Sequence"
+      ]
+     },
+     {
+      "title": "2. Held",
+      "lines": [
+       "Before FinishAfter",
+       "Nobody can move it, not even you",
+       "Times follow ledger close time"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Then one of two endings",
+    "items": [
+     {
+      "title": "Finish: pays destination",
+      "lines": [
+       "After FinishAfter, before CancelAfter",
+       "Anyone may submit; can't redirect",
+       "Hash lock? Needs the fulfillment"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Cancel: refunds sender",
+      "lines": [
+       "Only after CancelAfter passes",
+       "Anyone may submit; can't redirect",
+       "No CancelAfter = no way back"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Before you sign",
+    "items": [
+     {
+      "title": "Do",
+      "lines": [
+       "Practice on Testnet first",
+       "Convert times with a library helper",
+       "Ripple time = Unix - 946,684,800",
+       "Leave days between Finish and Cancel"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Don't",
+      "lines": [
+       "Use Unix time (locks ~30 years extra)",
+       "Skip CancelAfter on escrow to others",
+       "Expect it to judge a deal or dispute",
+       "Type a seed into an escrow website"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "Escrow delays theft; it doesn't replace key security. After FinishAfter, whoever holds your keys can finish and move the funds.",
+  "alt": "Diagram of an XRPL escrow's life: create, held until FinishAfter, finish to the destination, or expire after CancelAfter and refund the sender. It explains the FinishAfter, CancelAfter and Condition fields and lists do's and don'ts before signing.",
+  "caption": "XRPL escrow: the four stages, the three fields, and the mistakes that strand funds."
+ },
+ "diy-llc-formation": {
+  "title": "Form your own LLC: the DIY order of operations",
+  "subtitle": "File it yourself for the state fee alone. A filing service adds nothing the state requires.",
+  "sections": [
+   {
+    "type": "flow",
+    "per_row": 3,
+    "heading": "The lifecycle, in order",
+    "items": [
+     {
+      "title": "1. Name check",
+      "lines": [
+       "Search the state database",
+       "Must be distinguishable"
+      ]
+     },
+     {
+      "title": "2. File the Articles",
+      "lines": [
+       "Online, state fee only",
+       "Registered agent named"
+      ]
+     },
+     {
+      "title": "3. Get the EIN",
+      "lines": [
+       "Free on IRS.gov, ~10 min",
+       "Save the CP 575 letter"
+      ]
+     },
+     {
+      "title": "4. Operating agreement",
+      "lines": [
+       "Sign it; no state files it",
+       "Succession + contributions"
+      ]
+     },
+     {
+      "title": "5. Open accounts",
+      "lines": [
+       "Bank or exchange in LLC name",
+       "Expect KYB review"
+      ]
+     },
+     {
+      "title": "6. Fund it + keep it",
+      "lines": [
+       "Log each capital contribution",
+       "Annual report every year"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Which state?",
+    "items": [
+     {
+      "title": "Your home state",
+      "lines": [
+       "Where you live and do business",
+       "Usually cheapest and cleanest",
+       "One state, no foreign filing"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Wyoming",
+      "lines": [
+       "You live there, or no home activity",
+       "Or an attorney has a specific reason",
+       "Still register at home if you do business"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Skip these",
+    "items": [
+     {
+      "title": "Paid EIN",
+      "lines": [
+       "The IRS never charges"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "BOI \"compliance\"",
+      "lines": [
+       "U.S. LLCs no longer file"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Secrets in writing",
+      "lines": [
+       "No seed, key or PIN in it"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Mixing money",
+      "lines": [
+       "Invites veil piercing"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "A single-member LLC saves no federal tax by default and doesn't hide you from the IRS. Field guide, not legal advice.",
+  "alt": "Diagram of the six steps to form an LLC yourself, from name check through funding and annual reports, a comparison of forming in your home state versus Wyoming, and four things to skip: paid EINs, BOI filings, secrets in the agreement, and mixing money.",
+  "caption": "DIY LLC: six steps in order, home state vs. Wyoming, and what to skip."
+ },
+ "llc-basics": {
+  "title": "LLC basics: one legal shield, four ways to be taxed",
+  "subtitle": "The state creates the company. IRS tax treatment is a separate choice. The shield depends on how you run it.",
+  "sections": [
+   {
+    "type": "columns",
+    "heading": "Tax treatment: defaults vs. elections",
+    "items": [
+     {
+      "title": "Disregarded",
+      "lines": [
+       "Default: 1 member",
+       "Owner's own return",
+       "Sch. C, E or F"
+      ]
+     },
+     {
+      "title": "Partnership",
+      "lines": [
+       "Default: 2+ members",
+       "Form 1065 + K-1s",
+       "Spouses = 2 members*"
+      ]
+     },
+     {
+      "title": "C corporation",
+      "lines": [
+       "Elect: Form 8832",
+       "LLC pays its own tax",
+       "Dividends taxed again"
+      ]
+     },
+     {
+      "title": "S corporation",
+      "lines": [
+       "Elect: Form 2553",
+       "Form 1120-S + K-1s",
+       "Owner-workers: W-2 pay"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Who runs it",
+    "items": [
+     {
+      "title": "Member-managed",
+      "lines": [
+       "Default in most states",
+       "Every member can bind the LLC",
+       "Solo owner or working partners"
+      ]
+     },
+     {
+      "title": "Manager-managed",
+      "lines": [
+       "Managers run it; members vote big items",
+       "Passive owners, trust as member",
+       "Successor manager named ahead"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "The shield holds only if you run it right",
+    "items": [
+     {
+      "title": "Holds",
+      "lines": [
+       "Own bank account and books",
+       "Contracts signed in the LLC's name",
+       "Signed operating agreement",
+       "Annual report filed on time"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Never covers / breaks it",
+      "lines": [
+       "Paying personal bills from the LLC",
+       "Your own conduct or negligence",
+       "Personal guarantees you sign",
+       "Missed report: dissolved"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "*Spouses in a community-property state may choose disregarded or partnership. Field guide, not legal or tax advice.",
+  "alt": "Diagram showing the four federal tax treatments for an LLC (disregarded and partnership by default, C and S corporation by election), member-managed versus manager-managed, and what keeps or breaks the liability shield.",
+  "caption": "LLC basics: tax defaults vs. elections, management types, and what keeps the shield."
+ },
+ "wyoming-llc": {
+  "title": "Wyoming LLC: a great place to form, not to hide",
+  "subtitle": "Real advantages, real limits. The deciding question is whether the LLC does business in your home state.",
+  "sections": [
+   {
+    "type": "compare",
+    "heading": "What you get vs. what it doesn't do",
+    "items": [
+     {
+      "title": "What Wyoming gives",
+      "lines": [
+       "Charging order is creditors' only remedy",
+       "Applies to single-member LLCs too",
+       "Narrow veil-piercing statute",
+       "Low flat fees; owners not listed"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "What it doesn't do",
+      "lines": [
+       "Move your tax home: you pay where you live",
+       "Skip registering where you do business",
+       "Cover your own negligence or guarantees",
+       "Bind another state's court"
+      ],
+      "tone": "bad"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Best choice by situation",
+    "items": [
+     {
+      "title": "Live in Wyoming",
+      "lines": [
+       "Wyoming LLC",
+       "Statute and court at home"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Local biz at home",
+      "lines": [
+       "Home-state LLC",
+       "Register there anyway"
+      ]
+     },
+     {
+      "title": "Passive crypto holding",
+      "lines": [
+       "Either works",
+       "Lean home state"
+      ]
+     },
+     {
+      "title": "Rental property",
+      "lines": [
+       "Use the property's state",
+       "It controls title and liens"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Keep it alive every year",
+    "items": [
+     {
+      "title": "Annual report",
+      "lines": [
+       "Formation month, 1st day",
+       "File and pay on wyobiz"
+      ]
+     },
+     {
+      "title": "Registered agent",
+      "lines": [
+       "Keep one at all times",
+       "Lapse = costly reinstating"
+      ]
+     },
+     {
+      "title": "Home-state report",
+      "lines": [
+       "Only if registered there"
+      ]
+     },
+     {
+      "title": "Review the OA",
+      "lines": [
+       "After member changes",
+       "After manager changes",
+       "After you move states"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "Home-state test: office, employees, inventory, regular in-person dealings or property there? Plan on registering there too.",
+  "alt": "Diagram comparing what a Wyoming LLC gives (exclusive charging-order remedy, narrow veil piercing, low fees, privacy) with what it doesn't do, the best state choice for four situations, and four yearly upkeep tasks.",
+  "caption": "Wyoming LLC: real benefits, real limits, and when it's the right state."
+ },
+ "estate-plan-crypto": {
+  "title": "Crypto estate plan: right, power, and the link between",
+  "subtitle": "Courts can't sign transactions, and a key without authority invites a fight. A plan needs all three parts.",
+  "sections": [
+   {
+    "type": "columns",
+    "heading": "You need all three",
+    "items": [
+     {
+      "title": "Documents give the right",
+      "lines": [
+       "Will or revocable trust",
+       "Durable POA with digital-asset terms",
+       "Successor named for any LLC"
+      ]
+     },
+     {
+      "title": "Keys give the power",
+      "lines": [
+       "Split access: multisig or Shamir",
+       "No single person or place can spend",
+       "Pieces stored in separate places"
+      ]
+     },
+     {
+      "title": "Instructions connect them",
+      "lines": [
+       "Inventory: where, never the secret",
+       "One-page letter of instruction",
+       "Yearly drill with your successor"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "What your executor does after death",
+    "items": [
+     {
+      "title": "1. Secure",
+      "lines": [
+       "Leave devices off",
+       "Don't guess PINs",
+       "Don't move anything"
+      ]
+     },
+     {
+      "title": "2. Get authority",
+      "lines": [
+       "Court letters",
+       "Or trustee certification"
+      ]
+     },
+     {
+      "title": "3. Record values",
+      "lines": [
+       "Date-of-death prices",
+       "= the heirs' new basis"
+      ]
+     },
+     {
+      "title": "4. Fresh wallet",
+      "lines": [
+       "Test send, then move",
+       "Old seed = exposed"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Never do this",
+    "items": [
+     {
+      "title": "Seed in the will",
+      "lines": [
+       "Wills often become public record",
+       "Write the location, not the secret"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "One person holds it all",
+      "lines": [
+       "Legal power and full key access",
+       "Split it so no one has both"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Labeled, single box",
+      "lines": [
+       "No envelope marked \"crypto seed\"",
+       "Not every piece in one deposit box"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "Most real losses aren't theft: heirs can't find the device, don't know a passphrase exists, or wipe it guessing PINs.",
+  "alt": "Diagram showing the three parts of a crypto estate plan (documents for legal right, split keys for technical power, and an inventory plus letter of instruction to connect them), the executor's four first steps after death, and three mistakes to never make.",
+  "caption": "Crypto estate planning: documents, keys and instructions, plus the executor's first steps."
+ },
+ "crypto-taxes": {
+  "title": "U.S. crypto taxes: what counts, and the yearly routine",
+  "subtitle": "Crypto is property. Getting rid of it is a sale, even with no dollars. Rewards are income when received.",
+  "sections": [
+   {
+    "type": "compare",
+    "heading": "Taxable or not?",
+    "items": [
+     {
+      "title": "Capital gain or loss",
+      "lines": [
+       "Sell for dollars",
+       "Swap one coin for another",
+       "Spend on goods",
+       "Fee paid in crypto (tiny sale)"
+      ]
+     },
+     {
+      "title": "Ordinary income",
+      "lines": [
+       "Staking or mining rewards",
+       "Pay for work in crypto",
+       "Taxed at value when you get control",
+       "That value becomes your basis"
+      ]
+     },
+     {
+      "title": "Not a taxable event",
+      "lines": [
+       "Buy with dollars and hold",
+       "Move between your own wallets",
+       "Receive a gift (donor's basis)"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "per_row": 3,
+    "heading": "The yearly routine",
+    "items": [
+     {
+      "title": "1. Inventory",
+      "lines": [
+       "Every exchange and wallet",
+       "Public addresses only"
+      ]
+     },
+     {
+      "title": "2. Download records",
+      "lines": [
+       "Full-history CSVs",
+       "Every Form 1099-DA"
+      ]
+     },
+     {
+      "title": "3. Build the ledger",
+      "lines": [
+       "One sheet or tax software",
+       "Match transfers as self-moves"
+      ]
+     },
+     {
+      "title": "4. Reconcile",
+      "lines": [
+       "Balances match Dec 31",
+       "Every 1099-DA line matched"
+      ]
+     },
+     {
+      "title": "5. Produce forms",
+      "lines": [
+       "Form 8949 + Schedule D",
+       "Schedule 1 for rewards"
+      ]
+     },
+     {
+      "title": "6. Save the package",
+      "lines": [
+       "Ledger, raw files, return",
+       "Kept in two places"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "Held over 1 year (counting from the day after you got it) = long-term rates. One year or less = taxed like wages.",
+  "alt": "Diagram sorting crypto events into capital gains (sell, swap, spend, fees), ordinary income (rewards, pay), and non-taxable events (buy and hold, own-wallet transfers, gifts received), followed by a six-step yearly tax routine from inventory to saving the package.",
+  "caption": "Crypto taxes: which events are taxable, and the six-step yearly routine."
+ },
+ "cost-basis": {
+  "title": "Cost basis: follow each tax lot, wallet by wallet",
+  "subtitle": "Basis = what you paid in USD plus purchase fees. Your records, not your balance, say which lot you sold.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "Life of one tax lot",
+    "items": [
+     {
+      "title": "1. Acquire",
+      "lines": [
+       "Basis = price + buy fee",
+       "Date starts the clock"
+      ]
+     },
+     {
+      "title": "2. Move wallets",
+      "lines": [
+       "Same date and basis",
+       "Crypto fee = tiny sale"
+      ]
+     },
+     {
+      "title": "3. Pick the lot",
+      "lines": [
+       "Record it by trade time",
+       "Else: earliest first"
+      ]
+     },
+     {
+      "title": "4. Sell or swap",
+      "lines": [
+       "Gain = sale - basis",
+       "Held >1 yr: long-term"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Where a lot's basis comes from",
+    "items": [
+     {
+      "title": "Purchase",
+      "lines": [
+       "USD price + fees"
+      ]
+     },
+     {
+      "title": "Reward or pay",
+      "lines": [
+       "Income value you reported"
+      ]
+     },
+     {
+      "title": "Gift",
+      "lines": [
+       "Donor's basis",
+       "No records = zero"
+      ]
+     },
+     {
+      "title": "Inheritance",
+      "lines": [
+       "Value on date of death"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Same sale, different lots (hypothetical: 1,000 XRP for $2,400)",
+    "items": [
+     {
+      "title": "Default: earliest lot",
+      "lines": [
+       "Basis $382.50",
+       "Gain $2,017.50, long-term"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Lot B, chosen in time",
+      "lines": [
+       "Basis $1,108",
+       "Gain $1,292, long-term"
+      ]
+     },
+     {
+      "title": "Lots C + B, chosen in time",
+      "lines": [
+       "Basis $1,610",
+       "Gain $790 ($144 short-term)"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "Since 2025, lots are tracked per wallet or account. An April spreadsheet edit for an August trade is not a valid lot choice.",
+  "alt": "Diagram tracing one crypto tax lot from purchase through wallet transfers, lot selection and sale, showing where basis comes from (purchase, income, gift, inheritance), and comparing the gain on one hypothetical sale under three different lot choices.",
+  "caption": "Cost basis: how a lot moves, where basis comes from, and why picking lots in time matters."
+ },
+ "credit-freeze": {
+  "title": "Credit freeze: lock the door thieves use most",
+  "subtitle": "Free by federal law, no effect on your score, and it lasts until you remove it.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "Where a freeze cuts new-account fraud",
+    "items": [
+     {
+      "title": "1. Thief applies",
+      "lines": [
+       "Card, loan or phone",
+       "Opened in your name"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "2. Lender pulls",
+      "lines": [
+       "Requests your report"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "3. File frozen",
+      "lines": [
+       "Report not released"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "4. Denied",
+      "lines": [
+       "No report, no approval"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Lock every door",
+    "items": [
+     {
+      "title": "Big three",
+      "lines": [
+       "Equifax",
+       "Experian",
+       "TransUnion"
+      ]
+     },
+     {
+      "title": "Second tier",
+      "lines": [
+       "ChexSystems (banks)",
+       "NCTUE (phone, utility)",
+       "Innovis, LexisNexis"
+      ]
+     },
+     {
+      "title": "IRS IP PIN",
+      "lines": [
+       "Blocks fake tax returns"
+      ]
+     },
+     {
+      "title": "Need credit?",
+      "lines": [
+       "Ask which bureau",
+       "Lift just that one",
+       "Online: within 1 hour"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Freeze vs. the look-alikes",
+    "items": [
+     {
+      "title": "Freeze",
+      "lines": [
+       "Blocks the report pull",
+       "Rights set by federal law",
+       "Do this first"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Fraud alert",
+      "lines": [
+       "Asks lenders to verify you",
+       "Doesn't block anything",
+       "Use with a freeze after theft"
+      ]
+     },
+     {
+      "title": "Lock",
+      "lines": [
+       "Bureau app toggle",
+       "Rights set by contract",
+       "Freeze first anyway"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "Can't stop: misuse of existing accounts, medical ID theft, SIM swaps. Type bureau addresses yourself; never pay to freeze.",
+  "alt": "Diagram showing how a credit freeze stops a thief's new-credit application when the lender's report pull is refused, the files to freeze (three nationwide bureaus, second-tier files, IRS IP PIN) and how to lift for a loan, and a comparison of freeze, fraud alert and lock.",
+  "caption": "Credit freeze: how it blocks new-account fraud, which files to freeze, and freeze vs. alert vs. lock."
+ },
+ "home-emergency-plan-family": {
+  "title": "Family emergency plan: where to meet, how to talk",
+  "subtitle": "Decisions made ahead of time, so nobody has to think during the worst ten minutes of the year.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "Four meeting places (FEMA tiers)",
+    "items": [
+     {
+      "title": "1. Indoor safe room",
+      "lines": [
+       "Interior room for severe weather"
+      ]
+     },
+     {
+      "title": "2. Neighborhood",
+      "lines": [
+       "A spot on your street, for a house fire"
+      ]
+     },
+     {
+      "title": "3. Outside the area",
+      "lines": [
+       "Library, church or a relative's house"
+      ]
+     },
+     {
+      "title": "4. Outside town",
+      "lines": [
+       "Friend or relative 50+ miles away"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "How to reach each other",
+    "items": [
+     {
+      "title": "Text first",
+      "lines": [
+       "Uses less network capacity",
+       "\"I'm OK, at ___.\""
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Call second",
+      "lines": [
+       "Voice fails first in big events"
+      ]
+     },
+     {
+      "title": "Out-of-area contact",
+      "lines": [
+       "Family switchboard in another state"
+      ]
+     },
+     {
+      "title": "Backups",
+      "lines": [
+       "Radio",
+       "Note on a door inside"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Write these down",
+    "items": [
+     {
+      "title": "Triggers",
+      "lines": [
+       "When we act",
+       "Shelter vs. evacuate"
+      ]
+     },
+     {
+      "title": "Roles",
+      "lines": [
+       "Meds and documents",
+       "Kids, pets, go-bags"
+      ]
+     },
+     {
+      "title": "Backup decider",
+      "lines": [
+       "Who calls it if the main adult is unreachable"
+      ]
+     },
+     {
+      "title": "School pickup",
+      "lines": [
+       "Backup adults on the school's list now"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "Paper copies and wallet cards, not just phones. Call 911 only for life threats. Drill it: an unpracticed plan is a wish.",
+  "alt": "Diagram of a family emergency plan: four meeting places from an indoor safe room to a place outside town, a communication order of text first, call second, out-of-area contact, then radio or a note, and four things to write down: triggers, roles, a backup decision-maker and school pickup.",
+  "caption": "Four meeting places, text before you call, and the decisions to write down before the day comes."
+ },
+ "hurricane-flood-preparedness": {
+  "title": "Hurricane prep: run from water, hide from wind",
+  "subtitle": "Surge and flooding kill more people than wind. Your zone and flood risk matter more than the category.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "Prep timeline",
+    "items": [
+     {
+      "title": "Before the season",
+      "lines": [
+       "Know your zone",
+       "Check the flood map",
+       "Buy flood insurance",
+       "Video every room"
+      ]
+     },
+     {
+      "title": "Watch (~48 h)",
+      "lines": [
+       "Refill meds, get cash",
+       "Fuel, charge batteries",
+       "Shutters before 39 mph"
+      ]
+     },
+     {
+      "title": "Warning (~36 h)",
+      "lines": [
+       "Ordered out? Leave.",
+       "Else set up safe room",
+       "Stay off windy roads"
+      ]
+     },
+     {
+      "title": "After the storm",
+      "lines": [
+       "Wait for all-clear",
+       "Photograph damage",
+       "Dry out in 24-48 h"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Stay or go",
+    "items": [
+     {
+      "title": "Go",
+      "lines": [
+       "Ordered to evacuate",
+       "Mobile home, hurricane threat",
+       "Medical gear needs power",
+       "Only road out floods"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Usually stay",
+      "lines": [
+       "Sturdy site-built home",
+       "Outside surge + flood zones",
+       "Small interior room, no windows",
+       "Rising water: go up, not a closed attic"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Deadly mistakes",
+    "items": [
+     {
+      "title": "Driving into water",
+      "lines": [
+       "6 in. knocks an adult down",
+       "12 in. carries most cars"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Generator indoors",
+      "lines": [
+       "Keep it outdoors, 20+ ft from doors, windows, vents"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Insurance too late",
+      "lines": [
+       "A flood policy usually takes 30 days to start"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "Leave by tens of miles, not hundreds: get out of the surge and flood area to a sturdy building on high ground.",
+  "alt": "Diagram of hurricane and flood preparation: a timeline from before the season through watch, warning and after the storm; a stay-or-go comparison; and three deadly mistakes: driving into floodwater, running a generator indoors, and buying flood insurance too late.",
+  "caption": "What to do before the season, at the watch, at the warning and after, plus when to stay and when to go."
+ },
+ "ham-radio-getting-started": {
+  "title": "Ham radio: from zero to your first contact",
+  "subtitle": "The FCC licenses you, volunteer examiners test you, and you transmit only after your call sign is granted.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "From zero to a call sign",
+    "per_row": 3,
+    "items": [
+     {
+      "title": "1. Get an FRN",
+      "lines": [
+       "Free, in FCC CORES",
+       "Needed before the exam"
+      ]
+     },
+     {
+      "title": "2. Study the pool",
+      "lines": [
+       "Current Technician pool",
+       "85%+ on three days"
+      ]
+     },
+     {
+      "title": "3. Take the exam",
+      "lines": [
+       "Volunteer examiners",
+       "Pass: 26 of 35"
+      ]
+     },
+     {
+      "title": "4. Pay the FCC",
+      "lines": [
+       "Fee link comes by email",
+       "Pay within 10 days"
+      ]
+     },
+     {
+      "title": "5. Wait for the grant",
+      "lines": [
+       "Call sign \"Active\" in ULS",
+       "A CSCE is not a license"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "6. Get on the air",
+      "lines": [
+       "Program local repeater",
+       "Listen, then join a net"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "tiers",
+    "heading": "The license ladder",
+    "items": [
+     {
+      "title": "Technician",
+      "lines": [
+       "35 Q, pass 26",
+       "All bands above 30 MHz",
+       "Limited HF"
+      ]
+     },
+     {
+      "title": "General",
+      "lines": [
+       "35 Q, pass 26",
+       "Most HF, 160-10 m",
+       "No towers needed"
+      ]
+     },
+     {
+      "title": "Amateur Extra",
+      "lines": [
+       "50 Q, pass 37",
+       "All privileges",
+       "Optional"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "Your first repeater contact",
+    "items": [
+     {
+      "title": "Listen first",
+      "lines": [
+       "10-15 min, ideally days",
+       "Learn net times"
+      ]
+     },
+     {
+      "title": "Make the call",
+      "lines": [
+       "Wait for a gap",
+       "\"W1ABC, listening\""
+      ]
+     },
+     {
+      "title": "Exchange",
+      "lines": [
+       "Name, area, signal",
+       "Short overs, pause"
+      ]
+     },
+     {
+      "title": "Close and ID",
+      "lines": [
+       "\"73, W1ABC clear\"",
+       "ID every 10 min"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "No transmitting until your license shows Active in ULS. Repeater ignores you? Check the offset and the CTCSS tone first.",
+  "alt": "Diagram of getting a U.S. ham radio license: six steps from getting an FRN through studying, the exam, paying the FCC and waiting for the grant to getting on the air; the Technician, General and Extra license ladder; and a four-step first repeater contact.",
+  "caption": "FRN, study, exam, fee, grant, then your first contact. Don't transmit until the call sign is Active."
+ },
+ "ham-radio-emergency-comms-ares": {
+  "title": "ARES: how emergency traffic actually moves",
+  "subtitle": "Agencies need trained operators who pass accurate written messages and log them, not more people with radios.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "Activation chain",
+    "per_row": 3,
+    "items": [
+     {
+      "title": "1. Agency asks",
+      "lines": [
+       "Served agency calls the county EC"
+      ]
+     },
+     {
+      "title": "2. Team called up",
+      "lines": [
+       "Phone tree, text or a pre-set net"
+      ]
+     },
+     {
+      "title": "3. Activation net",
+      "lines": [
+       "Operators check in on the net"
+      ]
+     },
+     {
+      "title": "4. Assignments",
+      "lines": [
+       "Net control assigns",
+       "EOC, shelter, hospital"
+      ]
+     },
+     {
+      "title": "5. Deploy and pass",
+      "lines": [
+       "Go only when assigned",
+       "Check in on site"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "6. Demobilize",
+      "lines": [
+       "Shift change",
+       "Turn in logs"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Message precedence: who goes first",
+    "items": [
+     {
+      "title": "1. EMERGENCY",
+      "lines": [
+       "Life and death",
+       "Everyone else waits"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "2. PRIORITY",
+      "lines": [
+       "Official, time-sensitive",
+       "Supplies, schedules"
+      ]
+     },
+     {
+      "title": "3. WELFARE",
+      "lines": [
+       "Health and welfare",
+       "\"I'm OK\" messages"
+      ]
+     },
+     {
+      "title": "4. ROUTINE",
+      "lines": [
+       "Everything else",
+       "Drill traffic"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "Passing an ICS-213",
+    "items": [
+     {
+      "title": "1. Write and sign",
+      "lines": [
+       "Short and factual",
+       "Official approves it"
+      ]
+     },
+     {
+      "title": "2. Send in phrases",
+      "lines": [
+       "Spell phonetically",
+       "Digits one by one"
+      ]
+     },
+     {
+      "title": "3. Read-back",
+      "lines": [
+       "Names, numbers, places, quantities"
+      ]
+     },
+     {
+      "title": "4. Log it",
+      "lines": [
+       "ICS-309 entry",
+       "Keep the paper copy"
+      ],
+      "tone": "good"
+     }
+    ]
+   }
+  ],
+  "note": "ARES volunteers are not first responders: never self-deploy, never put medical or confidential details on the air.",
+  "alt": "Diagram of amateur radio emergency communications: a six-step ARES activation chain from agency request to demobilization, the four message precedence levels Emergency, Priority, Welfare and Routine, and five steps for passing an ICS-213 message ending with read-back and logging.",
+  "caption": "How an ARES activation runs, which traffic goes first, and how to pass an ICS-213 that holds up."
+ },
+ "portable-generator-safe-operation": {
+  "title": "Portable generator: placement, connection, refueling",
+  "subtitle": "CO kills quietly, and backfeed kills lineworkers. Get these three things right before the storm.",
+  "sections": [
+   {
+    "type": "compare",
+    "heading": "Where it runs",
+    "items": [
+     {
+      "title": "Never here",
+      "lines": [
+       "Home, garage, basement, crawlspace",
+       "Shed, porch or carport",
+       "Under a window or near a vent",
+       "Open doors and windows don't help"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Here",
+      "lines": [
+       "Outdoors, firm level ground",
+       "At least 20 ft from every building",
+       "Exhaust aimed away from openings",
+       "CO alarms inside on every level"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Getting power to the house, safest first",
+    "items": [
+     {
+      "title": "1. Cords",
+      "lines": [
+       "Straight to each appliance",
+       "Heavy outdoor-rated cords"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "2. Transfer switch",
+      "lines": [
+       "Wired by an electrician",
+       "Fed from an outdoor inlet"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "3. Listed interlock",
+      "lines": [
+       "For your exact panel",
+       "Electrician, under permit"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Never: backfeed",
+      "lines": [
+       "Male-to-male cord",
+       "Can kill lineworkers"
+      ],
+      "tone": "bad"
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "Refueling",
+    "items": [
+     {
+      "title": "1. Shut down",
+      "lines": [
+       "Loads off",
+       "Engine off"
+      ]
+     },
+     {
+      "title": "2. Let it cool",
+      "lines": [
+       "Gas on a hot muffler can ignite"
+      ]
+     },
+     {
+      "title": "3. Refuel",
+      "lines": [
+       "Approved, vented can",
+       "Don't overfill"
+      ]
+     },
+     {
+      "title": "4. Clean up",
+      "lines": [
+       "Wipe spills",
+       "Can 20 ft away, restart"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "CO alarm sounds or someone feels sick: everyone outside, call 911, and don't go back in to shut it off.",
+  "alt": "Diagram of portable generator safety: never run it in or near the house versus outdoors at least 20 feet away with exhaust aimed away; ways to connect power from cords to a transfer switch or listed interlock, never a backfeed cord; and a four-step refueling sequence.",
+  "caption": "Where a generator can run, how to get power into the house safely, and how to refuel without a fire."
+ },
+ "small-engine-troubleshooting": {
+  "title": "Small engine won't start: test, don't guess",
+  "subtitle": "An engine needs fuel, air, spark and compression at the same moment. Check them in order.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "The no-start sequence",
+    "items": [
+     {
+      "title": "0. Controls",
+      "lines": [
+       "Fuel on, switch RUN",
+       "Choke, bail, oil full"
+      ]
+     },
+     {
+      "title": "1. Fuel",
+      "lines": [
+       "Smell: sour = stale",
+       "Drain tank + float bowl"
+      ]
+     },
+     {
+      "title": "2. Air",
+      "lines": [
+       "Pull the filter",
+       "Clean or replace it"
+      ]
+     },
+     {
+      "title": "3. Spark",
+      "lines": [
+       "Inline spark tester",
+       "Bright spark = OK"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Then: pull the plug after 5-6 choked pulls",
+    "items": [
+     {
+      "title": "Plug wet, smells of gas",
+      "lines": [
+       "Fuel is reaching the cylinder",
+       "Dry it, half choke, try again",
+       "Still dead with spark: compression or timing"
+      ]
+     },
+     {
+      "title": "Plug dry",
+      "lines": [
+       "Fuel is not reaching the cylinder",
+       "Clogged jet or stuck float needle",
+       "Blocked fuel line or filter"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Read the clues",
+    "items": [
+     {
+      "title": "Black smoke",
+      "lines": [
+       "Too rich",
+       "Check air filter, choke"
+      ]
+     },
+     {
+      "title": "White or blue smoke",
+      "lines": [
+       "Burning oil",
+       "Overfilled, tipped wrong"
+      ]
+     },
+     {
+      "title": "Surging",
+      "lines": [
+       "Lean carb",
+       "Sticky governor linkage"
+      ]
+     },
+     {
+      "title": "Dies after minutes",
+      "lines": [
+       "Plugged cap vent",
+       "Fuel filter, dirty fins"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "Stale fuel is the top cause. Use E10 at most (never E15), test spark with an inline tester, and never bypass safety interlocks.",
+  "alt": "Diagram of small engine no-start diagnosis: check controls, fuel, air and spark in order, then read the spark plug after choked pulls (wet means fuel is arriving, dry means a fuel delivery problem), plus clues from smoke color, surging and dying after a few minutes.",
+  "caption": "Controls, fuel, air, spark, then the wet-or-dry plug test tells you where the problem is."
+ },
+ "food-preservation-pressure-canning-meat": {
+  "title": "Pressure canning meat: one canner load, start to finish",
+  "subtitle": "Meat is low-acid. Pressure canner only, USDA/NCHFP-tested times only. Botulism gives no warning.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "Run the canner",
+    "per_row": 3,
+    "items": [
+     {
+      "title": "1. Pack",
+      "lines": [
+       "1-inch headspace",
+       "Wipe rims clean of fat"
+      ]
+     },
+     {
+      "title": "2. Vent 10 min",
+      "lines": [
+       "Steady steam from vent",
+       "Then weight on"
+      ]
+     },
+     {
+      "title": "3. Reach pressure",
+      "lines": [
+       "Timer starts at target",
+       "Never before"
+      ]
+     },
+     {
+      "title": "4. Hold it",
+      "lines": [
+       "Pressure dropped?",
+       "Restart the full time"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "5. Cool naturally",
+      "lines": [
+       "Heat off, let it reach zero",
+       "Never force-cool"
+      ]
+     },
+     {
+      "title": "6. Open safely",
+      "lines": [
+       "Weight off, wait 10 min",
+       "Lid opens away from you"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Process times (USDA/NCHFP)",
+    "items": [
+     {
+      "title": "Cubes or ground",
+      "lines": [
+       "Red meat, game",
+       "Pints 75 / Quarts 90 min"
+      ]
+     },
+     {
+      "title": "Boneless poultry",
+      "lines": [
+       "Chicken, rabbit",
+       "Pints 75 / Quarts 90 min"
+      ]
+     },
+     {
+      "title": "Bone-in poultry",
+      "lines": [
+       "Chicken, rabbit",
+       "Pints 65 / Quarts 75 min"
+      ]
+     },
+     {
+      "title": "Fish",
+      "lines": [
+       "Pints 100 min",
+       "Quarts: own procedure"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "compare",
+    "heading": "Pressure by altitude",
+    "items": [
+     {
+      "title": "Weighted gauge",
+      "lines": [
+       "0-1,000 ft: 10 lb",
+       "Above 1,000 ft: 15 lb",
+       "Doesn't drift"
+      ]
+     },
+     {
+      "title": "Dial gauge",
+      "lines": [
+       "0-2,000 ft: 11 lb  |  2,001-4,000 ft: 12 lb",
+       "4,001-6,000 ft: 13 lb  |  6,001-8,000 ft: 14 lb",
+       "Test yearly; off by 2+ lb, replace"
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "Never water-bath or oven-can meat; multicookers aren't recommended. Untested food? Freeze it. Botulism signs: 911. Poison Control 1-800-222-1222.",
+  "alt": "Diagram of pressure canning meat: six steps from packing with 1-inch headspace through 10-minute venting, timing only at pressure, restarting after any drop, natural cooling and opening after 10 minutes; USDA process times for meat, poultry and fish; and pressures by altitude for weighted and dial gauges.",
+  "caption": "Vent 10 minutes, time only at pressure, restart after any drop, and use only USDA-tested times."
+ },
+ "foraging-safety-identification": {
+  "title": "Foraging: prove the ID or walk away",
+  "subtitle": "Prove it is one species and can't be the toxic plant growing beside it. 100% or zero.",
+  "sections": [
+   {
+    "type": "flow",
+    "heading": "The positive-ID process",
+    "per_row": 3,
+    "items": [
+     {
+      "title": "1. Rules",
+      "lines": [
+       "Is gathering allowed here?",
+       "Parks: assume no"
+      ]
+     },
+     {
+      "title": "2. Clean site",
+      "lines": [
+       "No roadsides or ditches",
+       "No sprayed lawns or fields"
+      ]
+     },
+     {
+      "title": "3. Whole plant",
+      "lines": [
+       "Leaves, stem, flower, fruit",
+       "Root if allowed to dig"
+      ]
+     },
+     {
+      "title": "4. Key it out",
+      "lines": [
+       "Printed regional guide",
+       "Every feature, not most"
+      ]
+     },
+     {
+      "title": "5. Name the lookalike",
+      "lines": [
+       "Find it in the guide",
+       "Rule out with 2+ separators"
+      ]
+     },
+     {
+      "title": "6. Second opinion",
+      "lines": [
+       "Local expert for anything new",
+       "Any doubt: walk away"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Deadly lookalikes",
+    "items": [
+     {
+      "title": "Water hemlock",
+      "lines": [
+       "Mistaken for wild carrot",
+       "Wet ground",
+       "Chambered root base"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Poison hemlock",
+      "lines": [
+       "Mistaken for wild carrot",
+       "Purple-blotched stem",
+       "Mousy smell"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Death camas",
+      "lines": [
+       "Mistaken for wild onion",
+       "No onion smell at all"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "Lily of the valley",
+      "lines": [
+       "Mistaken for ramps",
+       "No onion-garlic smell"
+      ],
+      "tone": "bad"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Not proof",
+    "items": [
+     {
+      "title": "An app match",
+      "lines": [
+       "A lead, not an ID"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "A taste test",
+      "lines": [
+       "One bite can be the dose"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "A common name",
+      "lines": [
+       "Means different plants in different places"
+      ],
+      "tone": "bad"
+     },
+     {
+      "title": "\"Eaten it for years\"",
+      "lines": [
+       "Still run the process"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "Someone ate a plant you're unsure of? Call Poison Control 1-800-222-1222 now, even if they feel fine. Seizures or trouble breathing: 911.",
+  "alt": "Diagram of wild plant foraging safety: a six-step positive identification process from checking the rules and site through keying out every feature, ruling out the lookalike and getting a second opinion; four deadly lookalikes; and four things that are not proof of identity.",
+  "caption": "Check every feature, name and rule out the deadly lookalike, and never trust an app or a taste test."
+ },
+ "water-safety-treatment-outdoors": {
+  "title": "Treating water outdoors: match the method to the germ",
+  "subtitle": "Clear, cold, fast water can still make you sick. Clear it first, then treat it. Carry two methods.",
+  "sections": [
+   {
+    "type": "columns",
+    "heading": "What each method stops",
+    "items": [
+     {
+      "title": "Rolling boil",
+      "lines": [
+       "Kills all three germ types",
+       "1 min; 3 min at altitude"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "Backpacking filter",
+      "lines": [
+       "Parasites and bacteria",
+       "NOT viruses"
+      ]
+     },
+     {
+      "title": "Bleach",
+      "lines": [
+       "Bacteria and viruses",
+       "Weak on Cryptosporidium"
+      ]
+     },
+     {
+      "title": "Filter + chemical",
+      "lines": [
+       "Filter takes parasites",
+       "Chemical takes viruses"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "flow",
+    "heading": "Bleach method (EPA)",
+    "items": [
+     {
+      "title": "1. Clear it",
+      "lines": [
+       "Let it settle",
+       "Pour through a cloth"
+      ]
+     },
+     {
+      "title": "2. Dose",
+      "lines": [
+       "6% bleach: 8 drops/gal",
+       "8.25%: 6 drops/gal"
+      ]
+     },
+     {
+      "title": "3. Wait 30 min",
+      "lines": [
+       "Stir, then wait",
+       "Cloudy or cold: double"
+      ]
+     },
+     {
+      "title": "4. Smell check",
+      "lines": [
+       "Faint chlorine = done",
+       "None: redose + 15 min"
+      ],
+      "tone": "good"
+     }
+    ]
+   },
+   {
+    "type": "columns",
+    "heading": "Sources, best to worst",
+    "items": [
+     {
+      "title": "1. Spring at source",
+      "lines": [
+       "Flowing out of the ground"
+      ],
+      "tone": "good"
+     },
+     {
+      "title": "2. High side streams",
+      "lines": [
+       "Above trails and camps"
+      ]
+     },
+     {
+      "title": "3. Rivers and lakes",
+      "lines": [
+       "Main flow, away from shore"
+      ]
+     },
+     {
+      "title": "4. Still water",
+      "lines": [
+       "Ponds, below livestock"
+      ],
+      "tone": "bad"
+     }
+    ]
+   }
+  ],
+  "note": "No field method fixes fuel, chemicals, salt or toxic algae. Sheen, scum, chemical smell or floodwater: find another source.",
+  "alt": "Diagram of outdoor water treatment: which germs boiling, filters, bleach and filter plus chemical stop; the four-step EPA bleach method with 8 drops of 6 percent bleach per gallon and a 30-minute wait; and water sources ranked from springs to still ponds.",
+  "caption": "Boil, filter, bleach or combine: what each stops, how to bleach water right, and which sources to pick."
+ }
+}
