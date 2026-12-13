@@ -1,3 +1,21 @@
+## Part 2.0 — 2026-12-13
+
+- **Every topic has a picture now.** All 238 guides open with an image: 42 custom diagrams for the biggest topics (stablecoins, wallet backups, scams, radio, power and more) and a quick-reference card for every other guide. Cards are built from each guide's own key-numbers table and fast-path steps, so they never say anything the guide doesn't. The 5 hand-made images (pizza guide, dust attacks, wallet backup, seed phrase storage, 72-hour kit) stay first; SIM swap and 3-2-1 backups now open with their new diagrams. Images ship with the bot, so nothing depends on outside links.
+- **Freshness pass on every guide.** All 238 chapters were re-checked for things that change: laws, rules, deadlines, prices, product specs and statistics. 484 fixes across 150 chapters, each with a source, for example:
+  - the GENIUS Act rules from the OCC and FDIC (in effect Jan 18, 2027, with no pass-through insurance for stablecoin holders);
+  - the CLARITY Act's failed Senate vote on Sept 15, 2026;
+  - the October 2026 Binance hack as a proof-of-reserves lesson;
+  - the IRS midyear 2026 mileage rate;
+  - 1099-DA basis rules;
+  - 2025 AHA infant CPR;
+  - NHTSA 2025 recall numbers;
+  - generator CO shutoff standards.
+  Every change is listed in `docs/FRESHNESS_PASS_2026-12.md`. Facts that couldn't be confirmed were left as they were and noted in REVIEW_NOTES.
+- **Bot chapters match the bot**: six slash commands (`/genius-check` included), `MOD_ROLE_ID`, and the private GitHub repo.
+- **Server fix**: the crash-loop limit in `deploy/genius-bot.service` moved to the `[Unit]` section, where systemd actually reads it.
+- Image tools (`tools/make_topic_images.py`, `tools/imagekit.py`) can re-render cards after any chapter edit. They need Pillow (now in requirements-dev.txt); the bot just ships the PNGs.
+- 484 tests.
+
 ## Part 1.9 — 2026-12-09
 
 - **Fact-check replies.** When someone posts a statement that a field guide clearly contradicts, the bot replies with a short, friendly "🔎 Quick fact check", cites the guide and adds a Read-the-full-guide button. The AI must return an explicit verdict; it only replies on CONTRADICTED, with numbers that appear in the guide. Skips questions, opinions, predictions, personal posts, links and anything the security monitor flagged. Separate limits from questions: one check per channel per minute, 10-minute quiet period after a correction, 15 per member and 150 per server a day. `AI_FACT_CHECK=false` turns it off.

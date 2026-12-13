@@ -86,3 +86,10 @@ The chapter writers verified current facts against live sources where they could
 **Still open**
 - **responsible-disclosure**: CERT/CC's 45-day default and the DOJ 2022 CFAA charging policy were not re-checked this pass (both long-standing). The CRA's main obligations, including the disclosure policy, apply from December 11, 2027.
 - **Hosting cost and RAM figures** in github-hosting and discord-bot-production-readiness remain labeled estimates.
+
+**Part 2.0 freshness pass (2026-12-09 to 2026-12-13)**
+- 484 sourced fixes across 150 chapters; every change and its source is listed in `docs/FRESHNESS_PASS_2026-12.md`. 383 facts the researchers could not confirm were left unchanged and are listed there as "unverified".
+- **onepay-zerohash**: OnePay's agreement says orders under $0.30 aren't accepted; its help center still says the minimum buy is $1. Chapter keeps $1 until the help center changes.
+- **proof-of-reserves**: Kraken's PoR page doesn't name the attestor for the Sept 30, 2026 snapshot; chapter says "unnamed". A news report (not primary) names The Network Firm for June 2026.
+- **stablecoins**: no final FinCEN/OFAC AML rule for stablecoin issuers was found (proposed April 8, 2026); chapter says it was still a proposal in December 2026. Re-check after the GENIUS Act takes effect on Jan 18, 2027.
+- **Binance October 2026 hack, CLARITY cloture (Sept 15, 2026), FDIC GENIUS final rule (Dec 10, 2026)**: cross-checked against several independent reports before integrating.
