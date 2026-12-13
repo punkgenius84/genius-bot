@@ -1189,9 +1189,18 @@ def test_pizza_keyword_resolves_to_pizza_guide_before_semantic_search():
         assert result["method"] == "keyword", query
 
 
+def _assert_only_generated_after_first(images):
+    """The curated image stays first; anything after it is a generated local card or diagram that exists."""
+    for extra in images[1:]:
+        attachment = extra.get("attachment", "")
+        assert attachment.startswith(("assets/images/cards/", "assets/images/diagrams/")), attachment
+        assert (ROOT / attachment).is_file()
+
+
 def test_pizza_guide_has_one_explicit_local_pizza_image():
     images = DB["pizza-reference-guide"].get("images", [])
-    assert len(images) == 1
+    assert images
+    _assert_only_generated_after_first(images)
     image = images[0]
     assert image["attachment"] == "assets/images/pizza-reference-guide.png"
     identity = " ".join((image.get("alt", ""), image.get("caption", ""))).casefold()
@@ -1375,7 +1384,7 @@ def test_emergency_kit_has_a_valid_topic_specific_local_image():
 
 def test_dust_attacks_instructional_image_has_clean_local_metadata_and_asset():
     entry = DB["dust-attacks"]
-    assert len(entry["images"]) == 1
+    _assert_only_generated_after_first(entry["images"])
     image = entry["images"][0]
     for field in ("alt", "caption", "source"):
         assert isinstance(image.get(field), str) and image[field].strip() == image[field]
