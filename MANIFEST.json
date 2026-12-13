@@ -10,7 +10,7 @@
       "field_guide_quality": 238
     },
     "sourced": 238,
-    "source_urls": 1491,
+    "source_urls": 1569,
     "images": 14,
     "downloads": 1,
     "resources": 74,
@@ -23,7 +23,7 @@
     "check_resources.py": "77c57e557b208229e36f0b7902b10e4002591d41f3b9ecdc4744e704cee96d9a",
     "build_academy_guides.py": "a5ab9acfdcef958c03a8b2acf5316f101f8d15ceb9fc8d61e77856caa36fb831",
     "build_docs.py": "da150891edfdb4846855307d35e6a9d0043f681e0c126459291144d743a3fbc3",
-    "genius_data.json": "cad945567e61999df3efad62ac85772e4069663fd0bad600bfda873b504e87da",
+    "genius_data.json": "c54cf59721a156bacf13f3bae2a11004520d25868af1d91b27969e9bf50a727d",
     "academy_guides.json": "cdf4ef0e9cb2427efee4ddb459937cd802628917f7c2dde201266291cd255dc3",
     "curated_resources.json": "03c71d32116fe93bdc6641ca89411c690154d61f0da96def86a1b091ead09bb7",
     "search_regression_cases.json": "863b4aa8f945a53a4b0fabf79b87a661312ab6013cd11fc9686e7751f626998b",
