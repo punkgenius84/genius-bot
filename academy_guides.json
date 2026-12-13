@@ -1237,6 +1237,14 @@
         {
           "key": "xrpl-trust-lines",
           "title": "XRPL Trust Lines: Holding Tokens, Picking the Right Issuer, and Getting Your Reserve Back"
+        },
+        {
+          "key": "xrpl-validators-amendments",
+          "title": "XRPL Validators and Amendments: Consensus, the Default UNL, How Rule Changes Pass, and Reading Live Status"
+        },
+        {
+          "key": "xrpl-new-features-2026",
+          "title": "New XRPL Features in 2026: MPTs, Clawback, Credentials, Permissioned DEX, Batch, Vaults and Lending, Live Status"
         }
       ],
       "university_courses": [

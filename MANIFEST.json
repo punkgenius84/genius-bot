@@ -1,17 +1,17 @@
 {
   "counts": {
-    "topics": 238,
-    "member_facing": 222,
+    "topics": 240,
+    "member_facing": 224,
     "internal": 16,
     "redirects": 90,
     "menu_groups": 15,
-    "tutorials": 238,
+    "tutorials": 240,
     "field_guide_status": {
-      "field_guide_quality": 238
+      "field_guide_quality": 240
     },
-    "sourced": 238,
-    "source_urls": 1637,
-    "images": 238,
+    "sourced": 240,
+    "source_urls": 1671,
+    "images": 240,
     "downloads": 1,
     "resources": 74,
     "academy_guides": 15
@@ -23,8 +23,8 @@
     "check_resources.py": "77c57e557b208229e36f0b7902b10e4002591d41f3b9ecdc4744e704cee96d9a",
     "build_academy_guides.py": "a5ab9acfdcef958c03a8b2acf5316f101f8d15ceb9fc8d61e77856caa36fb831",
     "build_docs.py": "da150891edfdb4846855307d35e6a9d0043f681e0c126459291144d743a3fbc3",
-    "genius_data.json": "d6f332f2d92f36ae70397383bbdd3775b59f040af9e4238af63d410abcc8250d",
-    "academy_guides.json": "cdf4ef0e9cb2427efee4ddb459937cd802628917f7c2dde201266291cd255dc3",
+    "genius_data.json": "1c30f2064de66d1c88819e3388cfbc28f1f1c3f5030abd022a52bcca591a432e",
+    "academy_guides.json": "4a0f24d513fcd46089a27327b7d41d570ba0622c98cac336a61e762a045da772",
     "curated_resources.json": "03c71d32116fe93bdc6641ca89411c690154d61f0da96def86a1b091ead09bb7",
     "search_regression_cases.json": "863b4aa8f945a53a4b0fabf79b87a661312ab6013cd11fc9686e7751f626998b",
     "bip39_english.txt": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
@@ -265,9 +265,11 @@
     "assets/images/cards/xrpl-freeze.png": "4d57917ec8cd77a1384a1ab6f831d276000f86e02c49ed60e4abd6a6b8a68d95",
     "assets/images/cards/xrpl-issued-assets.png": "ba887125b5b46a07e470ddb66aa2efb26a751613502108ce3113b2203e07f883",
     "assets/images/cards/xrpl-memo.png": "0501a0919b61137176079d32f7ba0386ac362d262e1d3b3241ed6752b2d1eb63",
+    "assets/images/cards/xrpl-new-features-2026.png": "7a01f4e4666e56a29045bc793a605cc45a3e5b608ba6a21d3b3bb11844a2951b",
     "assets/images/cards/xrpl-payment-paths.png": "8887731195a1be12f43b41993aa2ca64606626d27397580e485317b004da9ae2",
     "assets/images/cards/xrpl-reserves-current.png": "3273ff0bd8e52a0002e46509790cf58f74578998990397dfeb523d42271466cc",
     "assets/images/cards/xrpl-trust-lines.png": "69221633ea61d637d37c2924262e2539be01ab33e7ca3df803040a2d9e1a5f41",
+    "assets/images/cards/xrpl-validators-amendments.png": "4ad9dcc7578073031cdc6d40855cfa2bbaba4979bcfd22e9310613da3a0c50c6",
     "assets/images/cards/zero-trust.png": "eed39a988eea7ac346f36227e6b56473b0cc675e22cc92951db42e7c8cfb1bea",
     "assets/images/diagrams/backups-321.png": "f3201b0d44afc4eed44221a12a22fdfb0d30aed97fa35c9fcc3e8158489cbe28",
     "assets/images/diagrams/blind-signing.png": "25e872c543555cad030fdac73d0d7695e7db58d63dc61679fba9c10b33de1b34",

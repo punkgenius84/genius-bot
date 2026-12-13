@@ -46617,5 +46617,408 @@
     "redirect_to": "transferring-llc-membership-interest-to-trust",
     "title": "Wyoming LLC Owned by a Trust: Layered Ownership, Control, and Asset Protection",
     "merged_on": "2026-11-15"
+  },
+  "xrpl-validators-amendments": {
+    "title": "XRPL Validators and Amendments: Consensus, the Default UNL, How Rule Changes Pass, and Reading Live Status",
+    "category": "XRP / XRPL",
+    "keywords": [
+      "xrpl validators",
+      "xrpl amendments",
+      "how do xrpl amendments pass",
+      "amendment voting",
+      "unl",
+      "unique node list",
+      "default unl",
+      "dunl",
+      "who publishes the unl",
+      "xrpl foundation unl",
+      "vl.ripple.com",
+      "unl.xrplf.org",
+      "coil unl",
+      "amendment blocked",
+      "known amendments",
+      "xrpl consensus",
+      "how does xrp consensus work",
+      "80 percent two weeks",
+      "negative unl",
+      "does ripple control xrp",
+      "is xrpl centralized",
+      "run a validator",
+      "xrpld",
+      "rippled hardware requirements",
+      "xrpl node requirements",
+      "lending protocol vote",
+      "xls-66 status",
+      "validator rewards xrp",
+      "xrp staking",
+      "flag ledger",
+      "enableamendment"
+    ],
+    "answer": "# XRPL Validators and Amendments: How the Ledger Agrees, Who Picks the Validators, and How Rules Change\n\n> **Fast path (what to know today, Dec 2026):**\n> - XRPL has **no miners and no stakers**. About 35 trusted validators vote every few seconds. A new ledger closes roughly every **3–5 seconds** once **80%** of a server's trusted validators agree.\n> - Almost every server trusts the **default UNL** (dUNL): the union of two signed lists, one from the **XRPL Foundation** (`unl.xrplf.org`) and one from **Ripple** (`vl.ripple.com`). Coil used to publish a third list; it shut down in 2023.\n> - Rule changes are **amendments**. One goes live only after **more than 80% of trusted validators support it for two straight weeks**. Dip to 80% or below and the clock resets.\n> - Servers that don't upgrade before an amendment they lack goes live become **amendment blocked**. They stop following the network until they're updated.\n> - Live example: the Lending Protocol (XLS-66) won a majority on **Nov 27, 2026**. Then on **Dec 1** Ripple and other validators **pulled their votes** after a formal-verification review found issues, which reset the clock. As of Dec 13, 2026 **it is not live** and has no new date.\n> - Check status yourself at **xrpl.org → Resources → Known Amendments**, or the amendments page of an explorer such as XRPScan or livenet.xrpl.org.\n>\n> **Who this is for / levels:** Beginner: Fast path, Parts 1, 4 and 10. Intermediate: Parts 2, 3, 5 and the tutorial (read live amendment status). Advanced: Parts 6–8 (vote math, running your own server, validator key handling) and the drills.\n\n## 1. The big picture\n\nEvery blockchain has to answer one question: **who decides which transactions happened, in what order?** Bitcoin answers with mining. Ethereum answers with staked ETH. The XRP Ledger answers with **trusted validators**: servers whose operators are known, that vote on each new ledger, and that earn nothing for it.\n\nEach XRPL server keeps a list of validators it trusts, called its **UNL (Unique Node List)**. It listens only to their votes. When enough of them agree on a set of transactions, that ledger is **validated**: final, with no reorgs and no \"wait for 6 confirmations.\"\n\nValidators also do a second job: they vote on **amendments**, the formal way XRPL changes its rules. New features (AMM, clawback, Multi-Purpose Tokens, Batch) and bug fixes that change how transactions are processed all arrive as amendments.\n\n**What this system does:**\n- Settles transactions in seconds without mining or staking.\n- Changes rules only with broad, sustained validator agreement.\n- Halts instead of forking if too many validators fail or disagree.\n\n**What it does NOT do:**\n- Let any validator, Ripple included, move, freeze or claw back **your XRP**. Every transaction still needs the account owner's signature.\n- Pay validators. Transaction fees are **burned**, not paid out. Any \"validator reward\" or \"XRP staking\" offer is a scam.\n- Make the dUNL a democracy of XRP holders. Holding XRP gives you **no vote**. Validators vote; their operators choose how.\n\n## 2. How it actually works\n\n| Term | Plain meaning |\n|---|---|\n| Validator | Server set up to vote on each new ledger |\n| Tracking / stock server | Server that follows the ledger but doesn't vote |\n| UNL | The validators one server trusts |\n| dUNL | Default UNL: union of the recommended lists |\n| Quorum | Share of trusted validators needed to validate a ledger (80%) |\n| Flag ledger | Every 256th ledger, about every 15 minutes |\n| Amendment | A protocol change switched on by validator vote |\n| EnableAmendment | Pseudo-transaction recording majority gained, lost or enabled |\n| Amendment blocked | Server missing code for an enabled amendment; it stops working |\n| Negative UNL | Temporary list of offline validators, so the network keeps going |\n\n### Consensus in one paragraph\nServers gather candidate transactions. Validators trade **proposals** over a few rounds, dropping transactions that not enough peers include, until a supermajority agrees on one set. Each validator then signs a **validation**. When a server sees matching validations from **80% of its UNL**, that ledger is final. Ledgers usually close **every 3–5 seconds**. A transaction that just misses one ledger normally goes into the next one.\n\n### Why it halts instead of forking\nxrpl.org states the trade-off plainly. If fewer than about 20% of trusted validators are faulty, consensus continues. Confirming an **invalid** transaction would take **more than 80% colluding**. If faults land between 20% and 80%, the network **stops validating new ledgers** rather than splitting in two. That happened briefly in late 2024 and Feb 2025: payments paused, nothing was reversed, no funds were lost.\n\n### Negative UNL (keeping the lights on)\nThe **NegativeUNL** amendment lets servers temporarily discount validators that are clearly offline:\n- A validator agreeing with consensus in **under 50%** of the last 256 ledgers can be proposed for the Negative UNL. Once it's back **above 80%**, it can be proposed for removal.\n- Changes happen only on flag ledgers, one addition and one removal at a time.\n- The Negative UNL is capped at **25%** of the UNL, and quorum **never drops below 60%** of all trusted validators.\n\nIt doesn't change how any transaction is processed. It just helps the network keep declaring ledgers final during partial outages.\n\n### Who publishes the default lists (verified Dec 2026)\n\n| Publisher | List URL | Status |\n|---|---|---|\n| XRPL Foundation (new, 2025) | unl.xrplf.org | Active; new key since Sept 2025 |\n| Ripple | vl.ripple.com | Active |\n| Old XRPL Foundation | vl.xrplf.org | Shut down Sept 30, 2025 |\n| Coil | (historical) | Gone; Coil shut down in 2023 |\n\n**History in brief:** in 2021 three publishers were known: Ripple, the XRP Ledger Foundation and Coil. Coil wound down in 2023, and the Foundation removed Coil's validator from its list at Coil's request in March 2023. In 2025, XRPL stewardship moved to a **new XRPL Foundation**, whose founding members are XRPL Commons, XRPL Labs, Ripple and XAO DAO. The new Foundation began signing the dUNL with a new key at `unl.xrplf.org`. Servers that kept the old key had to edit `validators.txt`, or their old list expired on **Jan 18, 2026** and they stopped syncing. The list still changes: on **Oct 28, 2026** the Foundation added **Flare**, and Anodos Finance left at its own request.\n\n**Why everyone runs nearly the same list:** xrpl.org says research found servers' UNLs need about **90% overlap** in the worst case to rule out a fork. So \"pick your own validators\" is real in principle, but a server running a very different list risks diverging from everyone else.\n\n## 3. Real-world numbers\n\n| Item | Value (Dec 2026) | Source / note |\n|---|---|---|\n| Ledger close interval | ~3–5 seconds | xrpl.org ledger close times |\n| Validation quorum | 80% of trusted validators | Consensus docs |\n| Amendment threshold | >80% for 2 weeks | Amendments docs |\n| Flag ledger | Every 256 ledgers (~15 min) | When votes are tallied |\n| dUNL size | ~34–35 validators | Vote tallies, Nov–Dec 2026 |\n| Votes needed with 35 validators | 29 (28 is exactly 80%: not enough) | Math in Part 6 |\n| Negative UNL cap | 25% of UNL | Negative UNL docs |\n| Quorum floor with Negative UNL | 60% of UNL | Negative UNL docs |\n| Required UNL overlap (worst case) | ~90% | UNL docs |\n| Validator reward | 0 XRP | Fees are burned |\n| Latest server release | xrpld 3.5.0 (Dec 4, 2026) | xrpl.org blog |\n\n**Reality check:** \"80%\" means two different things. **Validating a ledger** needs **at least** 80% of trusted validators (28 of 35). **Passing an amendment** needs **more than** 80% (29 of 35), held for two weeks. Headlines that say an amendment \"has 80%\" often mean it's still one vote short.\n\n**Reality check #2:** the server software is now called **`xrpld`** (config file `xrpld.cfg`). Older guides, packages and the GitHub repo still say **`rippled`**. It's the same program.\n\n## 4. Choosing your path\n\n| You want to... | Do this | Cost |\n|---|---|---|\n| Know if a feature is live | Read Known Amendments or an explorer's amendments page | Free, 5 min |\n| Know why your wallet or app broke after an upgrade | Check the xrpl.org blog for the release and any \"amendment blocked\" notice | Free |\n| Query the ledger privately | Run a stock (non-validating) `xrpld` or Clio server | Server hardware + time |\n| Help decentralize the network | Run a validator properly for a year, then apply to list publishers | Server + ops discipline |\n| Influence which features go live | Talk to validator operators; read the XLS specs and comment on GitHub | Free |\n\n**When NOT to run your own server:** if you just want to hold, send or receive XRP. A wallet talking to public servers is fine. A validator earns nothing and doesn't make your coins safer. Running one badly (falling out of sync, missing upgrades) helps nobody.\n\n## 5. Step-by-step\n\n### A. Read the live status of an amendment (10 minutes)\n1. Open **xrpl.org/resources/known-amendments** (type it). Wait for the **Mainnet Status** table to load.\n2. Find the amendment, e.g. `LendingProtocol`. Read its status: **Enabled** (with a date), **Open for Voting** (with vote counts), or **Obsolete**.\n3. For vote-by-vote detail, open an explorer's amendments page (XRPScan, or livenet.xrpl.org → Network → Amendments). Note the **yes count**, the **threshold**, and any **\"majority since\"** date.\n4. **If it shows a majority:** add 14 days to the majority time. That's the **earliest** activation, and only if support never drops to 80% or below.\n5. **What you should see:** for an enabled amendment, an `EnableAmendment` entry in a ledger at its activation time. For one in its countdown, a \"majority\" date with no enable date yet.\n6. **Stop and recheck** before posting \"X goes live on date Y.\" Votes can be pulled at any flag ledger (it happened on Dec 1, 2026).\n\n### B. Read the voting record in transactions (advanced)\nAt each flag ledger, a pseudo-transaction called `EnableAmendment` records changes. **No flag** means enabled. `tfGotMajority` (65536) means it crossed the threshold and the two-week timer started. `tfLostMajority` (131072) means it fell back and the timer reset. Search an explorer for the amendment's ID (listed on the Known Amendments page) to see the full history.\n\n### C. Avoid being amendment blocked (if you run a server)\n1. Subscribe to the **xrpl.org blog** (release notes and advisories).\n2. When a new `xrpld` release comes out, read which amendments it **supports** and any upgrade deadline.\n3. Upgrade before any amendment that your version doesn't know about can reach two weeks of majority.\n4. **What you should see:** `server_info` shows `server_state` as `full` (or `proposing` for a validator) and no `amendment_blocked: true`.\n5. **If it's blocked:** upgrade `xrpld`. That's the documented fix. For Clio, upgrade to a release built with a compatible `libxrpl`.\n\n### D. Check your server's UNL\n1. Run `xrpld validators`.\n2. Confirm `publisher_lists` shows `https://unl.xrplf.org` with key `ED42AEC58B...` and/or Ripple's list, and that `validator_list_expires` is in the future.\n3. If you still see `vl.xrplf.org` or a past expiry: edit `validators.txt`, replacing the old key and URL in `[validator_list_keys]` and `[validator_list_sites]`, then restart the service.\n\n## 6. Worked example: the lending vote, Nov–Dec 2026\n\n**Background.** The Lending Protocol (**XLS-66**, amendment `LendingProtocol`) entered validator voting with **xrpld 3.1.0** in late Jan 2026. It needs **SingleAssetVault** (XLS-65) and, since xrpld 3.4.0, **LendingProtocolV1_1** (closed-ended vaults, cash-basis accounting). Support sat around **20%** for months, climbed through the fall, and peaked in late November.\n\n**The math with 35 trusted validators:**\n- More than 80% of 35 = more than **28.0**, so **29** yes votes are needed.\n- 28/35 = **80.0%**, which is not enough. 29/35 = **82.9%**. 30/35 = **85.7%**.\n- **Blocking minority:** 35 − 28 = **7** validators voting no (or not voting yes) can stop any amendment.\n- With 34 validators: 27/34 = 79.4%, so **28** are needed (82.4%).\n\n**Timeline (UTC):**\n\n| Date | Event |\n|---|---|\n| Nov 25 | SingleAssetVault gains majority; earliest live date Dec 9, 19:38 |\n| Nov 27, 14:22 | LendingProtocol and V1_1 gain majority (30 of 35, 85.7%); earliest Dec 11, 14:22 |\n| Dec 1 | Ripple (XRP Ledger Operations / RippleX) says final formal verification found issues; Ripple and other validators withdraw votes |\n| Dec 1, ~17:00 | Flag ledger tally: both lending amendments at 28 (need 29), vault at 25; all lose majority, clocks reset |\n| Dec 4 | xrpld 3.5.0 released (no lending activation) |\n| Dec 8–9 | Further lending fixes accepted for the 3.5 branch (one stops late interest from being charged twice) |\n| Dec 13 | Not live. Known Amendments lists **LendingProtocolV1_2** as in development; no new date |\n\n**What it shows:**\n1. **The two-week window works as a brake.** Majority isn't activation. Anyone who promised \"lending live Dec 11\" was wrong.\n2. **Ripple's vote matters, but it's a veto, not a switch.** Pulling votes stopped activation because a handful of validators went with it. Earlier in 2026, Ripple's yes vote couldn't push lending past ~40%.\n3. **No funds were at risk.** The amendment never activated, so no vault or loan objects ever existed on Mainnet.\n\n**Second example (Batch):** researchers found a critical signature flaw in the original **Batch** amendment in Feb 2026, while it was still being voted on. xrpld 3.1.1 disabled it. The rebuilt **BatchV1_1** shipped in xrpld 3.3.0 and went live on **Oct 9, 2026**, minutes after its companion fix `fixBatchV1_2`. Servers that skipped the 3.4.1 update risked being amendment blocked.\n\n## 7. Gear, tools & costs\n\n### Level 0 (free): read-only\nxrpl.org Known Amendments, the xrpl.org blog, XRPScan and livenet.xrpl.org amendment pages, the XRPL-Standards repo on GitHub (the XLS specs).\n\n### Level 1 (a server you already own): learning node\nA desktop or VM that meets the **minimum** spec: x86_64 with 4+ cores, 16 GB+ RAM, SSD/NVMe. Good for Testnet or Devnet practice. xrpl.org says these minimums **aren't enough to stay reliably synced with Mainnet**.\n\n### Level 2 (production stock server or validator): xrpl.org recommended spec\n\n| Part | Recommended | Note |\n|---|---|---|\n| OS | Supported Linux (Ubuntu/Debian or RHEL) | Packages are x86-64; others build from source |\n| CPU | 64-bit x86_64, 8+ cores, 3+ GHz | ARM / Apple Silicon not supported for production |\n| RAM | 64 GB | 16 GB is test-only |\n| Disk | SSD/NVMe, 10,000 sustained IOPS, 50 GB+ database partition | Not AWS EBS |\n| Network | Gigabit, data-center grade | Home links struggle |\n\nFor a validator on AWS, xrpl.org suggests a `z1d.2xlarge` plus an extra 1 TB disk for logs and core dumps. Expect a **monthly recurring** bill for a dedicated or cloud server at this spec. Price it on the provider's live page before you commit.\n\n### Level 3 (serious validator operation)\nEverything in Level 2, plus: separate **proxy/hub** servers so the validator never faces the internet, an offline encrypted backup of `validator-keys.json`, monitoring and alerting, and a domain with an `xrp-ledger.toml` file for verification. List publishers typically want **about a year of high uptime**, verified domain ownership, an operator separate from other listed operators, and a separate physical location.\n\n## 8. Safety, legal & limits\n\n- **Validator keys are secrets.** Run `validator-keys create_keys` on a secure machine, **not** on the validator. Keep `validator-keys.json` offline (e.g. an encrypted USB drive). Put only the generated `[validator_token]` in `xrpld.cfg`, set that file to permission `0600`, and revoke the master key at once if it's ever exposed. Never paste keys into a chat, ticket or AI tool.\n- **Never expose a validator publicly.** No public WebSocket/RPC. Use `[peer_private] = 1` with your own proxies, or connect through public hubs listed in `[ips_fixed]`.\n- **A validator earns nothing.** Anyone selling \"XRPL validator rewards,\" \"node income\" or \"staking\" is running a scam.\n- **Changing your UNL away from the default** risks your server disagreeing with the network. Do it only if you understand the ~90% overlap rule.\n- **Ripple's influence, stated straight.** Ripple writes much of the core code, publishes one of two default lists, runs validators, and is a founding member of the new XRPL Foundation. Its vote moves others. But it **can't** enable an amendment alone (needs >80% of independent validators for two weeks), **can't** move, mint or freeze your XRP, and **can't** stop operators from choosing other lists or refusing an upgrade.\n- **Escalate** to the xrpl.org blog, the `xrpld` GitHub issues, or the XRPL Foundation's channels if your server is blocked after upgrading, or you see an amendment you didn't expect enabled. For anything about your own funds, no validator can help or \"reverse\" a transaction. Treat anyone who says otherwise as a scammer.\n\n## 9. Troubleshooting\n\n| Symptom | Likely cause | Fix |\n|---|---|---|\n| Server won't sync after a network upgrade | Amendment blocked | Upgrade `xrpld` to the current release |\n| `validation_quorum` shows 4294967295 | No valid trusted list loaded | Fix `validators.txt` keys/URLs; restart |\n| Log: \"Ignored 1 stale validator list(s)\" | Old or expired publisher config | Update to unl.xrplf.org and the new key |\n| Validator stuck in `full`, not `proposing` | Token missing or wrong, or no valid UNL | Check `[validator_token]`; check `xrpld validators` |\n| `peers` returns null | No healthy peer connections | Check firewall, `[ips_fixed]`, hub reachability |\n| \"Feature went live\" post, but explorer says not enabled | Majority isn't activation | Wait for the actual `EnableAmendment` |\n| Network paused, no new validated ledgers | Quorum lost | Wait; check status channels; nothing is reversed |\n| Feature works on Devnet, fails on Mainnet | Amendment not enabled on Mainnet | Check Known Amendments for Mainnet status |\n\n## 10. Common mistakes\n\n1. Treating \"gained majority\" as \"live.\" It's a 14-day countdown that can reset.\n2. Reading \"80%\" as passing. Passing needs **more than** 80%.\n3. Thinking XRP holders vote. Only validators vote.\n4. Believing validators or nodes earn XRP. Fees are burned.\n5. Skipping `xrpld` upgrades and getting amendment blocked.\n6. Leaving the old `vl.xrplf.org` key in `validators.txt` after 2025.\n7. Exposing a validator's RPC/WebSocket ports to the internet.\n8. Generating validator keys on the validator and storing the only copy there.\n9. \"Ripple controls XRPL\" or \"Ripple has no influence.\" Both are wrong. See Part 8.\n10. Confusing Devnet or Testnet features with Mainnet ones.\n\n## 11. Worksheet\n\nCopy this. It holds no secrets.\n\n- Date checked: ____\n- Amendment name / XLS number: ____\n- Status on Known Amendments (Enabled / Open for Voting / Obsolete): ____\n- Yes votes / trusted validators / votes needed: ____ / ____ / ____\n- Majority since (UTC), or \"none\": ____\n- Earliest activation (majority + 14 days): ____\n- Latest `xrpld` release and date: ____\n- dUNL publishers your server uses (if you run one): ____\n- `server_state` / amendment blocked? (if you run one): ____ / ____\n- Where validator keys are stored (location only, never contents): ____\n- Next check date: ____\n\n## 12. Drills & self-test\n\n**Drill 1 (5 min):** compute votes needed for UNLs of 33, 34, 35 and 36 validators. (Answers: 27, 28, 29, 29.)\n**Drill 2 (10 min):** pick an amendment that's open for voting. Record its yes count today and again in 3 days. Did it gain or lose majority?\n**Drill 3 (10 min):** find the `EnableAmendment` transaction for BatchV1_1 (Oct 9, 2026) on an explorer.\n\n**Self-test:**\n1. How often do XRPL ledgers usually close?\n2. What does an amendment need to go live?\n3. With 35 trusted validators, how many yes votes are required?\n4. Who publishes the two default validator lists today?\n5. What happens to a server that's amendment blocked?\n6. Do validators earn XRP for their work?\n7. What happened to the Lending Protocol vote on Dec 1, 2026?\n8. Can Ripple freeze or claw back XRP in your wallet?\n\n**Answers:**\n1. About every 3–5 seconds.\n2. More than 80% of trusted validators supporting it for two continuous weeks.\n3. 29 (28 is exactly 80%, which isn't enough).\n4. The XRPL Foundation (unl.xrplf.org) and Ripple (vl.ripple.com).\n5. It can't confirm ledgers, process transactions, take part in consensus or vote until it upgrades.\n6. No. Fees are burned and there's no staking.\n7. Ripple and other validators withdrew support after formal verification found issues; it lost majority and its two-week clock reset. It was still not live on Dec 13, 2026.\n8. No. XRP has no issuer, and every XRP transaction needs your signature.\n\n## 13. Sources & review\n\n**Reviewed:** December 13, 2026, against xrpl.org documentation (consensus, consensus protections, UNL, Negative UNL, amendments, ledger close times, system requirements, running a validator, Known Amendments), the xrpl.org blog (Default UNL Migration, Sept 2025; xrpld 3.3.0 and 3.5.0 release notes), and news reporting on the Nov–Dec 2026 lending vote, the Oct 2026 Batch activation and the Oct 2026 dUNL change.\n\n**Unresolved:** a new date for SingleAssetVault and LendingProtocol, and the final name of the lending fix amendment (docs list `LendingProtocolV1_2`; some reports say `fixLendingProtocolV1_2`). Vote counts change every flag ledger; check live.\n\n**What would change this chapter:** a new or removed dUNL publisher or key, a change in the 80%/two-week rule, lending or vault activation or withdrawal, a new `xrpld` major release, or another network stall.",
+    "sources": [
+      "https://xrpl.org/docs/concepts/networks-and-servers/amendments",
+      "https://xrpl.org/docs/concepts/consensus-protocol/unl",
+      "https://xrpl.org/docs/concepts/consensus-protocol",
+      "https://xrpl.org/docs/concepts/consensus-protocol/consensus-protections",
+      "https://xrpl.org/docs/concepts/consensus-protocol/negative-unl",
+      "https://xrpl.org/docs/concepts/ledgers/ledger-close-times",
+      "https://xrpl.org/resources/known-amendments",
+      "https://xrpl.org/blog/2025/default-unl-migration",
+      "https://xrpl.org/ja/blog/2025/move-to-the-new-xrpl-foundation-commences",
+      "https://xrpl.org/blog/2026/xrpld-3.5.0",
+      "https://xrpl.org/blog/2026/xrpld-3.3.0",
+      "https://xrpl.org/docs/infrastructure/installation/system-requirements",
+      "https://xrpl.org/docs/infrastructure/configuration/server-modes/run-rippled-as-a-validator",
+      "https://groups.google.com/g/ripple-server/c/9OW_TDhmtiM",
+      "https://thecryptobasic.com/2023/03/23/xrp-ledger-foundation-releases-updated-unl-now-boasting-36-validators/",
+      "https://blockchainreporter.net/flare-xrpl-foundation-recommended-validator-list/",
+      "https://crypto.news/who-decides-when-an-xrp-ledger-upgrade-is-safe-enough-to-go-live/",
+      "https://www.altcoinbuzz.io/xrp-ledger-lending-11-december-vote-reset",
+      "https://cryptobriefing.com/xrp-ledger-lending-protocol-late-interest-fix/",
+      "https://cryptoslate.com/xrpl-fixes-critical-pre-mainnet-flaw-but-client-apps-remain-at-risk/",
+      "https://blog.mexc.com/?p=349064"
+    ],
+    "related": [
+      "ripple-vs-xrpl",
+      "xrpl-new-features-2026",
+      "xrpl-fees",
+      "xrpl-reserves-current",
+      "crypto-scams",
+      "systemd",
+      "xrp-supply"
+    ],
+    "summary": "How the XRP Ledger agrees on transactions without mining: trusted validators, the default UNL from the XRPL Foundation and Ripple, an 80% quorum, ledgers every 3-5 seconds. How amendments pass (more than 80% for two weeks), what 'amendment blocked' means, how to read live status, the Dec 2026 lending-vote reset, running your own xrpld server, and what Ripple can and can't control.",
+    "tutorial": {
+      "objective": "Read the live Mainnet status of one XRPL amendment, work out its vote math and earliest activation date, and confirm who publishes the default validator lists.",
+      "level": "Beginner to intermediate",
+      "duration": "30-45 minutes",
+      "prerequisites": [
+        "A computer or phone with a current browser",
+        "Basic idea of what XRPL is (see ripple-vs-xrpl)",
+        "No wallet, keys or XRP needed: this is read-only"
+      ],
+      "equipment": [
+        "Browser",
+        "Notebook or the Part 11 worksheet",
+        "Optional: your own xrpld server, if you already run one"
+      ],
+      "steps": [
+        {
+          "title": "Open Known Amendments",
+          "detail": "Type xrpl.org/resources/known-amendments into the address bar yourself. Wait for the Mainnet Status table to finish loading (it pulls live data). You should see a list of amendment names with statuses such as Enabled with a date, or Open for Voting."
+        },
+        {
+          "title": "Pick one open amendment",
+          "detail": "Choose an amendment marked Open for Voting. LendingProtocol or SingleAssetVault are good picks in Dec 2026. Write its name and its XLS number (shown in the Details section further down the page) on your worksheet."
+        },
+        {
+          "title": "Get the vote count",
+          "detail": "Open an explorer's amendments page (XRPScan's amendments page, or livenet.xrpl.org under Network, then Amendments). Find your amendment and record yes votes and total trusted validators. Some trackers also show a threshold and a 'majority since' time. Record those if present."
+        },
+        {
+          "title": "Do the threshold math",
+          "detail": "Compute 80% of the validator count. If the result is a whole number, add 1. If not, round up. That's the yes votes needed. Example: 35 x 0.8 = 28.0, so 29 are needed. 34 x 0.8 = 27.2, so 28. Compare with the current yes count and write down how many votes short (or over) it is."
+        },
+        {
+          "title": "Work out the earliest date",
+          "detail": "If the amendment has a majority, add 14 days to the 'majority since' time (UTC). That's the earliest possible activation, valid only if support never drops to 80% or below. If it has no majority, write 'no countdown running.' Don't post a go-live date anywhere based on this alone."
+        },
+        {
+          "title": "Look at an enabled amendment",
+          "detail": "Pick an enabled one, such as BatchV1_1 (Oct 9, 2026). On the explorer, open its EnableAmendment record. You should see the ledger and time it switched on. If the history is shown, note the earlier tfGotMajority entry about two weeks before."
+        },
+        {
+          "title": "Check the latest server release",
+          "detail": "Open the xrpl.org blog and find the newest xrpld release (3.5.0 on Dec 4, 2026, as of this chapter). Note any amendments it adds, retires or marks obsolete. Servers that miss releases with new enabled amendments become amendment blocked."
+        },
+        {
+          "title": "Confirm the dUNL publishers",
+          "detail": "Read xrpl.org's UNL page and the Default UNL Migration post. Confirm the two default publishers are the XRPL Foundation (unl.xrplf.org) and Ripple (vl.ripple.com). If you run a server, run 'xrpld validators' and check publisher_lists and that the list expiry date is in the future."
+        },
+        {
+          "title": "Write a one-line status",
+          "detail": "Summarize in one plain sentence, e.g. 'As of Dec 13, 2026: LendingProtocol is open for voting, below the 29 votes needed, no countdown running.' Include the date and where you checked. That is the right way to share status in the server."
+        }
+      ],
+      "practice_scenario": {
+        "prompt": "Someone in the Discord posts: 'Lending goes live on XRPL Dec 11, Ripple confirmed, load up!' It's Dec 13. How do you check it and what do you reply?",
+        "expected_output": "Open Known Amendments and an explorer's amendments page. Find LendingProtocol: still Open for Voting, not Enabled, and below the 29-of-35 threshold after votes were withdrawn on Dec 1. Reply with facts and a date: it gained majority Nov 27, lost it Dec 1 when Ripple and other validators pulled votes after formal verification found issues, and has no new date. Note that amendment status isn't a price signal."
+      },
+      "verification": [
+        "You recorded an amendment's status, yes votes, total validators and votes needed, with the date",
+        "Your threshold math is right (e.g. 29 of 35, 28 of 34)",
+        "You found one EnableAmendment record for an enabled amendment",
+        "You named both current dUNL publishers and their list sites",
+        "You wrote a dated one-line status that doesn't predict a go-live date as fact"
+      ],
+      "assessment": [
+        "What share of trusted validators must support an amendment, and for how long?",
+        "With 35 trusted validators, is 28 yes votes enough? Why?",
+        "What does 'amendment blocked' mean for a server?",
+        "Who publishes the default UNL lists in Dec 2026?",
+        "What reset the Lending Protocol countdown in Dec 2026?",
+        "Does an amendment with a majority go live for sure in 14 days?"
+      ],
+      "answer_key": [
+        "More than 80%, held for two continuous weeks.",
+        "No. 28/35 is exactly 80%, and the rule is more than 80%. It needs 29.",
+        "It lacks the code for an enabled amendment, so it can't validate ledgers, process transactions, join consensus or vote until upgraded.",
+        "The XRPL Foundation (unl.xrplf.org) and Ripple (vl.ripple.com).",
+        "On Dec 1, 2026, Ripple and other validators withdrew yes votes after formal verification found issues, so support fell to 28 of the 29 needed.",
+        "No. If support drops to 80% or below at any flag ledger during the window, the clock resets."
+      ],
+      "safety_stop": "Stop if any site, person or 'validator program' asks for a seed phrase, private key or payment to 'stake' or 'earn validator rewards.' XRPL has no staking and validators earn nothing. If you run a validator, never paste validator keys or tokens into chats, tickets or AI tools.",
+      "next_steps": [
+        "Read xrpl-new-features-2026 for what each recent amendment does for holders",
+        "Read ripple-vs-xrpl for the company/asset/network split",
+        "Spin up a Testnet xrpld node on spare hardware to practice server_info and validators",
+        "Follow the xrpl.org blog for release notes and advisories"
+      ],
+      "worksheet": {
+        "fields": [
+          "Date checked (UTC): ____",
+          "Amendment name / XLS number: ____",
+          "Status (Enabled / Open for Voting / Obsolete): ____",
+          "Yes votes / trusted validators: ____ / ____",
+          "Votes needed (show math): ____",
+          "Majority since (UTC) or none: ____",
+          "Earliest activation (majority + 14 days): ____",
+          "Latest xrpld release and date: ____",
+          "dUNL publishers confirmed: ____",
+          "One-line status I would post: ____"
+        ]
+      },
+      "references": [
+        "https://xrpl.org/resources/known-amendments",
+        "https://xrpl.org/docs/concepts/networks-and-servers/amendments",
+        "https://xrpl.org/docs/concepts/consensus-protocol/unl",
+        "https://xrpl.org/blog/2025/default-unl-migration",
+        "https://xrpl.org/docs/infrastructure/installation/system-requirements"
+      ]
+    },
+    "time_sensitive": true,
+    "review_triggers": [
+      "SingleAssetVault or LendingProtocol (or a replacement lending amendment) gains majority, activates, or is withdrawn",
+      "A dUNL publisher, list URL or signing key changes, or a publisher is added or removed",
+      "The amendment threshold or two-week window changes (new governance amendment)",
+      "A new major xrpld release, or another amendment-blocking upgrade deadline",
+      "Another network validation stall or a change in dUNL size",
+      "xrpl.org changes its published hardware requirements"
+    ],
+    "field_guide_status": "field_guide_quality",
+    "field_guide_reviewed_on": "2026-12-13",
+    "images": [
+      {
+        "attachment": "assets/images/cards/xrpl-validators-amendments.png",
+        "alt": "Quick-reference card for XRPL Validators and Amendments: Consensus, the Default UNL, How Rule Changes Pass, and Reading Live Status: the guide's key numbers table and fast-path steps.",
+        "caption": "XRPL Validators and Amendments: Consensus, the Default UNL, How Rule Changes Pass, and Reading Live Status: quick reference built from this guide's own tables. Verify prices and rules before acting.",
+        "credit": "Original quick-reference card created for Wayne's World After Dark",
+        "license": "Original artwork; project use",
+        "source": "Original quick-reference card created for Wayne's World After Dark"
+      }
+    ]
+  },
+  "xrpl-new-features-2026": {
+    "title": "New XRPL Features in 2026: MPTs, Clawback, Credentials, Permissioned DEX, Batch, Vaults and Lending, Live Status",
+    "category": "XRP / XRPL",
+    "keywords": [
+      "new xrpl features",
+      "xrpl 2026 upgrades",
+      "xrpl amendments live",
+      "multi-purpose tokens",
+      "mpt xrpl",
+      "xls-33",
+      "xrpl clawback",
+      "can ripple claw back my xrp",
+      "xls-39",
+      "amm clawback",
+      "credentials xrpl",
+      "xls-70",
+      "permissioned domains",
+      "xls-80",
+      "permissioned dex",
+      "xls-81",
+      "single asset vault",
+      "xls-65",
+      "xrpl lending protocol",
+      "xls-66",
+      "is xrpl lending live",
+      "batch transactions xrpl",
+      "xls-56",
+      "token escrow",
+      "xls-85",
+      "xrpl did",
+      "xls-40",
+      "price oracle xrpl",
+      "xls-47",
+      "how to check if a token has clawback",
+      "deep freeze xrpl"
+    ],
+    "answer": "# New XRPL Features in 2026: What's Live, What's Not, and What Each Means for Regular Holders\n\n> **Fast path (status as of Dec 13, 2026):**\n> - **Live on Mainnet:** Clawback, DIDs, Price Oracles, AMM Clawback, Deep Freeze, Credentials, Multi-Purpose Tokens (MPTs), Permissioned Domains, Token Escrow, Permissioned DEX, Batch, Permission Delegation.\n> - **Not live:** Single Asset Vaults (XLS-65) and the Lending Protocol (XLS-66). Both lost their validator majority on **Dec 1, 2026** while fixes are made. MPT trading on the DEX, Smart Escrow and Confidential Transfers aren't live either.\n> - **None of these touch XRP itself.** Clawback, freeze, lock and credential rules apply only to **issued tokens** (stablecoins, MPTs, IOUs). Nobody can claw back or freeze XRP in your own wallet.\n> - **Clawback** lets an issuer take back tokens it issued, but only if it switched clawback on **before issuing**. Check the issuer before you hold. Part 5 shows how.\n> - **Batch** lets one signature approve up to **8** transactions. Only sign a batch when your wallet shows you every step.\n> - Verify any status yourself at **xrpl.org → Resources → Known Amendments**. Status changes; this table is dated.\n>\n> **Who this is for / levels:** Beginner: Fast path, Parts 1, 3 and 5. Intermediate: Part 2 (each feature), Part 6 and the tutorial (audit a token). Advanced: Parts 4 and 8 (issuer and institutional trade-offs) and the drills.\n\n## 1. The big picture\n\nFrom 2024 to 2026 the XRP Ledger added a wave of features aimed at **regulated institutions**: banks, stablecoin issuers, tokenized-fund managers and credit platforms. Most of them add **controls**: who may hold a token, who may trade with whom, and what an issuer can do to balances.\n\nEvery feature arrived as an **amendment** that validators voted in (more than 80% support for two weeks; see `xrpl-validators-amendments`). That's why each one has a clear \"live since\" date, and why some, like lending, can stall.\n\n**What these features change for a regular holder:**\n- More tokens you'll see (stablecoins, tokenized treasuries, MPTs) come with **issuer powers** like freeze, clawback and authorization. You need to check them.\n- Some markets are **gated**: you need a credential to trade or deposit there.\n- Wallets can ask you to sign **bundles** (Batch) and **delegate** permissions. Both are useful and both can be abused.\n\n**What they don't change:**\n- XRP's supply, fees or reserves. None of these amendments mint XRP or alter the escrow schedule.\n- Your control over XRP in a self-custody wallet. XRP has no issuer, so there's no one to claw it back.\n- The open DEX and AMM. They still work for everyone; permissioned markets sit beside them.\n\n## 2. How each feature works\n\n### Live: token types and issuer controls\n\n**Multi-Purpose Tokens (MPTs, XLS-33, live Oct 1, 2025).** A newer token type built for stablecoins and tokenized assets. The issuer sets the rules per issuance: maximum supply, decimal places (`AssetScale`), a transfer fee of **0–50%**, up to **1,024 bytes** of metadata, and capability flags (**Can Lock, Require Auth, Can Escrow, Can Trade, Can Transfer, Can Clawback**). Holders opt in with `MPTokenAuthorize`. *For you:* read the flags before holding. MPTs can't trade on the XRPL DEX or AMM yet; that needs `MPTokensV2` (XLS-82), which is still in development.\n\n**Clawback (XLS-39, live Feb 8, 2024).** Lets an issuer pull its own tokens back out of a holder's balance. For trust-line tokens, the issuer must set **Allow Trust Line Clawback** while its account is completely empty: no trust lines, offers, escrows or other objects. In practice that means before issuing a single token. It's off by default, it can't be combined with **No Freeze**, and XRP can never be clawed back. *For you:* a token with clawback is a claim on a company, not a bearer asset.\n\n**AMM Clawback (XLS-73, live Jan 30, 2025).** Before this, tokens with clawback couldn't go into AMM pools. Now they can, and the issuer can claw back its tokens from a holder's AMM deposit with an `AMMClawback` transaction. It also blocks frozen tokens from being deposited into AMMs. This is what let clawback-enabled stablecoins like RLUSD join XRPL AMM pools. *For you:* LP positions in such pools carry the issuer's clawback power.\n\n**Deep Freeze (XLS-77, live May 4, 2025).** A stronger freeze on a trust line: the holder can't send **or receive** the token. *For you:* see `xrpl-freeze` for every freeze type.\n\n### Live: identity and gated markets\n\n**Decentralized Identifiers (DIDs, XLS-40, live Oct 30, 2024).** A W3C-standard identifier tied to your XRPL account (`did:xrpl:1:` followed by your address), pointing to a DID document on or off ledger. Whoever controls the account's keys controls the DID. *For you:* optional. Everything in it is public, so **never put personal information in a DID**.\n\n**Credentials (XLS-70, live Sept 4, 2025).** An issuer (say, a KYC provider) writes a credential to the ledger about your account. You **accept** it to make it valid. Either side can delete it. Your documents go to the issuer off-chain; the ledger only holds the attestation. Credentials work with **Deposit Authorization** (\"accept payments only from verified senders\") and with Permissioned Domains. *For you:* only accept credentials from issuers you actually dealt with.\n\n**Permissioned Domains (XLS-80, live Feb 4, 2026).** A domain is an allow-list defined by **which credentials it accepts**. On its own it does nothing. Other features use it to gate access. Hold an accepted credential and you're in, with no extra joining step.\n\n**Permissioned DEX (XLS-81, live Feb 18, 2026).** Order books inside a domain. A permissioned offer carries a `DomainID` and matches only offers in the same domain. **Hybrid** offers sit in both the open DEX and the domain's book. Open-DEX users are unaffected except through hybrid offers. **AMMs can't be used** in permissioned trades. *For you:* nothing changes unless you join a gated market.\n\n### Live: transactions and settlement\n\n**Token Escrow (XLS-85, live Feb 12, 2026).** Escrow used to work only for XRP. Now trust-line tokens and MPTs can be time-locked or condition-locked too, if the issuer allows it (**Allow Trust Line Locking** on the issuer account, or **Can Escrow + Can Transfer** on an MPT). *For you:* vesting and conditional payouts in stablecoins. See `xrpl-escrow`.\n\n**Batch (XLS-56, `BatchV1_1`, live Oct 9, 2026).** One outer transaction carries **up to 8** inner transactions in one of four modes:\n\n| Mode | What happens |\n|---|---|\n| ALLORNOTHING | All succeed or none do |\n| ONLYONE | First success wins; the rest don't apply |\n| UNTILFAILURE | Applies in order until the first failure |\n| INDEPENDENT | All are tried; failures don't stop others |\n\nMulti-account batches need every account to sign the whole package. The original `Batch` amendment never went live: a critical signature flaw was found in Feb 2026 and the rebuilt version replaced it. *For you:* a single approval can now do several things. A good wallet lists every inner step, the mode, and any other account involved. If it doesn't, don't sign. See `blind-signing`.\n\n**Price Oracles (XLS-47, live Nov 2, 2024).** Lets an oracle provider's account store off-ledger price data on the ledger for apps to read. Data is only as trustworthy as whoever writes it, so apps should query several oracles. *For you:* nothing to do. Know that \"on-ledger price\" means \"price someone posted.\"\n\n**Permission Delegation (XLS-75, `PermissionDelegationV1_1`, live Oct 2026).** Lets an account delegate specific transaction permissions to another account. The first version was disabled in Sept 2025 after a bug. *For you:* treat a delegation request like handing someone a key. Approve it only for a service you trust, and know how to revoke it.\n\n### Not live: vaults and lending\n\n**Single Asset Vaults (XLS-65)** would pool one asset (XRP, a trust-line token or an MPT) from many depositors, who get **vault shares** (themselves MPTs). Vaults can be public or private (credential-gated). Share value moves with the vault's assets, and **unrealized losses cut redemption value**.\n\n**Lending Protocol (XLS-66)** would let a **loan broker** lend vault funds as **fixed-term, uncollateralized** loans. Underwriting happens **off-chain**, and there's no on-chain collateral or liquidation. A broker can post optional **first-loss capital**, but xrpl.org says that **doesn't eliminate credit risk**: in its own worked example, depositors absorb most of a default.\n\n**Status:** the vault gained majority Nov 25, 2026 and lending on Nov 27. Both lost it on **Dec 1** after Ripple and other validators withdrew votes when formal verification found issues. Fixes are underway (xrpl.org lists `LendingProtocolV1_2` as in development). There's no new date. *For you, if it launches:* a vault deposit is **credit risk** on borrowers you can't see. It's not a savings account, and it's not insured.\n\n## 3. Status table (verify before relying on it)\n\n**Live on Mainnet (Dec 13, 2026):**\n\n| Feature | Spec / amendment | Live since |\n|---|---|---|\n| Clawback | XLS-39 / Clawback | Feb 8, 2024 |\n| DIDs | XLS-40 / DID | Oct 30, 2024 |\n| Price Oracles | XLS-47 / PriceOracle | Nov 2, 2024 |\n| AMM Clawback | XLS-73 / AMMClawback | Jan 30, 2025 |\n| Deep Freeze | XLS-77 / DeepFreeze | May 4, 2025 |\n| Credentials | XLS-70 / Credentials | Sept 4, 2025 |\n| Multi-Purpose Tokens | XLS-33 / MPTokensV1 | Oct 1, 2025 |\n| Permissioned Domains | XLS-80 / PermissionedDomains | Feb 4, 2026 |\n| Token Escrow | XLS-85 / TokenEscrow | Feb 12, 2026 |\n| Permissioned DEX | XLS-81 / PermissionedDEX | Feb 18, 2026 |\n| Permission Delegation | XLS-75 / PermissionDelegationV1_1 | Oct 2026 |\n| Batch | XLS-56 / BatchV1_1 | Oct 9, 2026 |\n\n**Not live (Dec 13, 2026):**\n\n| Feature | Spec / amendment | Status |\n|---|---|---|\n| Single Asset Vaults | XLS-65 / SingleAssetVault | Voting; lost majority Dec 1, 2026 |\n| Lending Protocol | XLS-66 / LendingProtocol (+V1_1) | Voting; lost majority Dec 1; fixes in progress |\n| Confidential Transfers (MPT privacy) | XLS-96 / ConfidentialTransfer | Voting; well short of majority (late Nov 2026) |\n| MPTs on DEX/AMM | XLS-82 / MPTokensV2 | In development |\n| Smart Escrow | XLS-100 / SmartEscrow | In development |\n\n**Reality check:** \"live\" means the ledger supports it, not that apps, wallets or exchanges use it yet. Many features above have little real-world use so far. Also, **Devnet and Testnet** often have features that Mainnet doesn't. Only Mainnet status matters for your money.\n\n## 4. Choosing your path\n\n| You are... | What matters most | What to check |\n|---|---|---|\n| Holding XRP only | Nothing here affects your XRP | Ignore \"Ripple can claw back XRP\" FUD |\n| Holding a stablecoin or RWA token | Clawback, freeze, Require Auth | Issuer flags (Part 5) |\n| Providing AMM liquidity | AMM Clawback on pool tokens | Both assets' issuer flags |\n| Using a dApp that sends batches | What you're approving | Every inner transaction and the mode |\n| Asked to accept a credential | Who issued it, why | That you dealt with that issuer |\n| Waiting for vault yield | Credit risk, not \"staking\" | Lending status; broker; first-loss cover |\n| Issuing a token | Decide controls before issuing | Clawback must be set first (see `xrpl-freeze`) |\n\n**When NOT to hold a clawback-enabled token:** when you need an asset nobody can take back. Hold XRP or a token whose issuer has set **No Freeze** (which also rules out trust-line clawback). Remember that a no-freeze token still carries **redemption risk**: whether the issuer actually pays out.\n\n## 5. Step-by-step: check a token for clawback\n\n### A. Trust-line token (most XRPL tokens today)\n1. Get the **issuer address** from the issuer's own website, reached by typing the URL. A token's name proves nothing.\n2. Look the issuer up in an explorer. Many explorers list account flags by name. Look for **Allow Trust Line Clawback** (`lsfAllowTrustLineClawback`), plus No Freeze, Global Freeze and Require Auth.\n3. **Or read the raw number.** Run `account_info` on the **issuer address** (xrpl.org has a free WebSocket tool under Resources → Dev Tools). Find `account_data.Flags`.\n4. Clawback is the flag `0x80000000` = **2,147,483,648**. It's the highest flag bit, so **if `Flags` is 2,147,483,648 or more, clawback is ON.** Below that, it's off.\n5. **What you should see:** a clear yes or no for clawback, and whether No Freeze is set (`0x00200000` = 2,097,152). The two can't both be on.\n\n### B. MPT\n1. Get the token's **MPTokenIssuanceID** from the issuer.\n2. Look up the issuance in an explorer, or with `ledger_entry` and `mpt_issuance`. Read its `Flags`.\n3. **Can Clawback** is `0x40` (64). Test with `Flags & 64`. Non-zero means the issuer can claw back.\n4. If the **DynamicMPT** amendment is enabled (check Known Amendments), issuers may be able to switch on capabilities later unless they locked them with `ImmutableFlags`. Check that field too.\n\n### C. One-line check (for the technical)\n```\npython3 -c \"f=2147745792; print('clawback ON' if f & 0x80000000 else 'clawback off')\"\n```\nSwap in the issuer's `Flags` value. This reads public data only; no keys are involved.\n\n**Stop** if any \"token checker\" site asks you to connect a wallet or enter a seed phrase. Reading flags never needs either.\n\n## 6. Worked example: three tokens, one decision\n\nYou want to park $500 of value in an XRPL token for a few months. You look up three issuers:\n\n| Token | Issuer `Flags` | Decode | Meaning |\n|---|---|---|---|\n| A (regulated stablecoin) | 2,147,745,792 | 2,147,483,648 + 262,144 | Clawback ON + Require Auth |\n| B (community \"dollar\") | 2,097,152 | 2,097,152 | No Freeze; no clawback |\n| C (MPT fund token) | 100 | 64 + 32 + 4 | Can Clawback + Can Transfer + Require Auth |\n\n**Decoding A:** 2,147,745,792 is at least 2,147,483,648, so clawback is on. Subtract it: 2,147,745,792 − 2,147,483,648 = 262,144 = `lsfRequireAuth` (0x00040000). The issuer must approve your trust line.\n\n**Decoding C:** 100 = 64 (Can Clawback) + 32 (Can Transfer) + 4 (Require Auth). Can Trade (16) is absent, so it won't trade on the DEX. That's moot anyway until MPTokensV2.\n\n**Decision logic:**\n- A and C can be taken back by their issuers. That's normal for regulated products and comes with known issuers and redemption terms.\n- B can't be frozen or clawed back, but who stands behind the \"dollar\"? If it can't be redeemed, No Freeze doesn't help you.\n- For holding dollars, **redemption risk usually outweighs clawback risk**. Many holders pick A, keep their activity clean, and read the terms. Anyone who needs seizure-proof value holds XRP itself.\n\nWhichever you pick, the trust line or MPT entry locks an **owner reserve** (0.2 XRP each as of Dec 2026; see `xrpl-reserves-current`) until you remove it.\n\n## 7. Gear, tools & costs\n\n| Level | Tools | Cost |\n|---|---|---|\n| 0 | xrpl.org Known Amendments, explorers (XRPScan, livenet.xrpl.org) | Free |\n| 0 | xrpl.org WebSocket tool for `account_info` / `ledger_entry` | Free |\n| 1 | Wallet that shows token flags and decodes Batch steps clearly | Free apps |\n| 2 | Hardware wallet that displays transaction details on its own screen | See `hardware-wallet-comparison` for current models and prices |\n| 3 | xrpl-py or xrpl.js on Testnet to try MPTs, credentials and batches | Free; your time |\n\nNo paid service is needed to check a token's controls. Treat any \"clawback scanner\" that wants a fee or a wallet connection as a red flag.\n\n## 8. Safety, legal & limits\n\n- **Scope:** this is education about how protocol features work, not advice to buy, hold or deposit any token.\n- **XRP can't be clawed back, frozen or locked** by an issuer, by Ripple or by validators. An **exchange** can freeze XRP it holds for you, because that's its own database, not the ledger.\n- **Clawback and freeze are legal tools** for regulated issuers. Stablecoin rules generally expect an issuer to be able to freeze or recover tokens under lawful orders. If an issuer claws back your tokens, the record is public: find the `Clawback` or `AMMClawback` transaction and contact the issuer. If the issuer is a regulated firm and won't respond, its regulator's complaint process is the escalation path.\n- **Credentials and DIDs are public.** Never put names, ID numbers or addresses in them. A real KYC credential holds an attestation, not your documents.\n- **Batch and delegation phishing:** expect scam dApps to use batches that hide a drain inside a harmless-looking first step, and \"delegation\" requests that hand over control. Sign only what your wallet shows in full. Never type a seed phrase into any site, chat, wallet \"validator\" or AI tool.\n- **Vaults and lending (when live)** carry **credit risk**. Uncollateralized loans can default, and depositors can lose principal. Nothing on the XRPL is FDIC-insured.\n\n## 9. Troubleshooting\n\n| Symptom | Likely cause | Fix |\n|---|---|---|\n| Token balance dropped, no outgoing payment | Issuer clawback | Find the Clawback/AMMClawback tx; contact issuer |\n| Can't send or receive a token | Freeze, Deep Freeze or MPT lock | Check trust line/MPT state; contact issuer |\n| Can't trade an MPT on the DEX | MPT DEX support not live | Expected until MPTokensV2 |\n| Offer won't match in a market | Permissioned DEX; you lack the credential | Use the open DEX, or get the accepted credential |\n| Payment rejected \"not authorized\" | Recipient uses Deposit Authorization / credentials | Ask the recipient what they accept |\n| Wallet shows \"Batch\" with unclear steps | Wallet doesn't decode inner transactions | Don't sign; use a wallet that shows each step |\n| App says \"vault deposit live\" | Feature isn't on Mainnet | Check Known Amendments; likely a scam or test network |\n| Token escrow fails `tecNO_PERMISSION` | Issuer hasn't allowed locking/escrow | That token can't be escrowed |\n\n## 10. Common mistakes\n\n1. Believing anyone can claw back or freeze **XRP** in a self-custody wallet.\n2. Assuming a well-known token name means a safe issuer. Check the address and flags.\n3. Reading \"gained majority\" as \"live.\" Lending proved the difference on Dec 1, 2026.\n4. Treating future vault yield as \"staking.\" It's lending to borrowers you don't know.\n5. Signing a Batch without seeing every inner transaction.\n6. Accepting credentials or delegations from strangers.\n7. Putting personal data in a DID.\n8. Thinking No Freeze means a token is backed. It only removes freeze and trust-line clawback.\n9. Testing on Devnet and assuming Mainnet behaves the same.\n10. Forgetting each token holding locks an owner reserve.\n\n## 11. Worksheet\n\nCopy this. Public data only; it holds no secrets.\n\n- Date checked: ____\n- Token name / currency code or MPT issuance ID: ____\n- Issuer address (from issuer's own site): ____\n- Issuer `Flags` value: ____\n- Clawback on? (Flags ≥ 2,147,483,648, or MPT Flags & 64): ____\n- No Freeze / Global Freeze / Require Auth: ____ / ____ / ____\n- MPT Can Lock / Can Transfer / Can Trade (if MPT): ____\n- Issuer's published freeze/clawback/redemption terms URL: ____\n- Features I rely on and their Mainnet status (Known Amendments): ____\n- Decision and reason: ____\n\n## 12. Drills & self-test\n\n**Drill 1 (5 min):** decode issuer `Flags` values 2,147,483,648; 8,388,608; and 2,155,872,256. (Answers: clawback only; Default Ripple only, no clawback; 2,155,872,256 − 2,147,483,648 = 8,388,608, so clawback + Default Ripple.)\n**Drill 2 (10 min):** pick the stablecoin you use most. Find its issuer on the issuer's own site and record its clawback and freeze settings.\n**Drill 3 (5 min):** open Known Amendments and confirm or update the status of SingleAssetVault and LendingProtocol.\n\n**Self-test:**\n1. Can an issuer claw back XRP from your wallet?\n2. When must a trust-line token issuer enable clawback?\n3. What does AMM Clawback allow?\n4. Which features were not live on Mainnet on Dec 13, 2026: Batch, Lending Protocol, Credentials, Single Asset Vaults?\n5. How many inner transactions can a Batch hold?\n6. What do you need to trade in a permissioned DEX?\n7. Why isn't a future vault deposit risk-free?\n8. Can MPTs trade on the XRPL DEX today?\n\n**Answers:**\n1. No. XRP has no issuer; clawback applies only to issued tokens.\n2. Before it has any trust lines or other objects, i.e. before issuing. It can't be added later or combined with No Freeze.\n3. Issuers with clawback enabled can claw back their tokens from a holder's AMM deposit, and frozen tokens can't be deposited into AMMs.\n4. Lending Protocol and Single Asset Vaults. (Batch went live Oct 9, 2026; Credentials Sept 4, 2025.)\n5. Up to 8.\n6. A credential that the domain accepts, issued to your account and accepted by you.\n7. It funds uncollateralized loans underwritten off-chain; defaults can cut depositors' principal.\n8. No. MPT DEX integration (MPTokensV2, XLS-82) is still in development.\n\n## 13. Sources & review\n\n**Reviewed:** December 13, 2026, against xrpl.org Known Amendments (amendment descriptions and in-development list), xrpl.org concept and reference pages (clawback, MPTokenIssuance and AccountRoot flags, credentials, permissioned DEXes, single asset vaults, lending protocol, batch transactions, DIDs, price oracles), the XLS-77 page on opensource.ripple.com, and dated news reports of each Mainnet activation.\n\n**Unresolved:** an exact activation date for PermissionDelegationV1_1 (reports say Oct 5 and Oct 8, 2026), whether DynamicMPT is enabled on Mainnet, and a new date for vaults and lending.\n\n**What would change this chapter:** SingleAssetVault/LendingProtocol activating or being replaced, MPT DEX support (MPTokensV2) going live, ConfidentialTransfer or Smart Escrow passing, a reserve change, or a new issuer-control amendment.",
+    "sources": [
+      "https://xrpl.org/resources/known-amendments",
+      "https://xrpl.org/docs/concepts/tokens/fungible-tokens/clawing-back-tokens",
+      "https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/accountroot",
+      "https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/mptokenissuance",
+      "https://xrpl.org/docs/concepts/decentralized-storage/credentials",
+      "https://xrpl.org/docs/concepts/tokens/decentralized-exchange/permissioned-dexes",
+      "https://xrpl.org/docs/concepts/tokens/single-asset-vaults",
+      "https://xrpl.org/docs/concepts/tokens/lending-protocol",
+      "https://xrpl.org/docs/concepts/transactions/batch-transactions",
+      "https://xrpl.org/docs/concepts/decentralized-storage/decentralized-identifiers",
+      "https://xrpl.org/docs/concepts/decentralized-storage/price-oracles",
+      "https://opensource.ripple.com/docs/xls-77-deep-freeze",
+      "https://coingape.com/xrp-ledger-xrpl-clawback-amendment-goes-live-on-mainnet/amp",
+      "https://coingape.com/xrp-news-xrpl-undergoes-major-shift-as-decentralized-id-goes-live/amp",
+      "https://git.inftf.org/ARCHIVE/xrpl-dev-portal/commit/375cea5f8e93ebb43604752c99dde514554b9709",
+      "https://www.cryptopolitan.com/ammclawback-amendment-live-on-the-xrp-ledger/",
+      "https://bitcoinist.com/xrp-ledger-activates-on-chain-kyc-aml/",
+      "https://cryptorank.io/news/feed/4ad0e-mpt-standard-on-xrp-ledger-mainnet",
+      "https://en.coin-turk.com/?p=248050",
+      "https://bitcoinist.com/xrp-ledger-activates-token-escrow/amp",
+      "https://blog.mexc.com/?p=349064",
+      "https://crypto.news/ripple-xrpl-lending-vote-reset/",
+      "https://coinranking.com/news/xrp-ledgers-singleassetvault-amendment-three-validator-votes-short"
+    ],
+    "related": [
+      "xrpl-validators-amendments",
+      "xrpl-freeze",
+      "xrpl-issued-assets",
+      "xrpl-escrow",
+      "xrpl-amm",
+      "stablecoins",
+      "blind-signing",
+      "xrpl-reserves-current"
+    ],
+    "summary": "What each newer XRP Ledger feature does and whether it's live as of Dec 2026: Multi-Purpose Tokens, Clawback, AMM Clawback, Credentials, Permissioned Domains and DEX, Token Escrow, Batch, DIDs, Price Oracles, plus Single Asset Vaults and the Lending Protocol (not live after losing their vote majority Dec 1, 2026). Covers what each means for regular holders (none affect XRP itself) and how to check if a token has clawback enabled.",
+    "tutorial": {
+      "objective": "Audit one XRPL token's issuer controls (clawback, freeze, authorization) from public data, and confirm the Mainnet status of the features it relies on.",
+      "level": "Beginner to intermediate",
+      "duration": "30-45 minutes",
+      "prerequisites": [
+        "A token you hold or are considering (name and issuer's official website)",
+        "No wallet connection, keys or seed phrase needed: this is read-only",
+        "Basic idea of trust lines (see xrpl-trust-lines)"
+      ],
+      "equipment": [
+        "Browser",
+        "Calculator (phone is fine)",
+        "Part 11 worksheet on paper or in a note"
+      ],
+      "steps": [
+        {
+          "title": "Get the real issuer",
+          "detail": "Type the issuer's official website into the address bar yourself and find its published XRPL issuer address (or MPT issuance ID). Don't take it from a DM, an airdrop or a search ad. Write it on the worksheet. You should have one exact address."
+        },
+        {
+          "title": "Look up the issuer",
+          "detail": "Paste the issuer address into an explorer (XRPScan or livenet.xrpl.org). Confirm the domain shown, if any, matches the issuer's site. Note whether the explorer lists account flags by name, such as Allow Trust Line Clawback, No Freeze, Global Freeze, Require Auth."
+        },
+        {
+          "title": "Read the raw Flags",
+          "detail": "Open xrpl.org's WebSocket tool (Resources, then Dev Tools). Run account_info with the issuer address as the account. In the result, find account_data.Flags and copy the number. It's public data; no login or wallet connection is needed."
+        },
+        {
+          "title": "Decode clawback",
+          "detail": "If Flags is 2,147,483,648 or more, clawback is ON. Subtract 2,147,483,648 and keep the remainder for the next step. If Flags is lower, clawback is off and the whole number is the remainder. Write the result on the worksheet."
+        },
+        {
+          "title": "Decode the rest",
+          "detail": "Check the remainder for known flags: No Freeze 2,097,152; Global Freeze 4,194,304; Require Auth 262,144; Default Ripple 8,388,608; Allow Trust Line Locking 1,073,741,824. Subtract any that fit, largest first. You should end at 0 or at small flags not covered here."
+        },
+        {
+          "title": "If it's an MPT",
+          "detail": "Look up the MPT issuance instead and read its Flags. Can Clawback is 64, Can Transfer 32, Can Trade 16, Can Escrow 8, Require Auth 4, Can Lock 2. Note which are set, and whether an ImmutableFlags field exists."
+        },
+        {
+          "title": "Check feature status",
+          "detail": "Open xrpl.org/resources/known-amendments. For each feature your token or app relies on (AMM Clawback for pools, Token Escrow, Permissioned DEX, vaults), confirm Enabled on Mainnet. Write the date you checked."
+        },
+        {
+          "title": "Read the issuer's terms",
+          "detail": "On the issuer's site, find its terms on freezes, clawback and redemption. Note when it says it will use clawback (court orders, sanctions, fraud) and how redemption works. Record the URL."
+        },
+        {
+          "title": "Decide and record",
+          "detail": "Write one line: token, clawback yes/no, freeze ability, redemption terms, and your decision with a reason. Example: 'Clawback on, regulated issuer, redeemable 1:1; fine for short-term dollar holding.' Recheck when the issuer or a related amendment changes."
+        }
+      ],
+      "practice_scenario": {
+        "prompt": "A friend says: 'Ripple can claw back my XRP now that clawback is live, so I'm moving everything to a meme token with No Freeze.' Their meme token's issuer Flags is 2,097,152. What do you tell them?",
+        "expected_output": "Clawback applies only to issued tokens; XRP has no issuer and can't be clawed back by Ripple, validators or anyone. Flags 2,097,152 means No Freeze is set and clawback is off, so the meme token can't be frozen or clawed back. But it carries its own risks (no backing, liquidity, rug risk). Moving from XRP to it doesn't reduce clawback risk; there was none on XRP."
+      },
+      "verification": [
+        "You have the issuer address from the issuer's own site, not a DM or ad",
+        "You recorded the raw Flags value and decoded clawback correctly (at or above 2,147,483,648 means on)",
+        "You identified No Freeze / Global Freeze / Require Auth from the remainder",
+        "You confirmed Mainnet status of each feature you rely on, with the date",
+        "You never connected a wallet or entered a seed phrase to do any of this"
+      ],
+      "assessment": [
+        "An issuer's Flags is 2,147,745,792. Is clawback on, and what else is set?",
+        "Can a trust-line token issuer enable clawback after issuing tokens?",
+        "Which MPT flag value means the issuer can claw back?",
+        "Name two features that were not live on Mainnet on Dec 13, 2026.",
+        "What should a wallet show you before you sign a Batch?",
+        "Does No Freeze guarantee a token is backed?"
+      ],
+      "answer_key": [
+        "Yes. 2,147,745,792 - 2,147,483,648 = 262,144, which is Require Auth.",
+        "No. It must be set while the account's owner directory is empty, before any trust lines exist.",
+        "Can Clawback, 0x40 (64).",
+        "Any two of: Single Asset Vaults, Lending Protocol, Confidential Transfers, MPT DEX trading, Smart Escrow.",
+        "Every inner transaction, the batch mode, and any other accounts involved.",
+        "No. It only removes freeze and trust-line clawback; redemption and backing are separate risks."
+      ],
+      "safety_stop": "Stop if any checker, dApp or 'support agent' asks you to connect a wallet, sign something or enter a seed phrase to 'verify' a token. Reading issuer flags needs only a public address. If a token you hold was clawed back or frozen, contact the issuer through its official site; no one else can reverse it.",
+      "next_steps": [
+        "Read xrpl-freeze for every freeze and clawback mechanic in detail",
+        "Read xrpl-validators-amendments to follow how features get voted in",
+        "Repeat the audit for every token you hold and file the worksheets",
+        "Try MPTs, credentials and Batch on Testnet with xrpl-py or xrpl.js"
+      ],
+      "worksheet": {
+        "fields": [
+          "Date checked: ____",
+          "Token name / code or MPT issuance ID: ____",
+          "Issuer address (from official site): ____",
+          "Issuer Flags (raw number): ____",
+          "Clawback on? (show subtraction): ____",
+          "No Freeze / Global Freeze / Require Auth: ____",
+          "MPT flags set (if MPT): ____",
+          "Features relied on and Mainnet status: ____",
+          "Issuer terms URL: ____",
+          "Decision and reason: ____"
+        ]
+      },
+      "references": [
+        "https://xrpl.org/resources/known-amendments",
+        "https://xrpl.org/docs/concepts/tokens/fungible-tokens/clawing-back-tokens",
+        "https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/accountroot",
+        "https://xrpl.org/docs/references/protocol/ledger-data/ledger-entry-types/mptokenissuance",
+        "https://xrpl.org/docs/concepts/transactions/batch-transactions"
+      ]
+    },
+    "time_sensitive": true,
+    "review_triggers": [
+      "SingleAssetVault or LendingProtocol (or a replacement lending amendment) activates or is withdrawn",
+      "MPTokensV2 (MPT DEX/AMM trading), ConfidentialTransfer or SmartEscrow reaches Mainnet",
+      "DynamicMPT activates or changes how MPT capability flags can be changed",
+      "A new issuer-control amendment (freeze, clawback, lock) or a change to clawback rules",
+      "A validator reserve vote changes the owner reserve per trust line or MPT",
+      "xrpl.org changes AccountRoot or MPTokenIssuance flag values or explorer conventions"
+    ],
+    "field_guide_status": "field_guide_quality",
+    "field_guide_reviewed_on": "2026-12-13",
+    "images": [
+      {
+        "attachment": "assets/images/cards/xrpl-new-features-2026.png",
+        "alt": "Quick-reference card for New XRPL Features in 2026: MPTs, Clawback, Credentials, Permissioned DEX, Batch, Vaults and Lending, Live Status: the guide's key numbers table and fast-path steps.",
+        "caption": "New XRPL Features in 2026: MPTs, Clawback, Credentials, Permissioned DEX, Batch, Vaults and Lending, Live Status: quick reference built from this guide's own tables. Verify prices and rules before acting.",
+        "credit": "Original quick-reference card created for Wayne's World After Dark",
+        "license": "Original artwork; project use",
+        "source": "Original quick-reference card created for Wayne's World After Dark"
+      }
+    ]
   }
 }
