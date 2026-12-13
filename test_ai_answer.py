@@ -499,3 +499,15 @@ def test_passive_replies_now_cover_every_public_group(gbot):
             continue
         assert b.passive_topic_allowed(entry) is (not b.is_internal_topic(key, entry)), key
     assert len(groups) >= 14
+
+
+def test_gap_log_never_records_a_wallet_secret(gbot, monkeypatch, tmp_path):
+    b = gbot.bot
+    log = tmp_path / "gaps.jsonl"
+    monkeypatch.setattr(b, "GAP_LOG_FILE", log)
+    monkeypatch.setattr(b, "QUESTION_GAP_LOGGING_ENABLED", True)
+    secret = b.SECURITY_SELF_TESTS[0][0]
+    assert b.record_unanswered_question(f"is this right? {secret}", 1, 2) is False
+    assert not log.exists()
+    assert b.record_unanswered_question("how do GMRS radios work for family comms?", 1, 2) is True
+    assert "GMRS" in log.read_text()

@@ -1,3 +1,8 @@
+## Part 2.0.1 — 2026-12-13
+
+- **Question-gap log never stores a wallet secret.** If a question contains a seed phrase or private key and the security monitor couldn't delete it (for example, the bot lacks Manage Messages), the gap log now skips it instead of writing it to disk. New test.
+- 485 tests.
+
 ## Part 2.0 — 2026-12-13
 
 - **Every topic has a picture now.** All 238 guides open with an image: 42 custom diagrams for the biggest topics (stablecoins, wallet backups, scams, radio, power and more) and a quick-reference card for every other guide. Cards are built from each guide's own key-numbers table and fast-path steps, so they never say anything the guide doesn't. The 5 hand-made images (pizza guide, dust attacks, wallet backup, seed phrase storage, 72-hour kit) stay first; SIM swap and 3-2-1 backups now open with their new diagrams. Images ship with the bot, so nothing depends on outside links.

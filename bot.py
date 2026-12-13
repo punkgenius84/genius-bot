@@ -2511,6 +2511,9 @@ def record_unanswered_question(content: str, channel_id: int, guild_id: int):
     """Optionally record a short, no-user-ID question sample for moderator review."""
     if not QUESTION_GAP_LOGGING_ENABLED:
         return False
+    # Never write a wallet secret to disk, even if the monitor couldn't delete the message.
+    if security_monitor.scan_message(content).has_secret:
+        return False
     clean = re.sub(r"<@!?\d+>", "@member", content).strip()[:600]
     if len(clean) < 8:
         return False
