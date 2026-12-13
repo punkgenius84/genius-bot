@@ -252,7 +252,7 @@ def _layout_table(header: list[str], rows: list[list[str]], width: int, max_heig
     for i in range(cols):
         cells = [header[i]] + [r[i] if i < len(r) else "" for r in rows]
         words = [w for cell in cells for w in str(cell).split()] or [""]
-        mins.append(max(max(cf.getlength(w) for w in words), hf.getlength(max(header[i].split() or [""], key=len))) + 2 * pad_x)
+        mins.append(max(max(cf.getlength(w) for w in words), hf.getlength(max(header[i].split() or [""], key=len))) + 2 * pad_x + 4)  # +4: rounding slack
         prefs.append(max(max(cf.getlength(c) for c in cells[1:] or [""]), hf.getlength(header[i])) + 2 * pad_x)
     total_pref = sum(prefs)
     if total_pref <= width:

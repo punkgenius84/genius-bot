@@ -284,15 +284,11 @@ def test_bot_output_never_pings():
 
 
 # --------------------------------------------------------------------------- images and /genius-check
-def _remote_image_topic(b):
-    return next((k, e) for k, e in b.genius_db.items()
-                if isinstance(e.get("images"), list) and e["images"] and e["images"][0].get("url"))
-
-
 def test_resolved_wikimedia_link_is_used_and_missing_image_is_hidden(gbot, monkeypatch):
     b = gbot.bot
-    key, entry = _remote_image_topic(b)
-    url = entry["images"][0]["url"]
+    url = "https://commons.wikimedia.org/wiki/Special:FilePath/X.jpg"
+    entry = {"images": [{"url": url, "source": "https://commons.wikimedia.org/wiki/File:X.jpg",
+                         "alt": "Example photo", "caption": "Example photo"}]}
     monkeypatch.setitem(b.resolved_image_urls, url, "https://upload.wikimedia.org/wikipedia/commons/a/ab/X.jpg")
     embed = b.add_topic_image(b.discord.Embed(title="t"), entry)
     assert embed.image.url == "https://upload.wikimedia.org/wikipedia/commons/a/ab/X.jpg"
