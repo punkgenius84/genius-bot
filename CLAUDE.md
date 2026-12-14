@@ -10,7 +10,7 @@ or on Wayne's Windows PC with `python bot.py`.
 - `ai_answer.py` — free hosted AI answers: Gemini models → Groq → Gemma failover, grounding check,
   limits, cache. Same model chain as punkgenius84/xrp-intelligence-feed (`intelligence/llm/hosted.py`).
 - `security_monitor.py` — detects posted wallet secrets and wallet/account solicitations. Runs locally only.
-- `genius_data.json` — 238 field-guide chapters + 90 redirects. Chapters follow FIELD_GUIDE_CHAPTER_SPEC.md
+- `genius_data.json` — 271 field-guide chapters + 90 redirects. Chapters follow FIELD_GUIDE_CHAPTER_SPEC.md
   and FIELD_GUIDE_QUALITY_STANDARD.md (direct field-manual style, tables, real numbers, sources).
 - `build_docs.py` — regenerates README snapshot, audits, registers and MANIFEST.json. A test fails on drift.
 - `deploy/` — install.sh, update.sh, genius-bot.service.
