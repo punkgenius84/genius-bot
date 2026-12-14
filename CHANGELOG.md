@@ -1,3 +1,33 @@
+## Part 2.3 — 2026-12-14
+
+**17 new field guides (271 topics total) and a new Academy group, Home & DIY.** Each guide has a quick-reference card, tables with real numbers, sources and a hands-on tutorial with a quiz and worksheet. Facts were checked against primary sources (IMF, SWIFT, World Gold Council, CDC, OSHA, NCHFP, UF/IFAS, Florida DOH and statutes, CPSC, EPA, FTC, CFPB, xrpl.org, Ripple, SEC).
+
+- **XRP:**
+  - `xrp-sec-case-history`: what the court decided, the Aug 2025 final $125M judgment, appeals dismissed.
+  - `xrpl-evm-sidechain`: mainnet June 30, 2025, XRP gas, chain ID 1440000, Axelar bridge, risks.
+  - `xrpl-explorer-reading`: account pages, reserves, result codes, delivered_amount and the partial payment scam, missing deposits.
+- **Crypto Finance:** `bitcoin-fundamentals` (supply, halvings, mining, nodes, self-custody).
+- **Banking & Finance:**
+  - `credit-scores-reports`: FICO factors, free weekly reports, disputes, medical debt rule status, rebuilding.
+  - `de-dollarization-reality-check`: IMF COFER Q2 2026, SWIFT tracker, central bank gold, BRICS and mBridge facts, a dashboard.
+- **Home & DIY (new group):**
+  - `private-well-water-system`: testing, pressure tanks, shock chlorination, flooded wells.
+  - `home-electrical-basics`: circuits, GFCI and AFCI, aluminum wiring, Florida owner rules.
+  - `home-plumbing-basics`: leaks, toilets, drains, water heater scald safety.
+  - `wood-framing-basics`: stud walls, plates, headers, notching limits, Florida wind and permits.
+- **Practical Mechanics:**
+  - `obd2-diagnostics`: codes, freeze frame, readiness monitors, fuel trims, ELM327.
+  - `chainsaw-safe-operation`: PPE, OSHA fueling and starting rules, kickback, storm cleanup cut order, felling limits.
+- **Food, Foraging & Harvest:**
+  - `water-bath-canning`: NCHFP-tested steps, acid rules, altitude, seals, storage.
+  - `florida-vegetable-gardening`: UF/IFAS regions and calendar, sandy soil, nematodes.
+- **Outdoor Skills:** `florida-venomous-snakes-alligators` (ID, bites, CDC first aid, FWC alligator rules).
+- **Preparedness:** `grid-down-sanitation` (emergency toilets, CDC bleach ratios, septic after floods).
+- **Tech & Troubleshooting:** `linux-command-line-basics` (files, permissions, apt, systemd, logs, SSH).
+- New Academy guide for Home & DIY; the menu now has 16 groups. The group test was updated to match.
+- 17 new search regression cases. Every new guide is in search, /academy and passive replies.
+- 522 tests.
+
 ## Part 2.2.1 — 2026-12-14
 
 - The repo `punkgenius84/genius-bot` is now public. The `genius-bot-github` and `github-hosting` guides now say so, and their advice matches a public repo: free secret scanning and push protection, no deploy key needed to pull, and what "no license" means.

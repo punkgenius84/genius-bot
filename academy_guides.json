@@ -55,6 +55,10 @@
         {
           "key": "windows-update-recovery",
           "title": "Windows Update Troubleshooting and Recovery: Fix Failed Updates and Roll Back Bad Ones"
+        },
+        {
+          "key": "linux-command-line-basics",
+          "title": "Linux Command Line Basics: Navigating, Files, Permissions, Packages, Processes, Logs and SSH"
         }
       ],
       "university_courses": [
@@ -225,6 +229,14 @@
         {
           "key": "fed-treasury-macro-basics",
           "title": "Reading the Fed and Treasury for Markets: FOMC Days, Dot Plot, Balance Sheet, Auctions, Buybacks, DXY and Data Releases"
+        },
+        {
+          "key": "credit-scores-reports",
+          "title": "Credit Scores and Credit Reports: How They Work, Free Weekly Reports, Disputes and Rebuilding"
+        },
+        {
+          "key": "de-dollarization-reality-check",
+          "title": "De-Dollarization Reality Check: Reserves, Payments, Gold, BRICS and What the Data Actually Shows"
         }
       ],
       "university_courses": [
@@ -579,6 +591,10 @@
         {
           "key": "technical-analysis-reality-check",
           "title": "Technical Analysis Reality Check: What Charts Can and Can't Do, and How to Backtest Honestly"
+        },
+        {
+          "key": "bitcoin-fundamentals",
+          "title": "Bitcoin Fundamentals: 21M Supply, Halvings, Fees, Address Types and Sending BTC Safely"
         }
       ],
       "university_courses": [
@@ -1027,6 +1043,14 @@
         {
           "key": "pizza-reference-guide",
           "title": "The Pizza Reference Guide: Dough Math, Fermentation, Ovens, and Repeatable Great Pizza at Home"
+        },
+        {
+          "key": "florida-vegetable-gardening",
+          "title": "Florida Vegetable Gardening: Seasons, Planting Calendar, Sandy Soil, Water, Pests and Nematodes"
+        },
+        {
+          "key": "water-bath-canning",
+          "title": "Water Bath Canning: Safe Steps, Acid Rules, Altitude, Seals and Storage"
         }
       ],
       "university_courses": [
@@ -1059,6 +1083,50 @@
         "https://www.fsis.usda.gov/food-safety",
         "https://www.fda.gov/food/buy-store-serve-safe-food",
         "https://www.foodsafety.gov/"
+      ],
+      "guide_review_status": "draft_for_subject_matter_review"
+    },
+    {
+      "category": "Home & DIY",
+      "title": "Home systems and DIY repair",
+      "subtitle": "Keep a house safe and working: shutoffs, wells and plumbing, electrical basics, framing and Florida code. Focus on safe isolation, tested numbers, permits and knowing when to call a licensed pro.",
+      "content": "# Home systems and DIY repair\n\nKeep a house safe and working by understanding its water, electrical, plumbing and structural systems, doing the jobs a careful owner can do, and knowing when a licensed pro and a permit are required. Focus on shutoffs, safe isolation, tested numbers, Florida code and wind rules, and stopping before a job becomes dangerous.\n\n\n## Who this guide is for\nHomeowners, renters with landlord permission, and anyone who wants to handle basic home repairs safely and talk to contractors with confidence.\n\n\n## Learning outcomes\n- Find and operate every main shutoff: water, gas, main breaker and individual circuits.\n- Run a private well and pressure tank, test water on a schedule, and shock-chlorinate after contamination.\n- Do safe electrical basics: identify circuits, test before touch, and understand GFCI and AFCI protection.\n- Handle common plumbing repairs: leaks, running toilets, clogs and water heater safety.\n- Read wood framing: bearing walls, headers, notching limits and Florida high-wind connections.\n- Decide when a job needs a permit, an inspection or a licensed contractor.\n\n\n## Course sequence\n\n\n### 1. Shutoffs and safety first\nBefore any repair, know how to stop the system. Find the main water valve, the meter or well pump breaker, the main electrical disconnect, and the gas shutoff if you have gas. Label the breaker panel. Keep a flashlight, a non-contact voltage tester and basic hand tools together. Most home injuries come from skipping isolation: working on a live circuit, a pressurized line, or a ladder in a hurry.\n\n### 2. Water: wells and plumbing\nPrivate wells are the owner's responsibility. Florida's Department of Health recommends testing for bacteria and nitrate every year and more often after flooding. Learn the pressure tank, pressure switch and cut-in and cut-out settings, and the shock chlorination steps from UF/IFAS. On the plumbing side, practice finding leaks with a meter test and a toilet dye test, fixing running toilets, clearing drains without harsh chemicals, and keeping the water heater at a safe temperature to prevent scalds.\n\n### 3. Electrical basics\nUnderstand circuits, breakers, GFCI and AFCI protection, and the difference between replacing a like-for-like device and adding new wiring. Always turn off the breaker, then verify dead with a tester you have checked on a live circuit. Know the special risks of older aluminum branch wiring and the repair methods recognized by the CPSC. Florida law lets owners do some electrical work on their own home with a permit; when in doubt, hire a licensed electrician.\n\n### 4. Structure and carpentry\nLearn the parts of a stud wall, how to tell bearing from non-bearing walls, stud spacing, top plates, headers and the notching and boring limits that keep walls strong. In Florida the wind load path matters most: roof sheathing to trusses, trusses strapped to walls, walls anchored to the foundation. Never cut a truss, header or beam without engineering.\n\n### 5. Permits, contractors and records\nMany structural, electrical, plumbing and roofing jobs need permits and inspections. Florida's owner-builder exemption lets owners pull permits for their own home under conditions, but they must supervise the work and follow the code. Check licenses and insurance before hiring. Keep a home binder or digital folder with permits, inspection results, warranties, manuals, water test results and photos of walls before drywall goes up.\n\n\n## Applied scenario\nAfter a summer storm the house has low water pressure, a tripped GFCI in the kitchen and a damp spot on a hallway ceiling. The owner checks the well pump breaker and pressure gauge, resets and tests the GFCI after unplugging appliances, shuts off water to find whether the leak is supply or roof, and calls a licensed roofer rather than climbing a wet roof. Well water is tested before drinking because the area flooded.\n\n\n## Study questions\n- Where are your main water, electrical and gas shutoffs?\n- How often should a Florida private well be tested, and for what?\n- What does a GFCI protect against, and how often should you test it?\n- How do you tell a bearing wall from a partition?\n- Which jobs in your county need a permit?\n\n\n## Levels\nBeginner: find shutoffs, test GFCIs, fix a running toilet, and set the water heater temperature. Intermediate: maintain a well and pressure tank, replace devices like for like, and frame a partition wall. Advanced: plan permitted projects, read code tables, and coordinate inspections and licensed trades.\n\n\n## Safety boundaries\nThis guide is for safe owner-level work. Stop and call a licensed professional for gas leaks, work in the service panel, sparking or burning smells, structural changes to bearing walls, sewage backups, or anything near overhead power lines. Follow your county building department's permit rules.\n",
+      "topics": [
+        {
+          "key": "home-electrical-basics",
+          "title": "Home Electrical Basics: Breakers, GFCIs, Wire Sizes, Safe Outlet Replacement and Florida Owner Permits"
+        },
+        {
+          "key": "home-plumbing-basics",
+          "title": "Home Plumbing Basics: Shutoffs, Leak Hunting, Running Toilets, Clogs and Water Heater Care"
+        },
+        {
+          "key": "private-well-water-system",
+          "title": "Private Well Systems: Pressure Tank, Pump Switch, Water Testing and Shock Chlorination"
+        },
+        {
+          "key": "wood-framing-basics",
+          "title": "Wood Framing Basics: Stud Walls, Plates, Openings, Notching Limits, Lumber and Florida Wind Rules"
+        }
+      ],
+      "university_courses": [
+        {
+          "title": "UF/IFAS EDIS: Shock Chlorination of Wells (SS700)",
+          "url": "https://edis.ifas.ufl.edu/publication/SS700",
+          "note": "University of Florida extension procedure for disinfecting a private well."
+        },
+        {
+          "title": "Florida Department of Health: Private Well Testing",
+          "url": "https://www.floridahealth.gov/environmental-health/private-well-testing/index.html",
+          "note": "Official Florida guidance on what to test and how often."
+        }
+      ],
+      "sources": [
+        "https://www.floridahealth.gov/environmental-health/private-well-testing/index.html",
+        "https://www.cpsc.gov/s3fs-public/516.pdf",
+        "https://www.epa.gov/watersense/fix-leak-week",
+        "https://m.flsenate.gov/statutes/489.103",
+        "https://www.gtlaw.com/ar/insights/2026/11/new-florida-building-code-edition-takes-effect-dec-31-2026-permitting-implications-and-key-changes"
       ],
       "guide_review_status": "draft_for_subject_matter_review"
     },
@@ -1297,6 +1365,18 @@
         {
           "key": "xrpl-checks-channels-nfts",
           "title": "XRPL Checks, Payment Channels and NFTs: Mechanics, Reserves, Royalties and the Offer Scams"
+        },
+        {
+          "key": "xrp-sec-case-history",
+          "title": "SEC v. Ripple: What the Court Decided, the $125M Judgment, and What It Means for XRP"
+        },
+        {
+          "key": "xrpl-evm-sidechain",
+          "title": "XRPL EVM Sidechain: What It Is, How XRP Moves There, Wallet Setup and the Real Risks"
+        },
+        {
+          "key": "xrpl-explorer-reading",
+          "title": "Reading an XRPL Explorer: Accounts, Transactions, Result Codes, Delivered Amounts and Scam Checks"
         }
       ],
       "university_courses": [
@@ -1364,6 +1444,10 @@
         {
           "key": "outdoor-weather-lightning-safety",
           "title": "Outdoor Weather, Lightning & Storm Safety: When to Move, Where to Go, How Long to Wait"
+        },
+        {
+          "key": "florida-venomous-snakes-alligators",
+          "title": "Florida Venomous Snakes and Alligators: ID, Avoidance, Snakebite First Aid and FWC Rules"
         }
       ],
       "university_courses": [
@@ -1421,6 +1505,14 @@
         {
           "key": "vehicle-tire-safety",
           "title": "Tire Safety: Pressure, Tread, Sidewall Codes, Repairs and Changing a Flat"
+        },
+        {
+          "key": "chainsaw-safe-operation",
+          "title": "Chainsaw Safe Operation: PPE, Kickback, Storm Cleanup, Bucking, Felling Limits and Saw Care"
+        },
+        {
+          "key": "obd2-diagnostics",
+          "title": "OBD2 Diagnostics: Check Engine Light, Trouble Codes, Freeze Frame, Live Data and Readiness Monitors"
         }
       ],
       "university_courses": [
@@ -1462,6 +1554,10 @@
         {
           "key": "home-backup-power",
           "title": "Home Backup Power: Load Math, Power Stations, Generators, Transfer Switches and Solar in an Outage"
+        },
+        {
+          "key": "grid-down-sanitation",
+          "title": "Grid-Down Sanitation: Emergency Toilets, Handwashing, Bleach Cleaning, Septic After Floods and Trash"
         }
       ],
       "university_courses": [

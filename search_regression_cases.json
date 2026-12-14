@@ -493,6 +493,74 @@
     {
       "query": "why do bond yields rise when the dollar weakens",
       "expected_key": "fed-treasury-macro-basics"
+    },
+    {
+      "query": "what did the judge rule in sec v ripple",
+      "expected_key": "xrp-sec-case-history"
+    },
+    {
+      "query": "when is the next bitcoin halving",
+      "expected_key": "bitcoin-fundamentals"
+    },
+    {
+      "query": "my check engine light is flashing",
+      "expected_key": "obd2-diagnostics"
+    },
+    {
+      "query": "how do i shock chlorinate my well",
+      "expected_key": "private-well-water-system"
+    },
+    {
+      "query": "how often should i test a gfci outlet",
+      "expected_key": "home-electrical-basics"
+    },
+    {
+      "query": "my toilet keeps running",
+      "expected_key": "home-plumbing-basics"
+    },
+    {
+      "query": "what do i do if a snake bites me in florida",
+      "expected_key": "florida-venomous-snakes-alligators"
+    },
+    {
+      "query": "how do i avoid chainsaw kickback",
+      "expected_key": "chainsaw-safe-operation"
+    },
+    {
+      "query": "can i water bath can tomatoes",
+      "expected_key": "water-bath-canning"
+    },
+    {
+      "query": "what can i plant in central florida in october",
+      "expected_key": "florida-vegetable-gardening"
+    },
+    {
+      "query": "how do i raise my credit score",
+      "expected_key": "credit-scores-reports"
+    },
+    {
+      "query": "how do i add xrpl evm to metamask",
+      "expected_key": "xrpl-evm-sidechain"
+    },
+    {
+      "query": "how do i read an xrpl explorer transaction",
+      "expected_key": "xrpl-explorer-reading"
+    },
+    {
+      "query": "how do i use the linux command line",
+      "expected_key": "linux-command-line-basics"
+    },
+    {
+      "query": "how do i build an emergency bucket toilet",
+      "expected_key": "grid-down-sanitation"
+    },
+    {
+      "query": "how far apart should wall studs be",
+      "expected_key": "wood-framing-basics"
+    },
+    {
+      "query": "is de-dollarization real",
+      "expected_key": "de-dollarization-reality-check"
     }
   ],
   "negative": [

@@ -1,20 +1,20 @@
 {
   "counts": {
-    "topics": 254,
-    "member_facing": 238,
+    "topics": 271,
+    "member_facing": 255,
     "internal": 16,
     "redirects": 90,
-    "menu_groups": 15,
-    "tutorials": 254,
+    "menu_groups": 16,
+    "tutorials": 271,
     "field_guide_status": {
-      "field_guide_quality": 254
+      "field_guide_quality": 271
     },
-    "sourced": 254,
-    "source_urls": 1930,
+    "sourced": 271,
+    "source_urls": 2024,
     "images": 254,
     "downloads": 1,
     "resources": 74,
-    "academy_guides": 15
+    "academy_guides": 16
   },
   "sha256": {
     "bot.py": "da248d6e05a6b65b689563a2d00c43f22266bc967f193311d072401409d0243c",
@@ -23,10 +23,10 @@
     "check_resources.py": "77c57e557b208229e36f0b7902b10e4002591d41f3b9ecdc4744e704cee96d9a",
     "build_academy_guides.py": "a5ab9acfdcef958c03a8b2acf5316f101f8d15ceb9fc8d61e77856caa36fb831",
     "build_docs.py": "da150891edfdb4846855307d35e6a9d0043f681e0c126459291144d743a3fbc3",
-    "genius_data.json": "f865c1904128b3197282c7da5ee1ff71a0ff3f3c4769f50e76852e4ac6c9fc89",
-    "academy_guides.json": "4ad2548a976dde511cba59c7fcf6ac5d5594342d3ee1d407576d763863b76b66",
+    "genius_data.json": "ecf2e8c0426f75270d1380d788e87a4f2739d216b2f5d9202bc56019de3f8533",
+    "academy_guides.json": "7fe8846b85ac44069a263104814ca41efa1ffa87e056dc9fd4a00d7a7ad0bcef",
     "curated_resources.json": "03c71d32116fe93bdc6641ca89411c690154d61f0da96def86a1b091ead09bb7",
-    "search_regression_cases.json": "d58da682a9062e78c64058bf17d3e3b98f6b4feebaf283a38f8f05db7c9b752a",
+    "search_regression_cases.json": "a2fc9783bf579bc335953a79f960f45fef5ee0db4e941b0b629497db3b6f4ea2",
     "bip39_english.txt": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
     "requirements.txt": "0f88fe644f0ce77b7707aaad2221fbb38ecad69040cdec87a62a9e074b66d9ad",
     "requirements-dev.txt": "161b9067ea184c0e64d4cd28152f30324bebd567f9090ed11925fce50a26ca65",
