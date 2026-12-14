@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Deterministic retrieval regression prompts. Expected keys reflect the best existing knowledge-base topic, not a claim that the topic is exhaustive. Expanded with automotive, generator, small-engine, foraging, wild-harvest, and food-preservation regression coverage. Updated 2026-11-10 with LLC operating-agreement retrieval coverage. Wyoming LLC charging-order, qualified spendthrift trust, trust-owned LLC, Florida-resident foreign qualification, and layered asset-protection routing cases added 2026-11-10. Added dedicated single-member creditor-protection and LLC-interest-to-trust transfer intent cases; Discord answer pagination coverage updated 2026-11-10. Added five LLC/trust/banking retrieval cases on 2026-11-10. Phase 2 LLC/trust/banking retrieval cases added 2026-11-10. Added probate, durable power of attorney, crypto transfer reconciliation, and expanded cost-basis identification cases on 2026-11-12.",
+  "description": "Deterministic retrieval regression prompts. Expected keys reflect the best existing knowledge-base topic, not a claim that the topic is exhaustive. Expanded with automotive, generator, small-engine, foraging, wild-harvest, and food-preservation regression coverage. Updated 2026-11-10 with LLC operating-agreement retrieval coverage. Wyoming LLC charging-order, qualified spendthrift trust, trust-owned LLC, Florida-resident foreign qualification, and layered asset-protection routing cases added 2026-11-10. Added dedicated single-member creditor-protection and LLC-interest-to-trust transfer intent cases; Discord answer pagination coverage updated 2026-11-10. Added five LLC/trust/banking retrieval cases on 2026-11-10. Phase 2 LLC/trust/banking retrieval cases added 2026-11-10. Added probate, durable power of attorney, crypto transfer reconciliation, and expanded cost-basis identification cases on 2026-11-12. Part 2.1 (2026-12-14): 16 new-topic cases (markets, XRPL features, family radio, home power, security).",
   "positive": [
     {
       "query": "how do I build a fire",
@@ -425,6 +425,70 @@
     {
       "query": "how do I protect my online accounts",
       "expected_key": "financial-security-baseline"
+    },
+    {
+      "query": "what is a liquidation heatmap",
+      "expected_key": "crypto-leverage-liquidations"
+    },
+    {
+      "query": "stop limit vs stop market",
+      "expected_key": "order-types-stop-losses"
+    },
+    {
+      "query": "does technical analysis actually work",
+      "expected_key": "technical-analysis-reality-check"
+    },
+    {
+      "query": "how much is the premium on silver eagles",
+      "expected_key": "physical-gold-silver"
+    },
+    {
+      "query": "what is the fed dot plot",
+      "expected_key": "fed-treasury-macro-basics"
+    },
+    {
+      "query": "how do xrpl amendments pass",
+      "expected_key": "xrpl-validators-amendments"
+    },
+    {
+      "query": "can an issuer claw back my tokens",
+      "expected_key": "xrpl-new-features-2026"
+    },
+    {
+      "query": "xrpl payment channels",
+      "expected_key": "xrpl-checks-channels-nfts"
+    },
+    {
+      "query": "is this xaman sign request safe",
+      "expected_key": "xaman-wallet-setup"
+    },
+    {
+      "query": "do i need a license for gmrs",
+      "expected_key": "gmrs-frs-family-radio"
+    },
+    {
+      "query": "meshtastic setup",
+      "expected_key": "meshtastic-off-grid-messaging"
+    },
+    {
+      "query": "program noaa weather radio same code",
+      "expected_key": "noaa-weather-radio-scanners"
+    },
+    {
+      "query": "how big a generator for my well pump",
+      "expected_key": "home-backup-power"
+    },
+    {
+      "query": "family safe word ai voice scam",
+      "expected_key": "ai-voice-deepfake-scams"
+    },
+    {
+      "query": "wrench attack",
+      "expected_key": "crypto-holder-physical-safety"
+    },
+    {
+      "query": "wireguard kill switch on flint 2",
+      "expected_key": "router-vpn-kill-switch"
     }
   ],
   "negative": [

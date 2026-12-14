@@ -1,3 +1,31 @@
+## Part 2.1 — 2026-12-14
+
+**16 new field guides (254 topics total), each with a quick-reference card, sources and a hands-on tutorial.** Every guide was cross-checked against primary sources (Federal Reserve, Florida DOR and statutes, FBI IC3, FCC eCFR, DOJ, xrpl.org).
+
+- **Markets & trading:**
+  - `crypto-leverage-liquidations`: margin math, funding, heatmaps, US rules.
+  - `order-types-stop-losses`: order types, fees, slippage, position sizing.
+  - `technical-analysis-reality-check`: published research plus this server's own XRP backtests.
+  - `physical-gold-silver`: premiums, fakes, storage, taxes; Florida's bullion exemption at any price since Aug 1, 2025.
+  - `fed-treasury-macro-basics`: FOMC, the Dec 9, 2026 hike to 4.00–4.25%, Treasury buybacks, DXY, release calendar.
+- **XRPL:**
+  - `xrpl-validators-amendments`
+  - `xrpl-new-features-2026`: live/not-live status table, clawback check.
+  - `xrpl-checks-channels-nfts`
+  - `xaman-wallet-setup`
+- **Family comms & grid-down:**
+  - `gmrs-frs-family-radio`
+  - `meshtastic-off-grid-messaging`
+  - `noaa-weather-radio-scanners`: SAME codes, Fla. Stat. 843.16 scanner rule.
+  - `home-backup-power`: sizing, well pumps, interlock vs transfer switch, 3-day hurricane plan.
+- **Security:**
+  - `ai-voice-deepfake-scams`: family safe word, call-back rules.
+  - `crypto-holder-physical-safety`: wrench attacks, staying off target lists.
+  - `router-vpn-kill-switch`: WireGuard and kill switch on GL.iNet Flint 2.
+- **Academy and search:** each guide is in its Academy subject group, and search tests now cover a natural question for every new topic.
+- **Cards:** quick-reference cards now prefer a guide's "real-world numbers" or status table over its gear list.
+- 501 tests.
+
 ## Part 2.0.1 — 2026-12-13
 
 - **Question-gap log never stores a wallet secret.** If a question contains a seed phrase or private key and the security monitor couldn't delete it (for example, the bot lacks Manage Messages), the gap log now skips it instead of writing it to disk. New test.

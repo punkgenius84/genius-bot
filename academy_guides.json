@@ -121,6 +121,18 @@
         {
           "key": "ham-radio-vhf-uhf-repeaters",
           "title": "Ham Radio VHF/UHF Handhelds and Repeaters"
+        },
+        {
+          "key": "gmrs-frs-family-radio",
+          "title": "FRS, GMRS, MURS and CB: Family Radio Licenses, Power Limits, Repeaters, Real Range and a Family Comms Plan"
+        },
+        {
+          "key": "meshtastic-off-grid-messaging",
+          "title": "Meshtastic Off-Grid Texting: LoRa Mesh Hardware, Private Channels, Range Reality and a Family Setup"
+        },
+        {
+          "key": "noaa-weather-radio-scanners",
+          "title": "NOAA Weather Radio, Emergency Alerts and Police/Fire Scanners: SAME Setup, Florida Scanner Law and Encryption Reality"
         }
       ],
       "university_courses": [
@@ -205,6 +217,14 @@
         {
           "key": "budget-emergency-fund",
           "title": "Emergency Fund Planning: How Much to Save, Where to Keep It, and How to Build It"
+        },
+        {
+          "key": "physical-gold-silver",
+          "title": "Physical Gold and Silver: Spot vs Premium, Buy/Sell Spreads, Spotting Fakes, Storage and US Taxes"
+        },
+        {
+          "key": "fed-treasury-macro-basics",
+          "title": "Reading the Fed and Treasury for Markets: FOMC Days, Dot Plot, Balance Sheet, Auctions, Buybacks, DXY and Data Releases"
         }
       ],
       "university_courses": [
@@ -484,6 +504,14 @@
         {
           "key": "safe-cloud-sharing",
           "title": "Sharing Files Safely in the Cloud: Links, Roles, Expiry, Audits and Encrypting Sensitive Files"
+        },
+        {
+          "key": "ai-voice-deepfake-scams",
+          "title": "AI Voice-Clone and Deepfake Scams: Family Safe Words, Call-Backs and What to Do If You Paid"
+        },
+        {
+          "key": "router-vpn-kill-switch",
+          "title": "Router VPN with a Kill Switch: WireGuard on a GL.iNet Flint 2, Policy Routing, DNS and Leak Testing"
         }
       ],
       "university_courses": [
@@ -539,6 +567,18 @@
         {
           "key": "stablecoins",
           "title": "Stablecoins: How They Work, What Can Break, and How to Hold Them (2026)"
+        },
+        {
+          "key": "crypto-leverage-liquidations",
+          "title": "Crypto Leverage and Liquidations: Margin Math, Funding Rates, Heatmaps and US Rules"
+        },
+        {
+          "key": "order-types-stop-losses",
+          "title": "Order Types and Stop-Losses: Market, Limit, Stops, OCO, Fees, Slippage and Position Sizing"
+        },
+        {
+          "key": "technical-analysis-reality-check",
+          "title": "Technical Analysis Reality Check: What Charts Can and Can't Do, and How to Backtest Honestly"
         }
       ],
       "university_courses": [
@@ -666,6 +706,14 @@
         {
           "key": "aged-wallet-acquisition-sybil",
           "title": "Aged Wallet Acquisition, Sybil Manipulation & Artificial Token Distribution"
+        },
+        {
+          "key": "xaman-wallet-setup",
+          "title": "Xaman Wallet (formerly Xumm): Safe Install, Paper Backup, Device Security and Reading Sign Requests"
+        },
+        {
+          "key": "crypto-holder-physical-safety",
+          "title": "Crypto Holder Physical Safety: Avoiding Wrench Attacks, Doxxing and Home Invasions"
         }
       ],
       "university_courses": [
@@ -1237,6 +1285,18 @@
         {
           "key": "xrpl-trust-lines",
           "title": "XRPL Trust Lines: Holding Tokens, Picking the Right Issuer, and Getting Your Reserve Back"
+        },
+        {
+          "key": "xrpl-validators-amendments",
+          "title": "XRPL Validators and Amendments: Consensus, the Default UNL, How Rule Changes Pass, and Reading Live Status"
+        },
+        {
+          "key": "xrpl-new-features-2026",
+          "title": "New XRPL Features in 2026: MPTs, Clawback, Credentials, Permissioned DEX, Batch, Vaults and Lending, Live Status"
+        },
+        {
+          "key": "xrpl-checks-channels-nfts",
+          "title": "XRPL Checks, Payment Channels and NFTs: Mechanics, Reserves, Royalties and the Offer Scams"
         }
       ],
       "university_courses": [
@@ -1398,6 +1458,10 @@
         {
           "key": "hurricane-flood-preparedness",
           "title": "Hurricane and Flood Preparedness"
+        },
+        {
+          "key": "home-backup-power",
+          "title": "Home Backup Power: Load Math, Power Stations, Generators, Transfer Switches and Solar in an Outage"
         }
       ],
       "university_courses": [

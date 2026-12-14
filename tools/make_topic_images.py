@@ -23,6 +23,7 @@ CARDS = ROOT / "assets" / "images" / "cards"
 DIAGRAMS = ROOT / "assets" / "images" / "diagrams"
 SPECS = Path(__file__).resolve().parent / "diagram_specs.json"
 REVIEWED = "Dec 2026"
+BEST = re.compile(r"(?i)real-world numbers|numbers|cheat|at a glance|status")
 PREFERRED = re.compile(r"(?i)number|cheat|at a glance|quick|reference|spec|cost|limit|threshold|deadline|fee|compare|options|choos")
 
 
@@ -63,7 +64,8 @@ def pick_table(answer: str):
     def score(t):
         heading, header, rows = t
         digits = sum(bool(re.search(r"\d", c)) for r in rows for c in r)
-        return (2 if PREFERRED.search(heading) else 0) + (1 if PREFERRED.search(" ".join(header)) else 0) + min(digits, 12) / 6
+        best_heading = 3 if BEST.search(heading) else (2 if PREFERRED.search(heading) else 0)
+        return best_heading + (1 if PREFERRED.search(" ".join(header)) else 0) + min(digits, 12) / 6
 
     best = max(candidates, key=score)
     heading = re.sub(r"^\d+(\.\d+)*\.?\s*", "", best[0]).strip() or "Key numbers"
