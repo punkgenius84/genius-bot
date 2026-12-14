@@ -49472,5 +49472,406 @@
         "source": "Original quick-reference card created for Wayne's World After Dark"
       }
     ]
+  },
+  "meshtastic-off-grid-messaging": {
+    "title": "Meshtastic Off-Grid Texting: LoRa Mesh Hardware, Private Channels, Range Reality and a Family Setup",
+    "category": "Amateur Radio / Family Radio",
+    "keywords": [
+      "meshtastic",
+      "lora mesh",
+      "off grid texting",
+      "off grid messaging",
+      "meshtastic setup",
+      "meshtastic encryption",
+      "meshtastic private channel",
+      "longfast",
+      "meshtastic range",
+      "meshtastic hops",
+      "meshtastic roles",
+      "client base",
+      "meshtastic router",
+      "t1000-e",
+      "heltec v4 meshtastic",
+      "rak wisblock",
+      "t-beam",
+      "t-echo",
+      "t-deck",
+      "meshtastic solar node",
+      "915 mhz license",
+      "do i need a license for meshtastic",
+      "meshtastic ham mode",
+      "meshtastic mqtt privacy",
+      "meshtastic web flasher",
+      "text without cell service",
+      "mesh network family"
+    ],
+    "answer": "# Meshtastic Off-Grid Texting: LoRa Mesh Nodes for Your Family\n\n> **Fast path (one evening, ~$80-110 for two nodes):**\n> - Buy two ready-made nodes, for example two **SenseCAP T1000-E** cards (~$40-55 each, Dec 2026).\n> - Install the **Meshtastic app**, pair each node by Bluetooth, and set **Region = US**. A node with an unset region won't transmit.\n> - Leave the defaults alone: role **CLIENT**, **3 hops**, preset **LONG_FAST**.\n> - Make a **private family channel** with a random 256-bit key and share it by QR code, in person. The default LongFast key (`AQ==`) is public.\n> - Turn off precise location on the public channel.\n> - For range, put one node **high** (attic, roof, mast) and set it to **CLIENT_BASE**.\n>\n> **Who this is for / levels:** Beginner: Fast path, Parts 1, 3 and 5. Intermediate: Parts 2, 4, 6, 9 and the tutorial. Advanced: encryption limits and privacy (Part 8), solar relay nodes (Part 7), licensed ham mode (Part 8) and the drills.\n\n## 1. The big picture\n\n**Meshtastic** is free, open-source firmware that turns small, cheap **LoRa** radios into a text-messaging mesh. Your phone talks to your node over Bluetooth. Your node talks to other nodes by radio. Any node that hears a message can repeat it, so messages \"hop\" across a neighborhood or county with no cell towers and no internet.\n\nIn the US it runs in the **902-928 MHz ISM band** under FCC Part 15, so **no license is needed** for normal use.\n\n**What it's good for:**\n- Family and neighbor texting when cell service is down (storms, outages, rural dead zones).\n- Location sharing on hikes, hunts, events and convoys.\n- Sensor and status messages from fixed nodes (battery, temperature).\n\n**What it does NOT do:**\n- **Voice, photos or files.** Text messages are short, and the radio is slow by design.\n- **Guaranteed delivery.** Messages can be lost to collisions, distance or a dead relay.\n- **Reach 911 or official responders.** Nobody official is guaranteed to be on your mesh.\n- **Anonymity.** Packet headers are never encrypted, and node names can identify you (Part 8).\n\nIf you need voice, see `gmrs-frs-family-radio`. If you need official warnings, see `noaa-weather-radio-scanners`.\n\n## 2. How it actually works\n\n| Term | Plain meaning |\n|---|---|\n| Node | One Meshtastic radio (with or without a phone attached) |\n| LoRa | Long-range, low-data-rate radio modulation |\n| Modem preset | Speed/range setting; LONG_FAST is the default |\n| Channel | A name plus an encryption key (PSK); up to 8 per node |\n| Primary channel | Channel index 0; carries position and telemetry |\n| Hop limit | How many times a message may be repeated; default 3, max 7 |\n| Role | How a node behaves (CLIENT, CLIENT_MUTE, CLIENT_BASE, ROUTER...) |\n| MQTT | Optional bridge from the mesh to an internet server |\n| Frequency slot | Exact frequency; by default picked from a hash of the primary channel name |\n\n**How a message travels.** You type in the app; your node encrypts the payload with the channel key and transmits. Every node that hears it and has hops left rebroadcasts once, after a short random wait, with the hop count reduced by one. At zero hops it stops. That's why **3 hops** usually covers a town: you, plus up to three relays.\n\n**Channels and keys.** Nodes only read each other if the channel **name and key match**. The default primary channel uses a published one-byte key, shown as `AQ==`. The docs are blunt: anything on the default key can be read by anyone. A private channel uses a 16-byte (AES-128) or 32-byte (AES-256) random key.\n\n**Direct messages.** Each node has a public/private key pair. Two nodes derive a shared key with X25519 and encrypt DMs with AES-256-CCM. Nodes trust the first public key they hear for a node number (trust on first use).\n\n**The modem preset must match too.** Nodes on different presets or frequency slots can't hear each other, even with the same channel name and key.\n\n## 3. Real-world numbers\n\n| Item | Number | Source / note |\n|---|---|---|\n| US band | 902-928 MHz | Meshtastic US region; FCC Part 15 |\n| FCC conducted power limit | 1 W (30 dBm) | 47 CFR 15.247(b)(3) |\n| Antenna gain allowed at full power | Up to 6 dBi | Above that, cut power dB-for-dB (15.247(b)(4)) |\n| Default hop limit | 3 (max 7) | Docs: \"Really, 3 is fine\" |\n| Channels per node | 8 (1 primary + 7 secondary) | Channel config docs |\n| Ground range record | 331 km (205 mi) | Mountaintop to mountaintop |\n| Earlier record on US-style LONG_FAST | 254 km (158 mi) | 915 MHz, stock 2 dBi antennas |\n| Typical ESP32 relay draw | ~0.185 W (~4.4 Wh/day) | Community measurement, GPS off |\n| Typical nRF52 relay draw | ~0.023 W (~0.55 Wh/day) | Community measurement, GPS off |\n\n**Reality check: the record is not your range.** Records come from mountaintops with perfect line of sight. Handheld-to-handheld at chest height in town, think **a mile or two**, sometimes less. A node on a roof or hill changes everything.\n\n**Rule of thumb: the radio horizon.** Same physics as GMRS: each antenna sees about **1.41 × √(height in feet)** miles on flat ground. Two nodes at 6 ft: 3.5 + 3.5 = ~7 miles best case. One node on a 40 ft mast: 8.9 miles for that end alone. Trees and buildings cut real range well below the horizon. **Height × good antenna × line of sight** beats everything else.\n\n**Reality check #2: airtime is shared.** Every node in range shares the same slice of spectrum. More hops and more chatty nodes mean more collisions. The docs warn that raising the hop limit or using ROUTER roles unnecessarily makes delivery *worse*.\n\n## 4. Choosing your path\n\n**Hardware** (approx., **Dec 2026, verify before buying**):\n\n| Device | Type | Approx. price | Best for |\n|---|---|---|---|\n| SenseCAP T1000-E | Sealed card, GPS, nRF52 | ~$40-55 | First node for non-technical family members |\n| RAK WisBlock starter (RAK19007 + RAK4631) | Modular board, nRF52 | ~$36-38 | Low-power base or solar builds |\n| RAK WisMesh Tag | Pocket tracker, nRF52 | ~$53+ | Everyday carry |\n| Heltec WiFi LoRa 32 V4 | Bare board, ESP32-S3, OLED | ~$26 | Cheap tinkering; needs case and battery |\n| LilyGO T-Beam / T-Beam Supreme | ESP32, GPS, 18650 holder | from ~$31 / ~$40 | Vehicle or hiking node |\n| LilyGO T-Echo | nRF52, e-ink, GPS | ~$48-72 | Long battery life handheld |\n| LilyGO T-Deck Plus | Keyboard and screen | from ~$62 | Texting without a phone |\n| Solar nodes (SenseCAP Solar P1, ThinkNode M6) | Built-in solar, nRF52 | ~$80-90 | Rooftop or pole relay |\n\n**Rules for choosing:**\n- **nRF52-based** boards sip power; pick them for battery and solar nodes. **ESP32** boards add Wi-Fi but draw several times more.\n- Pick a **ready-made, sealed** device for family members who will never open a terminal.\n- Buy every radio for the **US 915 MHz** band. 868 or 433 MHz versions won't talk to the US mesh.\n- Antennas matter more than boards. Never power on a node without its antenna attached.\n\n**Pick a role:**\n\n| Role | Repeats messages? | Use it for |\n|---|---|---|\n| CLIENT (default) | Yes | Almost every node |\n| CLIENT_MUTE | No | Extra nodes in the same house or car |\n| CLIENT_BASE | Yes, favors your own nodes | Your attic or roof node |\n| ROUTER / ROUTER_LATE | Yes, high priority / backfill | Only well-placed, always-on infrastructure, coordinated with your local mesh |\n\n**When NOT to use Meshtastic:** when you need voice (use GMRS), when the message must arrive (use a phone, ham net or satellite messenger as well), or when you can't tolerate strangers seeing that your node exists.\n\n## 5. Step-by-step\n\n### A. Flash the firmware (only if your device didn't ship with it)\n1. Attach the antenna. Plug the device into a computer with a **USB data cable** (not charge-only).\n2. Open **flasher.meshtastic.org** in **Chrome or Edge** (it needs Web Serial).\n3. Select your exact device model and the latest **stable** release. Flash.\n4. **What you should see:** the device reboots and shows the Meshtastic logo or a node name.\n5. nRF52 devices (T1000-E, RAK, T-Echo) can also update by drag-and-drop of a UF2 file; follow the device page in the docs.\n\n### B. Pair and configure (15 minutes per node)\n1. Install the Meshtastic app (Android or iOS). Turn on Bluetooth.\n2. In the app, find the node and pair. Enter the PIN shown on the node's screen (or the device default if it has no screen; see its docs page).\n3. **LoRa settings:** Region **US**, preset **LONG_FAST**, hop limit **3**. Save. The node reboots.\n4. **User settings:** set a long name and short name that don't reveal your full name or address.\n5. **Device settings:** leave role **CLIENT** on handhelds.\n6. **What you should see:** within a few minutes, other nodes appear in the node list if any are in range.\n\n### C. Make the private family channel\n1. On the first node, open **Channels**. Make index 0 your family channel: a short name (e.g., \"Fam\") and **random** key (256-bit).\n2. Add **LongFast** with the default key as a **secondary** channel if you want to see and help the public mesh.\n3. Share the channel set by **QR code**, scanned in person, to every family node.\n4. **Stop** before you post the QR code or channel URL anywhere. The key travels inside it.\n5. **What you should see:** a test message on \"Fam\" arrives on every family node; a stranger's node can't read it.\n\n### D. Set position privacy\n1. Telemetry and position go out on the **primary** channel. With your private channel as index 0, they're encrypted to family only.\n2. On the public LongFast channel, turn position off or reduce **position precision**.\n3. Leave **OK to MQTT** off unless you understand the trade-off (Part 8).\n\n### E. Test it\n1. Send a message from each node to the family channel. Watch for the delivery checkmark.\n2. Walk apart until messages fail. Note the distance and how many hops the app reports.\n3. Put one node in the attic or on a mast and set it to **CLIENT_BASE**; favorite your family nodes on it. Repeat the walk.\n\n## 6. Worked example: a family mesh in a small town\n\n**Situation (illustrative):** a family has a house, a grandparent 1.5 miles away across a wooded area, and a teen whose school is 3 miles away. No existing public mesh nearby.\n\n**Equipment (Dec 2026 approx.):**\n- 3 × SenseCAP T1000-E for parents and teen: 3 × ~$45 = ~$135.\n- 1 × T1000-E for the grandparent: ~$45.\n- 1 × solar node on a 25 ft pole at the house: ~$85.\n- Total: about **$265**.\n\n**Horizon check:** house solar node at 25 ft = 1.41 × √25 = **7.1 miles**. A pocket node at 5 ft = **3.2 miles**. Best case to the school: 7.1 + 3.2 = 10.3 miles, so geometry works for 3 miles; trees will decide. Grandparent at 1.5 miles through woods: likely fine via the pole node, and could fail direct handheld-to-handheld.\n\n**Hop math:** teen → house pole node → grandparent is **one relay** (two radio links). With hop limit 3 there are two hops to spare. No need to raise it.\n\n**Settings:**\n- Pole node: role CLIENT_BASE, family nodes favorited. Note the docs advise against keeping **private channels on unattended nodes**: if someone steals the pole node, they have the key. This family accepts that risk and plans a key rotation if the node goes missing.\n- Pocket nodes: CLIENT. Grandparent's node: CLIENT_MUTE if it sits next to the house node during visits.\n- Channel 0 \"Fam\" random 256-bit key; channel 1 LongFast default key, position off.\n\n**Test results to write down:** which messages arrived direct, which via the pole, and where the teen's node first fails on the drive to school.\n\n## 7. Gear, tools & costs\n\n| Level | What | Approx. cost (Dec 2026) | Notes |\n|---|---|---|---|\n| 0 | Read the docs, join a local mesh group, use the Site Planner (site.meshtastic.org) | $0 | Learn coverage before buying |\n| 1 | Two ready-made nodes (T1000-E or WisMesh Tag) | ~$80-110 | Phone required for typing |\n| 2 | Add an attic/roof base node with a better antenna | ~$40-80 + antenna | Biggest range upgrade |\n| 2 | Phone-free texter (T-Deck Plus) | from ~$62 | Works if phones die |\n| 3 | Solar relay node on a pole or roof | ~$80-90 | nRF52-based for low power |\n| 3 | DIY: RAK WisBlock + panel + battery + weatherproof box | ~$36 board + parts | Cheapest long-term relay |\n\n**Solar sizing, worked from community measurements (rule of thumb):**\n- Daily need = average watts × 24 h. nRF52 relay: 0.023 × 24 = **~0.55 Wh/day**. ESP32 relay: 0.185 × 24 = **~4.4 Wh/day**.\n- Panel output ≈ panel watts × sun hours. A 1 W panel × 4 sun hours = 4 Wh/day, plenty for nRF52. A 5 W panel × 4 = 20 Wh/day for ESP32.\n- Battery: cover at least **3 cloudy days**. nRF52: 3 × 0.55 = 1.7 Wh, so one 18650 cell is lots. ESP32: 3 × 4.4 = 13 Wh, so several cells.\n- Measure your actual node before you finalize; the docs have a guide on measuring power draw.\n\n**Recurring costs:** none required. Replace batteries every few years; budget for an antenna upgrade.\n\n## 8. Safety, legal & privacy\n\n**Legal basis (US, unlicensed):** Part 15 devices in 902-928 MHz may run up to **1 W conducted** with antennas up to **6 dBi**; above 6 dBi you reduce power by the excess (47 CFR 15.247). Meshtastic's US region caps at 30 dBm. Don't add amplifiers or modify firmware to exceed these. Part 15 devices must accept interference and can't cause harmful interference.\n\n**Licensed ham mode.** If you hold an amateur license you can enable **Licensed Operator / ham mode**: your call sign becomes the long name, power limits are lifted in software, and ham-only band options open. The trade-offs:\n- **Encryption is off.** Part 97 prohibits messages encoded to obscure their meaning (47 CFR 97.113(a)(4)); Meshtastic sends everything unencrypted and signs packets instead.\n- Ham-mode nodes **can't join** the normal encrypted mesh.\n- You must follow Part 97 identification and other rules. Don't use ham mode without a license.\n\n**What encryption does and doesn't protect:**\n- The packet **header is never encrypted**: relays need it. Assume anyone can see that a node exists and is transmitting.\n- **No forward secrecy:** a leaked channel key exposes every recorded message on that channel.\n- Channel encryption (AES-CTR) doesn't detect tampering unless every node uses the newer authenticated channel option (firmware 2.8.1+).\n- Rotate channel keys now and then, and immediately if a node is lost or stolen.\n\n**Position privacy.** Your node can broadcast exact GPS location. Keep position on your private primary channel, reduce precision elsewhere, and don't name nodes after your street. **MQTT warning from the docs:** connecting a node to the public MQTT server may publish the locations of all nodes in your mesh to the internet.\n\n**Worksheet rule:** never write a channel key or QR code on paper or in chat. Record *where* it's stored.\n\n**Battery safety.** Lithium cells don't like heat. A sealed box in Florida sun can exceed a cell's rated temperature. Shade the battery, vent the enclosure, and use cells and chargers from the device maker or reputable suppliers. Swollen cell: stop using it.\n\n## 9. Troubleshooting\n\n| Symptom | Likely cause | Fix |\n|---|---|---|\n| Node never sends anything | Region unset | Set Region = US; reboot |\n| Two family nodes can't see each other | Different preset, channel name, key or slot | Re-share the channel QR; confirm LONG_FAST on both |\n| Messages show \"max retransmit reached\" | Out of range or no relay | Move higher; add a base node |\n| Strangers see your family messages | Family channel still on default key | Generate a random key and re-share by QR |\n| Battery dies in a day | ESP32 board, GPS and screen on | Turn off GPS on fixed nodes; use nRF52 for battery nodes |\n| Flasher can't find device | Charge-only cable, wrong browser | Use a data cable and Chrome or Edge |\n| Mesh slows to a crawl | Too many ROUTER nodes or high hop limits | Return to CLIENT and 3 hops |\n| App won't pair | Old pairing cached | Forget the device in phone Bluetooth settings and pair again |\n\n## 10. Common mistakes\n\n- Leaving family chat on the public **LongFast** default key.\n- Posting a channel QR code in a group chat or on social media.\n- Setting every node to **ROUTER** \"for better range.\" It does the opposite.\n- Raising hop limit to 7 to fix a range problem that really needs a higher antenna.\n- Buying an 868 MHz European version from an overseas seller.\n- Powering a node with no antenna attached.\n- Broadcasting exact home location on the public channel.\n- Expecting delivery like a cell phone; no plan for when a message fails.\n- Turning on ham mode without a license, or turning it on and wondering why nobody's messages decrypt.\n\n## 11. Worksheet\n\nRecord metadata only. Keys and QR codes stay in your password manager or on the devices.\n\n- Node short names and owners (initials): ____\n- Device model and firmware version per node: ____\n- Region / preset / hop limit confirmed (US / LONG_FAST / 3): ____\n- Family channel name and index: ____\n- Where the family channel key backup is stored: ____\n- Public channel added (yes/no) and position setting: ____\n- Base/relay node location, height and role: ____\n- Measured range direct (ft/mi) and via base node: ____\n- Last key rotation date: ____\n- Battery replacement or check date per node: ____\n\n## 12. Drills & self-test\n\n**Drill 1, the walk-out.** Two pocket nodes. Walk apart sending a numbered message every 0.25 mile. Note the last one delivered. Repeat with the base node on.\n\n**Drill 2, the dead-phone test.** Pretend phones are dead. Can anyone still read messages (screen node or T-Deck)? Who has the paper plan?\n\n**Drill 3, the lost-node drill.** Pretend one node was stolen. Generate a new family key, re-share by QR in person, and confirm the old node no longer reads family messages. Time it.\n\n**Self-test**\n1. What US band does Meshtastic use, and why is no license needed?\n2. What is the default hop limit, and what's the maximum?\n3. Why isn't the default LongFast channel private?\n4. Which role should most nodes use?\n5. What does ham mode do to encryption, and why?\n6. What part of every packet is never encrypted?\n7. Why are nRF52 boards preferred for solar nodes?\n\n**Answers**\n1. 902-928 MHz, under FCC Part 15 (§15.247): unlicensed devices may run up to 1 W conducted with up to 6 dBi antennas.\n2. 3 by default; 7 maximum.\n3. Its key (`AQ==`) is published, so anyone can decrypt it.\n4. CLIENT (or CLIENT_MUTE / CLIENT_BASE for specific placements).\n5. Turns it off; Part 97 prohibits messages encoded to obscure their meaning.\n6. The packet header, which relays need.\n7. They draw far less power than ESP32 boards, so small panels and batteries keep them running.\n\n## 13. Sources & review\n\nReviewed December 2026 against meshtastic.org documentation (encryption, configuration tips, LoRa, device roles, channels, range tests, web flasher), 47 CFR 15.247, the amateur rule on obscured messages, manufacturer and distributor price pages, and community power measurements. Update this chapter if: Meshtastic changes default roles, hop limits, presets or encryption (new firmware major versions), the FCC changes Part 15 rules for 902-928 MHz, ham-mode behavior changes, or listed hardware is discontinued or repriced.\n",
+    "sources": [
+      "https://meshtastic.org/docs/overview/encryption",
+      "https://meshtastic.org/docs/configuration/tips/",
+      "https://meshtastic.org/docs/settings/config/lora",
+      "https://meshtastic.org/docs/settings/config/device",
+      "https://meshtastic.org/docs/settings/config/channels",
+      "https://meshtastic.org/blog/choosing-the-right-device-role/",
+      "https://meshtastic.org/docs/overview/range-tests/",
+      "https://meshtastic.org/docs/getting-started/flashing-firmware/esp32/web-flasher/",
+      "https://meshtastic.org/docs/getting-started/initial-config/",
+      "https://meshtastic.org/docs/hardware/solar-powered/measure-power-consumption/",
+      "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-A/part-15/subpart-C/subject-group-ECFR2f2e5828339709e/section-15.247",
+      "https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97",
+      "https://ameridroid.com/collections/meshtastic",
+      "https://lilygo.cc/en-us/collections/lilygo-with-meshtastic",
+      "https://wiki.eastmesh.au/power/overview/",
+      "https://www.hackster.io/news/seeed-studio-s-sensecap-solar-node-p1-p1-pro-are-sub-90-solar-harvesting-meshtastic-nodes-b4cabffd13f1"
+    ],
+    "related": [
+      "gmrs-frs-family-radio",
+      "noaa-weather-radio-scanners",
+      "ham-radio-getting-started",
+      "home-emergency-plan-family",
+      "hurricane-flood-preparedness",
+      "home-backup-power",
+      "privacy-vs-security",
+      "threat-modeling"
+    ],
+    "summary": "Meshtastic turns cheap LoRa radios into an encrypted text mesh that works without cell service or internet, license-free in the US 902-928 MHz band under FCC Part 15. This chapter covers hardware and Dec 2026 prices, real range versus records, hops and roles, private channels (the default LongFast key is public), position privacy, solar relay nodes, setup with the app and web flasher, a family mesh plan, and licensed ham mode (no encryption).",
+    "tutorial": {
+      "objective": "Set up two Meshtastic nodes on a private family channel, protect your location, and measure real range with and without an elevated base node.",
+      "level": "Beginner to intermediate",
+      "duration": "1-3 hours",
+      "prerequisites": [
+        "Two or more US 915 MHz Meshtastic-supported nodes with antennas",
+        "Smartphones with Bluetooth and the Meshtastic app installed",
+        "A computer with Chrome or Edge if firmware needs flashing",
+        "A helper for the range test"
+      ],
+      "equipment": [
+        "Two or more Meshtastic nodes (e.g., SenseCAP T1000-E, RAK WisBlock, Heltec V4)",
+        "USB data cable",
+        "Optional: a third node for an attic, roof or mast",
+        "Printed Part 11 worksheet"
+      ],
+      "steps": [
+        {
+          "title": "Check the hardware",
+          "detail": "Confirm every node is a US 915 MHz version and its antenna is attached before power-on. Charge each node fully. You should see each device power up and show a logo, LED or node name."
+        },
+        {
+          "title": "Flash if needed",
+          "detail": "If a node has no Meshtastic firmware or is far out of date, plug it in with a data cable, open flasher.meshtastic.org in Chrome or Edge, pick the exact model and latest stable release, and flash. The node should reboot into Meshtastic."
+        },
+        {
+          "title": "Pair with the app",
+          "detail": "Open the Meshtastic app, find the node over Bluetooth, and pair using the PIN shown on its screen or its documented default. The app should show the node's settings and an empty or populated node list."
+        },
+        {
+          "title": "Set region and defaults",
+          "detail": "In LoRa settings choose Region US, preset LONG_FAST, hop limit 3. Leave role CLIENT. Save and let it reboot. An unset region means the node will not transmit."
+        },
+        {
+          "title": "Name nodes safely",
+          "detail": "Set a long and short name that do not include your full name, street or house number. Record the short name and owner initials on the worksheet."
+        },
+        {
+          "title": "Create the family channel",
+          "detail": "On one node, set channel index 0 to a short name with a random 256-bit key. Optionally add LongFast with the default key as a secondary channel. Do not screenshot or post the QR code."
+        },
+        {
+          "title": "Share by QR in person",
+          "detail": "Have each family member scan the channel QR code in person. Send a test message on the family channel; every family node should receive it with a delivery check."
+        },
+        {
+          "title": "Lock down position",
+          "detail": "Keep position on the private primary channel only. On the public channel turn position off or reduce precision. Leave OK to MQTT off. Confirm in settings that changes saved."
+        },
+        {
+          "title": "Measure direct range",
+          "detail": "Walk or drive apart, sending a numbered message every 0.25 mile. Record the last delivered message and distance. Expect roughly a mile or two at chest height in town."
+        },
+        {
+          "title": "Add a high base node",
+          "detail": "Place a third node in an attic, on a roof or on a mast, set role CLIENT_BASE and favorite your family nodes on it. Repeat the range walk and record the improvement and hop count."
+        }
+      ],
+      "practice_scenario": {
+        "prompt": "Your teen's node shows 'max retransmit reached' on messages to home from 3 miles away. Someone suggests setting every node to ROUTER and hop limit 7. What do you do instead?",
+        "expected_output": "Keep roles at CLIENT and hop limit at 3. The problem is coverage, not hops. Raise a node at home (attic, roof or mast) with a good antenna and set it to CLIENT_BASE with family nodes favorited, then retest. If a gap remains, add one well-placed relay node on high ground rather than changing everyone's settings."
+      },
+      "verification": [
+        "Every node shows Region US, LONG_FAST and hop limit 3",
+        "Family channel on index 0 uses a random key and all family nodes receive test messages",
+        "Position is off or reduced on any public channel; OK to MQTT is off",
+        "Direct and base-node range distances recorded on the worksheet",
+        "No channel key or QR code written on paper or posted online"
+      ],
+      "assessment": [
+        "Why is the default LongFast channel not private?",
+        "What happens to a message when its hop count reaches zero?",
+        "Which role should an attic node serving your own family use?",
+        "What does enabling licensed ham mode do to encryption?",
+        "Why might an MQTT connection be a privacy problem?",
+        "What should you do if a node holding your family key is stolen?"
+      ],
+      "answer_key": [
+        "It uses the published default key AQ==, so anyone can decrypt it.",
+        "It is processed but not rebroadcast any further.",
+        "CLIENT_BASE, with family nodes marked as favorites.",
+        "It turns encryption off, because Part 97 prohibits messages encoded to obscure their meaning.",
+        "Connecting to the public MQTT server may publish the locations of all nodes in your mesh to the internet.",
+        "Generate a new random family key and re-share it by QR in person to the remaining nodes."
+      ],
+      "safety_stop": "Stop if a seller's device is not the US 915 MHz version, if a lithium cell swells or gets hot while charging, or if mounting a node would put you near power lines or on a roof in wind or lightning. Do not enable ham mode without an amateur license.",
+      "next_steps": [
+        "Add voice backup: see gmrs-frs-family-radio",
+        "Power the base node through outages: see home-backup-power",
+        "Get a ham license to experiment with licensed mode: see ham-radio-getting-started"
+      ],
+      "worksheet": {
+        "fields": [
+          "Node short names and owners (initials): ____",
+          "Model and firmware version per node: ____",
+          "Region / preset / hop limit confirmed: ____",
+          "Family channel name and index: ____",
+          "Where the channel key backup is stored (not the key): ____",
+          "Public channel position setting: ____",
+          "Base node location, height and role: ____",
+          "Direct range measured: ____",
+          "Range via base node: ____",
+          "Last key rotation date: ____"
+        ]
+      },
+      "references": [
+        "https://meshtastic.org/docs/getting-started/flashing-firmware/esp32/web-flasher/",
+        "https://meshtastic.org/docs/getting-started/initial-config/",
+        "https://meshtastic.org/docs/configuration/tips/",
+        "https://meshtastic.org/docs/overview/encryption",
+        "https://meshtastic.org/docs/settings/config/channels"
+      ]
+    },
+    "time_sensitive": true,
+    "review_triggers": [
+      "Meshtastic major firmware release changes default roles, hop limit, presets or channel encryption",
+      "FCC amends 47 CFR 15.247 power or antenna rules for 902-928 MHz",
+      "Meshtastic changes licensed (ham) mode behavior or public MQTT defaults",
+      "Listed devices discontinued or prices move more than about 25%",
+      "New range record or official range guidance published by meshtastic.org"
+    ],
+    "field_guide_status": "field_guide_quality",
+    "field_guide_reviewed_on": "2026-12-13",
+    "images": [
+      {
+        "attachment": "assets/images/cards/meshtastic-off-grid-messaging.png",
+        "alt": "Quick-reference card for Meshtastic Off-Grid Texting: LoRa Mesh Hardware, Private Channels, Range Reality and a Family Setup: the guide's key numbers table and fast-path steps.",
+        "caption": "Meshtastic Off-Grid Texting: LoRa Mesh Hardware, Private Channels, Range Reality and a Family Setup: quick reference built from this guide's own tables. Verify prices and rules before acting.",
+        "credit": "Original quick-reference card created for Wayne's World After Dark",
+        "license": "Original artwork; project use",
+        "source": "Original quick-reference card created for Wayne's World After Dark"
+      }
+    ]
+  },
+  "noaa-weather-radio-scanners": {
+    "title": "NOAA Weather Radio, Emergency Alerts and Police/Fire Scanners: SAME Setup, Florida Scanner Law and Encryption Reality",
+    "category": "Amateur Radio / Family Radio",
+    "keywords": [
+      "noaa weather radio",
+      "weather alert radio",
+      "same code",
+      "how to program weather radio",
+      "county code weather radio",
+      "public alert certified",
+      "midland wr120",
+      "nws same lookup",
+      "162.550",
+      "weather radio frequencies",
+      "wireless emergency alerts",
+      "wea",
+      "emergency alert system",
+      "eas",
+      "police scanner",
+      "is a police scanner legal",
+      "florida scanner law",
+      "scanner in car florida",
+      "843.16",
+      "p25 scanner",
+      "encrypted police radio",
+      "radioreference",
+      "broadcastify",
+      "uniden sds100",
+      "trunking scanner",
+      "hurricane weather radio",
+      "marion county same code"
+    ],
+    "answer": "# NOAA Weather Radio, Emergency Alerts and Police/Fire Scanners\n\n> **Fast path (one hour, ~$50):**\n> - Buy a **Public Alert certified** SAME weather radio (Midland WR120 class, ~$50, Dec 2026). Put fresh AA batteries in it for backup.\n> - Look up your county's **6-digit SAME code** at weather.gov/nwr/counties or by calling **1-888-NWR-SAME (1-888-697-7263)**. Program it plus the transmitter listed for your county.\n> - On every phone, leave **Wireless Emergency Alerts** for imminent threats **on**.\n> - Before buying a scanner, check your county on **RadioReference**. Many Florida sheriff's offices are **100% encrypted**; no consumer scanner can decode them.\n> - In Florida, carrying a police-tuned scanner in a **vehicle or business** is a first-degree misdemeanor unless you fit an exception, such as holding a ham license (Fla. Stat. 843.16).\n>\n> **Who this is for / levels:** Beginner: Fast path, Parts 1, 5A-5B and 9. Intermediate: Parts 2-4, 6, 10 and the tutorial. Advanced: scanner technology and law (Parts 2, 5D, 8) and the drills.\n\n## 1. The big picture\n\nYou have three official ways to get warned, plus one way to listen in:\n\n| Channel | Reaches you via | Needs power/cell? | What it's for |\n|---|---|---|---|\n| NOAA Weather Radio (NWR) | Dedicated VHF radio | Batteries only | Wakes you at 3 a.m. for a tornado warning |\n| Wireless Emergency Alerts (WEA) | Your phone | A working cell tower | Imminent threats, AMBER, national alerts |\n| Emergency Alert System (EAS) | Broadcast radio, TV, cable | Station on air | Same alerts, broadcast |\n| Scanner | Radio or app | Batteries / internet | Hearing police, fire, EMS traffic as it happens |\n\nFEMA's **IPAWS** feeds authenticated alerts to phones (WEA), broadcasters (EAS) and NOAA Weather Radio, so the alerts overlap on purpose. You want at least two of them.\n\n**What a weather radio solves:** warnings that arrive when you're asleep, the power is out, or cell towers are down.\n\n**What a scanner solves:** situational awareness. It is **not** an alert system, and in many places the most interesting traffic is encrypted.\n\n**What none of these do:** tell you exactly what to do for your house. Pair them with `hurricane-flood-preparedness` and `home-emergency-plan-family`.\n\n## 2. How it actually works\n\n### NOAA Weather Radio\n- More than **1,000 transmitters** broadcast continuous weather and hazard information from the local National Weather Service office.\n- Seven frequencies: **162.400, 162.425, 162.450, 162.475, 162.500, 162.525, 162.550 MHz**.\n- Reliable reception typically extends about **40 miles** from a transmitter on level terrain.\n- An alert starts with a digital **SAME** header naming the event and the areas, then the **1050 Hz warning tone**, then the voice message, then a short digital end-of-message burst.\n\n**SAME code format.** Six digits: the first is **0** for a whole county (non-zero for part of a county), the next two are the **state**, the last three the **county**. Florida is 12, so Marion County is **012083**.\n\n### Wireless Emergency Alerts\n- Phone alerts of up to **360 characters** (older phones and networks get 90).\n- Classes: **National/Presidential**, **Imminent Threat**, **AMBER**, **Public Safety**, and an opt-in **Test** class.\n- You can turn off Imminent Threat and AMBER, but **not** National alerts.\n- WEA isn't a text message: it isn't blocked by messaging blocks and is designed not to be affected by network congestion. It still needs a working tower.\n\n### Scanners\n| Term | Plain meaning |\n|---|---|\n| Conventional | One agency, one frequency; any scanner that covers the band works |\n| Trunked | A system shares a pool of frequencies; a control channel assigns calls by \"talkgroup\" |\n| P25 Phase I / II | The common public-safety digital standard; Phase II needs a newer scanner |\n| DMR, NXDN, EDACS/ProVoice | Other digital systems; support varies by scanner |\n| Simulcast | Many towers send the same signal; cheap scanners garble it |\n| Encryption | Talkgroup scrambled with a key (often AES-256); no consumer scanner decodes it |\n\n**Digital is not the same as encrypted.** A P25 system can be fully clear; another can encrypt only SWAT talkgroups; another encrypts everything.\n\n## 3. Real-world numbers\n\n| Item | Number | Source / note |\n|---|---|---|\n| NWR frequencies | 7, from 162.400 to 162.550 MHz | NWS |\n| NWR coverage | ~40 mi radius, level terrain | NWS county coverage page |\n| NWR transmitter power | Commonly 300-1,000 W | NWS transmitter lists |\n| SAME code | 6 digits (0 + state + county) | NWS |\n| Warning tone | 1050 Hz | NWS |\n| Weekly alarm test (NWS Jacksonville transmitters) | Wednesdays 10 a.m.-noon, postponed in bad weather | NWS Jacksonville |\n| WEA message length | Up to 360 characters (90 on older devices) | FCC / FEMA |\n| Phone alerts you can't disable | National alerts | FCC |\n| Cellular phone bands on scanners | Blocked by law | 47 CFR 15.121 |\n| Florida scanner-in-vehicle penalty | First-degree misdemeanor | Fla. Stat. 843.16(4) |\n\n**Reality check: weather radio alarms.** With SAME set to your county only, you'll get far fewer false alarms than a radio set to \"all.\" With **no** county programmed, many radios alarm for every alert on that transmitter, which can cover several counties. People then unplug them. Program it right.\n\n**Reality check: scanners in 2026.** Based on RadioReference's Florida sheriff table (updated mid-2025), the sheriff's offices in Marion, Lake, Sumter, Citrus, Levy and Orange counties were listed as **100% encrypted**, while Alachua's was listed as clear and Hillsborough's dispatch as clear with some encrypted tactical talkgroups. Fire and EMS are often still clear. **Check before you buy.**\n\n## 4. Choosing your path\n\n| Need | Best tool | Approx. cost (Dec 2026) |\n|---|---|---|\n| Wake-up warnings at home | Public Alert SAME weather radio | ~$50-100 |\n| Warnings in the car or away | Phone WEA plus a portable weather radio | $0-60 |\n| Power-out listening and phone charging | Crank/solar radio with NOAA band | ~$60 |\n| Casual listening to local fire/EMS | Phone app (Broadcastify feeds) | Free to ~$15 per 6 months |\n| Reliable local scanning of clear P25 systems | Digital trunking scanner | ~$380-950 |\n| Hearing encrypted police | Nothing legal or practical | Don't try |\n\n**Weather radio features that matter** (NWS guidance): **SAME** and the **tone alarm** (both required for Public Alert), **battery backup** (required for Public Alert radios), **selectable alerts** so you can silence minor events, an **external antenna jack** for weak areas, and an **external device jack** for bed shakers or strobes if anyone in the house can't hear the alarm.\n\n**Apps vs radios for scanning.**\n- **Apps** stream someone else's scanner over the internet. Easy, cheap, often delayed, and they die when cell data dies.\n- **Radios** hear what's in range directly, no internet needed. They cost more and need programming for trunked systems.\n\n**When NOT to buy a scanner:** your county's police are fully encrypted and you mostly wanted police traffic; or you'd use it in a Florida vehicle and don't fit an exception (Part 8).\n\n## 5. Step-by-step\n\n### A. Program a SAME weather radio (20 minutes)\n1. Install AA backup batteries, then plug into AC power.\n2. Find your county on the NWS county coverage list (weather.gov/nwr/counties): note the **SAME code**, and the **transmitter call sign and frequency** listed for your county.\n3. On the radio, set the **channel** to that transmitter's frequency. Pick one listed for your county even if another station sounds louder. NWS warns not to program a station that isn't designated for your county: you won't get its alerts.\n4. Enter your county's **SAME code**. Add neighboring counties you care about (where you work, the kids' school). Most radios hold about 25.\n5. Set alert mode to **siren/tone** for warnings. Use selectable alerts to silence events you don't need.\n6. **What you should see:** the radio shows your code(s) and plays the station's voice broadcast when you press weather/snooze.\n\n### B. Verify it works (one week)\n1. Note the weekly test time for your NWS office. For NWS Jacksonville transmitters it's Wednesday, 10 a.m.-noon.\n2. During that window, the radio should sound or display a **test** message.\n3. If nothing: recheck the code and channel, move the radio near a window, extend the antenna, or try another transmitter listed for your county.\n4. Write the date on the worksheet. Repeat monthly.\n\n### C. Set up phone alerts (5 minutes per phone)\n1. Open notification settings, then Wireless Emergency Alerts.\n2. Turn on **Extreme/Imminent threat**, **Severe**, **Public Safety** and **AMBER** alerts.\n3. Check elderly relatives' phones too. Phones sometimes ship with alerts off or get them disabled during setup.\n\n### D. Research and program a scanner (1-3 hours)\n1. On **radioreference.com**, open your state, then your county. List the agencies you care about.\n2. For each, note: conventional or trunked, system type (P25 Phase I/II, DMR, EDACS), and **\"E\" or \"Enc\"** encryption flags on talkgroups.\n3. If what you want is encrypted, stop here. Use a free app for fire/EMS or skip it.\n4. Pick a scanner that supports **every system type** on your list (Part 7). Simulcast P25 areas need a True I/Q-class scanner for clean audio.\n5. Program by the scanner's built-in database (ZIP or GPS) or with software using a RadioReference Premium download.\n6. **What you should see:** talkgroup names (e.g., \"Fire Dispatch\") on screen as traffic plays.\n\n## 6. Worked example: Marion County, Florida\n\n**Weather radio.** The NWS Jacksonville county list shows **Marion County, SAME 012083**, served by four transmitters:\n\n| Transmitter | Call sign | Frequency | Power |\n|---|---|---|---|\n| Ocala | WWF-85 | 162.525 MHz | 300 W |\n| Gainesville | WXJ-60 | 162.475 MHz | 1,000 W |\n| Sumterville | KPS-505 | 162.500 MHz | 1,000 W |\n| Inverness | WWF-38 | 162.400 MHz | 300 W |\n\n**Decisions:**\n- Program **012083**. Add **012001** (Alachua) if someone works in Gainesville. Add any other county you drive into daily.\n- Set the channel to **162.525 (Ocala)**. If reception is weak at the house, try 162.475 (Gainesville) or 162.500 (Sumterville); all serve Marion.\n- Weekly test: Wednesdays 10 a.m.-noon from the Jacksonville-programmed transmitters. Write down whether it alarmed.\n\n**Scanner.** RadioReference's Florida sheriff table lists Marion County's sheriff's office on the county P25 Phase I system as **100% encrypted** (table updated June 2025). Florida's statewide SLERS system, used by the Florida Highway Patrol, was reported mostly encrypted, with EDACS sites converting to P25 starting August 2025.\n\n**Conclusion:** buying a $700 scanner mainly to hear the Marion sheriff makes no sense. Check fire, EMS, county services and nearby counties' talkgroups first. If some are clear and you want them, a P25 Phase II scanner is the minimum; if you only want occasional fire/EMS, a free app may be enough. And under Fla. Stat. 843.16, a scanner tuned to law enforcement frequencies stays **at home** unless you fit an exception.\n\n## 7. Gear, tools & costs\n\nPrices approx., **Dec 2026, verify before buying.**\n\n| Level | What | Approx. cost | Notes |\n|---|---|---|---|\n| 0 | Phone WEA on; NWS SAME lookup; Broadcastify free streams | $0 | Needs cell/data |\n| 1 | Midland WR120 Public Alert SAME radio | ~$40-50 | One per sleeping floor |\n| 1 | Midland ER40 crank/solar NOAA radio | ~$60 | Backup when power and batteries run low |\n| 2 | Midland WR400 deluxe SAME radio | ~$100 | Larger display, louder siren |\n| 2 | Uniden BCD436HP digital handheld | ~$380-500 | P25 Phase I/II; not True I/Q |\n| 3 | Whistler TRX-1 handheld | ~$600 | Adds NXDN and DMR without paid upgrades |\n| 3 | Uniden SDS100 / SDS150 handheld | ~$700 / ~$950 | True I/Q, best for simulcast |\n| 3 | Uniden SDS200 base/mobile | ~$700-810 | Dealer pre-programmed packages cost more |\n| Add-on | RadioReference Premium | ~$15 per 6 months | Programming downloads, Broadcastify archives |\n\n**Recurring costs:** AA batteries yearly for weather radio backup; scanner database updates (usually free); optional RadioReference Premium.\n\n**Placement:** one weather radio where you sleep, with the siren audible through a closed door. A second in the main living area. External antenna (an FM or VHF TV antenna works per NWS) if you're far from the transmitter.\n\n## 8. Safety, legal & limits\n\n**Federal law on listening.**\n- Intercepting radio communications from a governmental, law enforcement, civil defense or public safety system, including police and fire, **\"readily accessible to the general public\"** is not unlawful under the federal Wiretap Act (18 U.S.C. 2511(2)(g)(ii)(II)).\n- \"Readily accessible\" excludes **scrambled or encrypted** traffic (18 U.S.C. 2510(16)). Don't try to defeat encryption.\n- Section 705 of the Communications Act (47 U.S.C. 605) bars **using** intercepted communications for your own benefit. The FCC's example: listening to accident reports on a police channel, then sending your tow truck to the scene to get business.\n- Scanners must be **unable to receive cellular phone bands**, and modifying one to receive them counts as manufacturing prohibited equipment (47 CFR 15.121).\n\n**Florida: Fla. Stat. 843.16.** No person, firm or corporation may **install or transport** FM radio receiving equipment tuned to police, law enforcement or fire rescue frequencies in **any motor vehicle or business establishment**, except emergency vehicles, approved crime-watch vehicles and government facilities. Exceptions include **licensed amateur radio operators**, full-time news media, certified alarm contractors running central monitoring, off-duty sworn officers and emergency workers commuting, and certain government employees. Violation is a **first-degree misdemeanor** (penalties under ss. 775.082 and 775.083).\n- Using a scanner **at home** isn't covered by 843.16.\n- The statute is written about radio receiving equipment. It doesn't address phone streaming apps. Don't treat that silence as a legal shield.\n- **Escalation:** if you need a scanner in a vehicle for work and aren't sure an exception fits, ask an attorney before you drive with it. A ham Technician license (see `ham-radio-getting-started`) is the common lawful path for hobbyists.\n\n**Other states differ.** Several states restrict mobile scanners or scanner use during a crime. Check before traveling with one.\n\n**Don't self-dispatch.** Hearing a fire call is not an invitation to drive to it. You block roads and responders.\n\n## 9. Hurricane season setup\n\nThe Atlantic hurricane season runs June 1-November 30. Do this every May:\n\n- Replace weather radio backup batteries and run a test; confirm SAME codes are still in.\n- Add counties you might evacuate through or to, and any **marine zones** if you boat (SAME codes for marine zones are on NWS marine pages).\n- Charge or test the crank/solar radio; confirm it receives your NOAA station.\n- Write down **two** NWR transmitters that serve your county, in case one goes off the air. NWS lists each transmitter's status as Normal, Degraded or Out of Service.\n- Report a transmitter outage to NWS at nwroutage@noaa.gov or 1-888-886-1227.\n- Save your scanner's programming file and check RadioReference for system changes (Florida's statewide system is mid-conversion to P25).\n- Keep at least one alert path that doesn't depend on cell towers: the weather radio.\n\n**During the storm:** weather radio on battery, volume up, in the room where you'll shelter. Phones on low-power mode, WEA left on. Scanner or app for fire/EMS updates if you want them, but act on official warnings, not scanner chatter.\n\n## 10. Troubleshooting\n\n| Symptom | Likely cause | Fix |\n|---|---|---|\n| Weather radio never alarms on test day | Wrong code or channel; weak signal | Recheck SAME code; try another listed transmitter; move to window |\n| Alarms for counties far away | No county programmed / \"all\" mode | Program your SAME code(s) |\n| Static on weather band | Far from transmitter, indoors | Extend antenna; add external antenna |\n| Radio dead after power outage | Backup batteries missing or dead | Install fresh AAs; test yearly |\n| No WEA on one phone | Alerts disabled or phone not WEA-capable | Check notification settings; check carrier support |\n| Scanner shows talkgroup but no audio | Encrypted talkgroup | Lock it out; nothing to fix |\n| Choppy, robotic P25 audio | Simulcast distortion | True I/Q scanner; try another site; better antenna placement |\n| Scanner hears nothing on a system | Phase II on a Phase I scanner, wrong system type | Check RadioReference system type against scanner specs |\n\n## 11. Common mistakes\n\n- Buying a weather radio and never programming a SAME code.\n- No backup batteries, so the radio dies with the power.\n- Programming a louder station that isn't designated for your county.\n- Turning off all phone emergency alerts after one AMBER alert at night.\n- Buying an expensive scanner without checking whether local police are encrypted.\n- Driving around Florida with a police-tuned scanner without fitting an exception.\n- Treating scanner traffic as confirmed fact, or showing up at scenes.\n- Assuming \"digital\" means \"can't listen\" (or that any scanner handles any digital system).\n\n## 12. Worksheet\n\n- County name and SAME code: ____\n- Extra SAME codes programmed (work, school, family): ____\n- Primary NWR transmitter (call sign, frequency): ____\n- Backup NWR transmitter: ____\n- Weekly test day/time for your NWS office: ____\n- Last test heard (date): ____\n- Weather radio backup batteries replaced (date): ____\n- Phones with WEA verified on (names/initials): ____\n- Scanner model and system types it supports: ____\n- Local systems checked on RadioReference (clear / partly / fully encrypted): ____\n- Florida 843.16 exception applies to me? (which, or none): ____\n\n## 13. Drills & self-test\n\n**Drill 1, test Wednesday.** Be home during your office's weekly test window. Confirm every weather radio alarms or displays the test. Log it.\n\n**Drill 2, the dark-house drill.** Flip the main breaker for 10 minutes. Does the weather radio keep running on batteries? Can you find the crank radio in the dark?\n\n**Drill 3, the encryption check.** Pick three local agencies on RadioReference and classify each as clear, partly or fully encrypted. Compare to what your scanner or app actually plays.\n\n**Self-test**\n1. List the seven NWR frequencies' range.\n2. What does the first digit of a SAME code mean?\n3. Which WEA alerts can't be turned off?\n4. Is listening to unencrypted police radio legal under federal law?\n5. In Florida, where is a police-tuned scanner restricted?\n6. Why might a scanner show a talkgroup name but no audio?\n7. What tone does a weather radio sound before a warning?\n\n**Answers**\n1. 162.400-162.550 MHz in 25 kHz steps (seven channels).\n2. 0 means the whole county; non-zero means part of a county.\n3. National (Presidential) alerts.\n4. Yes, if it's readily accessible (not encrypted), but you may not use it for your own benefit or divulge it in prohibited ways.\n5. In motor vehicles and business establishments, unless an exception (e.g., ham license, news media) applies.\n6. The talkgroup is encrypted.\n7. The 1050 Hz warning alarm tone.\n\n## 14. Sources & review\n\nReviewed December 2026 against NWS NOAA Weather Radio pages (SAME use, county coverage, receivers, NWS Jacksonville transmitters and SAME list, NWR poster), FCC and FEMA WEA guidance, the FCC interception guide, 18 U.S.C. 2510-2511, 47 CFR 15.121, Fla. Stat. 843.16 (2026) and a Florida Attorney General opinion, RadioReference's Florida tables, and retailer/manufacturer prices. Update this chapter if: NWR frequencies, transmitters or test schedules change; WEA classes or character limits change; Florida amends 843.16; local agencies change encryption status; or listed products are discontinued or repriced.\n",
+    "sources": [
+      "https://www.weather.gov/nwr/usingsame",
+      "https://www.weather.gov/nwr/counties",
+      "https://weather.gov/dsb/nwr_receivers",
+      "https://www.weather.gov/jax/nwr_transmitters",
+      "https://www.weather.gov/jax/nwr_same",
+      "https://www.weather.gov/media/nwr/NWR_poster.pdf",
+      "https://www.weather.gov/media/dsb/NWR_Brochure_NOAA_PA_94062.pdf",
+      "https://www.fcc.gov/sites/default/files/Wireless_Emergency_Alerts_wea.pdf",
+      "https://fema.gov/node/496861",
+      "https://www.fcc.gov/node/240654",
+      "https://www.caloes.ca.gov/wp-content/uploads/Warning-Center/Documents/Attachment-E-Wireless-Emergency-Alerts-WEA-1.pdf",
+      "https://www.verizon.com/support/faqs/WirelessService/emergency_alerts_faq.html",
+      "https://Fcc.gov/sites/default/files/interception_and_divulgence_of_radio_communications.pdf",
+      "https://www.law.cornell.edu/uscode/html/uscode18/usc_sec_18_00002511----000-.html",
+      "https://www.govinfo.gov/link/uscode/18/2510",
+      "https://hallikainen.org/org/FCC/FccRules/2018/15/121",
+      "https://www.flsenate.gov/Laws/Statutes/2026/0843.16",
+      "https://myfloridalegal.com/node/3476",
+      "https://wiki.radioreference.com/index.php/Florida_Sheriff_Agencies",
+      "https://www.radioreference.com/db/sid/1678",
+      "https://www.radioreference.com",
+      "https://uniden.com/products/sds100",
+      "https://uniden.com/j8nfsi",
+      "https://www.scannermaster.com/Trunking-Police-Scanner-Radios-s/270.htm",
+      "https://www.target.com/s/weather+alert+radios+home"
+    ],
+    "related": [
+      "hurricane-flood-preparedness",
+      "home-emergency-plan-family",
+      "72-hour-emergency-kit",
+      "gmrs-frs-family-radio",
+      "meshtastic-off-grid-messaging",
+      "ham-radio-getting-started",
+      "outdoor-weather-lightning-safety",
+      "home-backup-power"
+    ],
+    "summary": "A Public Alert SAME weather radio programmed with your county's 6-digit code wakes you for warnings even with power and cell service out. This chapter covers NOAA Weather Radio frequencies and SAME programming, phone Wireless Emergency Alerts and EAS, and police/fire scanners: trunking, P25, encryption reality, apps vs radios, RadioReference, federal law and Florida's ban on police-tuned scanners in vehicles (Fla. Stat. 843.16). Gear tiers with Dec 2026 prices and a hurricane-season checklist.",
+    "tutorial": {
+      "objective": "Program a SAME weather radio for your county, verify it on test day, turn on phone alerts, and check what local scanner traffic is actually clear before buying a scanner.",
+      "level": "Beginner",
+      "duration": "1-2 hours plus one weekly test window",
+      "prerequisites": [
+        "A SAME-capable NOAA weather radio (Public Alert certified preferred)",
+        "Fresh backup batteries for the radio",
+        "Internet access to weather.gov and radioreference.com, or a phone for 1-888-NWR-SAME"
+      ],
+      "equipment": [
+        "SAME weather radio with manual",
+        "AA batteries",
+        "Household phones",
+        "Printed Part 12 worksheet"
+      ],
+      "steps": [
+        {
+          "title": "Look up your codes",
+          "detail": "Open the NWS county coverage list (weather.gov/nwr/counties) or call 1-888-697-7263. Write down your county's 6-digit SAME code and every transmitter listed for your county, with call sign and frequency."
+        },
+        {
+          "title": "Power the radio",
+          "detail": "Install fresh AA backup batteries, then plug the radio into AC power. You should see the display light up and the clock or standby screen."
+        },
+        {
+          "title": "Set the channel",
+          "detail": "Select the frequency of a transmitter listed for your county, starting with the closest. Press weather or snooze to listen. You should hear the continuous NWS voice broadcast clearly. If it's noisy, try the next listed transmitter."
+        },
+        {
+          "title": "Enter SAME codes",
+          "detail": "Follow the manual to enter your county code, then add codes for work, school or family counties. The display should list each code. Do not leave the radio in all-alerts mode."
+        },
+        {
+          "title": "Choose alert behavior",
+          "detail": "Set warnings to siren or tone. Use selectable alerts to silence events you don't need. Place the radio where the siren is audible from bedrooms with doors closed."
+        },
+        {
+          "title": "Verify on test day",
+          "detail": "Be home during your NWS office's weekly test window (Wednesdays 10 a.m.-noon for NWS Jacksonville transmitters). The radio should alarm or display a test. If not, recheck code, channel and placement."
+        },
+        {
+          "title": "Turn on phone alerts",
+          "detail": "On each household phone open notification settings, then Wireless Emergency Alerts, and enable extreme/imminent, severe, public safety and AMBER alerts. Check older relatives' phones too."
+        },
+        {
+          "title": "Check local scanner traffic",
+          "detail": "On radioreference.com open your county. For each agency, note system type (P25 Phase I/II, DMR, EDACS) and any encryption flags. Mark each as clear, partly or fully encrypted on the worksheet."
+        },
+        {
+          "title": "Decide on scanner gear",
+          "detail": "If what you want is encrypted, stop: use an app for clear fire/EMS or skip it. If it's clear, choose a scanner supporting every system type on your list. In Florida, plan to keep a police-tuned scanner at home unless an 843.16 exception applies."
+        },
+        {
+          "title": "Log and schedule",
+          "detail": "Fill in the worksheet. Set reminders: monthly test-day check, yearly battery swap in May before hurricane season, and a yearly RadioReference re-check."
+        }
+      ],
+      "practice_scenario": {
+        "prompt": "Your neighbor's weather radio goes off for every storm in three counties, so they unplugged it. What do you change?",
+        "expected_output": "Program their own county's SAME code (and only the extra counties they care about) instead of all-alerts mode, set the channel to a transmitter listed for their county, use selectable alerts to silence minor events, put backup batteries in, plug it back in, and verify it on the next weekly test."
+      },
+      "verification": [
+        "Radio displays your county SAME code and any extra codes",
+        "Radio alarmed or displayed the weekly test",
+        "Radio keeps running on batteries with AC unplugged",
+        "WEA alerts confirmed on for every household phone",
+        "Local agencies classified clear, partly or fully encrypted on the worksheet"
+      ],
+      "assessment": [
+        "What is a SAME code and where do you get yours?",
+        "Why shouldn't you program a louder station that isn't listed for your county?",
+        "Which WEA alerts can't be turned off?",
+        "When is listening to police radio legal under federal law?",
+        "What does Fla. Stat. 843.16 restrict, and name one exception?",
+        "What does it mean when a scanner shows a talkgroup but plays no audio?"
+      ],
+      "answer_key": [
+        "A 6-digit county code (0 + state + county) for SAME radios; from weather.gov/nwr/counties or 1-888-NWR-SAME.",
+        "That station may not carry alerts for your county, so you'd miss warnings.",
+        "National (Presidential) alerts.",
+        "When the traffic is readily accessible (not encrypted); you still may not use it for your own benefit.",
+        "Installing or transporting police-tuned radio receivers in vehicles or businesses; licensed amateur operators are exempt (also news media, alarm contractors and others).",
+        "The talkgroup is encrypted; no consumer scanner can decode it."
+      ],
+      "safety_stop": "Stop if you're tempted to modify a scanner for cellular bands or try to defeat encryption (both illegal), or if you'd carry a police-tuned scanner in a Florida vehicle without a clear 843.16 exception; ask an attorney first. Never go to scenes you hear on a scanner.",
+      "next_steps": [
+        "Build the family storm plan: see hurricane-flood-preparedness",
+        "Add two-way family radio: see gmrs-frs-family-radio",
+        "Get a ham license for lawful mobile scanning in Florida and more: see ham-radio-getting-started"
+      ],
+      "worksheet": {
+        "fields": [
+          "County and SAME code: ____",
+          "Extra SAME codes: ____",
+          "Primary NWR transmitter (call sign, frequency): ____",
+          "Backup NWR transmitter: ____",
+          "Weekly test day/time: ____",
+          "Last test heard (date): ____",
+          "Backup batteries replaced (date): ____",
+          "Phones with WEA verified: ____",
+          "Local agencies and encryption status: ____",
+          "Scanner model and supported system types: ____"
+        ]
+      },
+      "references": [
+        "https://www.weather.gov/nwr/usingsame",
+        "https://www.weather.gov/nwr/counties",
+        "https://weather.gov/dsb/nwr_receivers",
+        "https://www.fcc.gov/sites/default/files/Wireless_Emergency_Alerts_wea.pdf",
+        "https://www.flsenate.gov/Laws/Statutes/2026/0843.16",
+        "https://www.radioreference.com"
+      ]
+    },
+    "time_sensitive": true,
+    "review_triggers": [
+      "NWS changes NWR frequencies, Marion-area transmitters, SAME lookup tools or weekly test schedules",
+      "FCC or FEMA change WEA alert classes, opt-out rules or message length",
+      "Florida amends Fla. Stat. 843.16 or federal interception law changes",
+      "Local agencies (Marion County, SLERS P25 conversion) change encryption status",
+      "Listed weather radios or scanners discontinued or prices move more than about 25%"
+    ],
+    "field_guide_status": "field_guide_quality",
+    "field_guide_reviewed_on": "2026-12-13",
+    "images": [
+      {
+        "attachment": "assets/images/cards/noaa-weather-radio-scanners.png",
+        "alt": "Quick-reference card for NOAA Weather Radio, Emergency Alerts and Police/Fire Scanners: SAME Setup, Florida Scanner Law and Encryption Reality: the guide's key numbers table and fast-path steps.",
+        "caption": "NOAA Weather Radio, Emergency Alerts and Police/Fire Scanners: SAME Setup, Florida Scanner Law and Encryption Reality: quick reference built from this guide's own tables. Verify prices and rules before acting.",
+        "credit": "Original quick-reference card created for Wayne's World After Dark",
+        "license": "Original artwork; project use",
+        "source": "Original quick-reference card created for Wayne's World After Dark"
+      }
+    ]
   }
 }

@@ -125,6 +125,14 @@
         {
           "key": "gmrs-frs-family-radio",
           "title": "FRS, GMRS, MURS and CB: Family Radio Licenses, Power Limits, Repeaters, Real Range and a Family Comms Plan"
+        },
+        {
+          "key": "meshtastic-off-grid-messaging",
+          "title": "Meshtastic Off-Grid Texting: LoRa Mesh Hardware, Private Channels, Range Reality and a Family Setup"
+        },
+        {
+          "key": "noaa-weather-radio-scanners",
+          "title": "NOAA Weather Radio, Emergency Alerts and Police/Fire Scanners: SAME Setup, Florida Scanner Law and Encryption Reality"
         }
       ],
       "university_courses": [
