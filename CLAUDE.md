@@ -5,7 +5,7 @@ discord.py 2.x, Python 3.11+. Runs 24/7 on an Oracle Cloud Always Free ARM serve
 or on Wayne's Windows PC with `python bot.py`.
 
 ## Layout
-- `bot.py` — commands (/genius, /genius-search, /academy, /genius-reload, /genius-gaps, /genius-check),
+- `bot.py` — commands (/genius, /genius-search, /academy, /genius-help, /genius-reload, /genius-gaps, /genius-check),
   search (exact → keyword → semantic → lexical), embeds/views, passive replies, security monitor wiring.
 - `ai_answer.py` — free hosted AI answers: Gemini models → Groq → Gemma failover, grounding check,
   limits, cache. Same model chain as punkgenius84/xrp-intelligence-feed (`intelligence/llm/hosted.py`).

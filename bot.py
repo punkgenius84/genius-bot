@@ -2353,6 +2353,68 @@ async def academy(interaction: discord.Interaction):
 # Learning, tutorials, and resources are intentionally accessed through /academy.
 
 
+def build_help_embed(include_mod: bool = False) -> discord.Embed:
+    """Plain-English directions for members; moderator tools are listed only for moderators."""
+    topics = sum(1 for entry in genius_db.values() if "redirect_to" not in entry)
+    embed = discord.Embed(
+        title="How to use Genius Bot",
+        description=(
+            f"Genius is the server's field-guide library: **{topics} guides** on XRP and crypto, markets, "
+            "security, money and LLCs, radio, preparedness and more. Everything it sends you with a slash "
+            "command is private: only you see it."
+        ),
+        color=discord.Color.blurple(),
+    )
+    embed.add_field(name="❓ Ask a question: /genius", value=(
+        "Type `/genius` and your question in plain words, e.g. `/genius how do I freeze my credit`.\n"
+        "• Name a topic and you get that guide.\n"
+        "• Ask a real question and you get a short AI answer written **only from the guides**, with the "
+        "guides it used listed underneath. Tap **Read the full guide** to go deeper.\n"
+        "• AI answers have a small daily limit per person; if you hit it, you still get the guide."
+    ), inline=False)
+    embed.add_field(name="📚 Browse and learn: /academy", value=(
+        "Pick a subject, then a topic, then choose:\n"
+        "• **Learn**: the full field guide, with a menu to jump between sections.\n"
+        "• **Tutorial**: a hands-on walkthrough with steps, a worksheet and a self-test with answers.\n"
+        "• **Resources**: hand-picked official links.\n"
+        "• **Subject Guide**: the overview for that whole subject."
+    ), inline=False)
+    embed.add_field(name="🔎 Search by keyword: /genius-search", value=(
+        "Lists the closest matching guides, e.g. `/genius-search gmrs` or `/genius-search liquidation`."
+    ), inline=False)
+    embed.add_field(name="💬 In chat", value=(
+        "• **@mention Genius Bot** or **reply to one of its messages** to ask it something in the channel.\n"
+        "• It also answers some clear questions in chat on its own, and may post a short correction "
+        "when a claim contradicts the guides. It keeps cooldowns so it doesn't flood channels."
+    ), inline=False)
+    embed.add_field(name="🔐 Stay safe", value=(
+        "• **Never post a seed phrase, secret numbers or private key** anywhere in Discord, not even "
+        "in a DM. Genius deletes them on sight and alerts the mods.\n"
+        "• No real admin or mod will ever DM you first asking for wallet info, or to \"validate\" or "
+        "\"sync\" a wallet. That's a scam every time.\n"
+        "• If you already posted a real seed, move your funds to a brand-new wallet right away."
+    ), inline=False)
+    embed.add_field(name="💡 Good to know", value=(
+        "Guides are educational, not financial, legal or medical advice. They cite their sources and "
+        "carry a review date. Missing a topic? Ask anyway: questions Genius can't answer help the mods "
+        "decide what to write next."
+    ), inline=False)
+    if include_mod:
+        embed.add_field(name="🛠️ Moderators", value=(
+            "`/genius-check`: live health check (AI, images, security monitor).\n"
+            "`/genius-gaps`: recent questions Genius couldn't answer.\n"
+            "`/genius-reload`: reload the guides after an update (also clears cached AI answers)."
+        ), inline=False)
+    embed.set_footer(text="Tip: start with /academy if you just want to explore.")
+    return embed
+
+
+@bot.tree.command(name="genius-help", description="How to use Genius Bot: commands, buttons and safety tips")
+async def genius_help(interaction: discord.Interaction):
+    await interaction.response.send_message(
+        embed=build_help_embed(include_mod=can_manage_genius(interaction)), ephemeral=True)
+
+
 # ============================================================
 # AUTOCOMPLETE
 # ============================================================

@@ -47,7 +47,8 @@ All structured learning is accessed through `/academy`; direct questions use `/g
 | `/genius question:` | Ask a question; autocomplete suggests topic titles |
 | `/genius-search query:` | Search and show ranked matches |
 | `/academy` | The single learning interface: browse subjects and topics, then open the lesson, tutorial, or curated resources |
-| `/genius-reload` | Reload knowledge; requires Manage Server or the configured moderator role |
+| `/genius-help` | Directions for members: every command, the guide buttons, chat replies and safety tips (moderators also see the mod tools). Private reply |
+| `/genius-reload` | Reload knowledge (also clears cached AI answers); requires Manage Server or the configured moderator role |
 | `/genius-gaps` | Moderators: recent questions Genius couldn't answer (when gap logging is on) |
 | `/genius-check` | Moderators: live health check of AI answers, topic images and the security monitor (`test_ai:True` asks the AI one real question; `show_images:True` previews every image topic) |
 

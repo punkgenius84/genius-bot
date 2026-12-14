@@ -1,3 +1,9 @@
+## Part 2.2 — 2026-12-14
+
+- **New `/genius-help` command.** A private card with plain-English directions for members: how to ask, browse, search, use the guide buttons, talk to the bot in chat, and stay safe with seed phrases. Moderators also see their three tools. No pings. Two new tests make sure it fits Discord's limits and lists every member command.
+- The bot's own guides (command sync, secure bot build) now say 7 slash commands.
+- 505 tests.
+
 ## Part 2.1.1 — 2026-12-14
 
 - **Fed & Treasury guide:** new section "When yields rise and the dollar falls": term premium, selling of US assets, import-driven inflation, the April 2025 example, and how to tell it apart from normal Fed-cut moves. Added search phrases (bond yields, weak dollar, term premium, treasury yields), so questions like "why do bond yields rise when the dollar weakens" reach this guide and the AI gets it as context.

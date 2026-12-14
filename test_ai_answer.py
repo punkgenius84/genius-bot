@@ -526,3 +526,37 @@ def test_genius_reload_clears_cached_ai_answers(gbot):
     interaction = FakeInteraction(mod=True)
     run(b.genius_reload.callback(interaction))
     assert b.ai_cache.get("why do bond yields rise") is None
+
+
+def test_genius_help_fits_discord_and_covers_every_command(gbot):
+    b = gbot.bot
+    member, mod = b.build_help_embed(False), b.build_help_embed(True)
+    for embed in (member, mod):
+        assert len(embed) <= 6000 and len(embed.fields) <= 25
+        assert all(len(f.value) <= 1024 and len(f.name) <= 256 for f in embed.fields)
+    member_text = " ".join(f.value + f.name for f in member.fields)
+    mod_text = " ".join(f.value + f.name for f in mod.fields)
+    names = {c.name for c in b.bot.tree.get_commands()}
+    assert "genius-help" in names
+    mod_only = {"genius-check", "genius-gaps", "genius-reload"}
+    for name in names - mod_only - {"genius-help"}:
+        assert f"/{name}" in member_text, name
+    for name in mod_only:
+        assert f"/{name}" not in member_text and f"/{name}" in mod_text, name
+    assert "seed phrase" in member_text
+
+
+def test_genius_help_reply_is_private_and_never_pings(gbot):
+    b = gbot.bot
+    sent = {}
+
+    class Resp:
+        async def send_message(self, **kw):
+            sent.update(kw)
+
+    interaction = FakeInteraction(mod=False)
+    interaction.response = Resp()
+    run(b.genius_help.callback(interaction))
+    assert sent["ephemeral"] is True and sent["embed"].title == "How to use Genius Bot"
+    assert "🛠️ Moderators" not in [f.name for f in sent["embed"].fields]
+    assert b.bot.allowed_mentions.everyone is False and b.bot.allowed_mentions.roles is False
