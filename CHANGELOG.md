@@ -1,3 +1,8 @@
+## Part 2.2.1 — 2026-12-14
+
+- The repo `punkgenius84/genius-bot` is now public. The `genius-bot-github` and `github-hosting` guides now say so, and their advice matches a public repo: free secret scanning and push protection, no deploy key needed to pull, and what "no license" means.
+- History audit before going public: no `.env`, keys, tokens, webhooks, server IDs or real email addresses in any commit.
+
 ## Part 2.2 — 2026-12-14
 
 - **New `/genius-help` command.** A private card with plain-English directions for members: how to ask, browse, search, use the guide buttons, talk to the bot in chat, and stay safe with seed phrases. Moderators also see their three tools. No pings. Two new tests make sure it fits Discord's limits and lists every member command.
