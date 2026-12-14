@@ -489,6 +489,10 @@
     {
       "query": "wireguard kill switch on flint 2",
       "expected_key": "router-vpn-kill-switch"
+    },
+    {
+      "query": "why do bond yields rise when the dollar weakens",
+      "expected_key": "fed-treasury-macro-basics"
     }
   ],
   "negative": [
