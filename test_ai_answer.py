@@ -511,3 +511,18 @@ def test_gap_log_never_records_a_wallet_secret(gbot, monkeypatch, tmp_path):
     assert not log.exists()
     assert b.record_unanswered_question("how do GMRS radios work for family comms?", 1, 2) is True
     assert "GMRS" in log.read_text()
+
+
+def test_answer_cache_clear_drops_everything():
+    cache = ai_answer.AnswerCache()
+    cache.put("q", "old answer")
+    cache.clear()
+    assert cache.get("q") is None
+
+
+def test_genius_reload_clears_cached_ai_answers(gbot):
+    b = gbot.bot
+    b.ai_cache.put("why do bond yields rise", "stale")
+    interaction = FakeInteraction(mod=True)
+    run(b.genius_reload.callback(interaction))
+    assert b.ai_cache.get("why do bond yields rise") is None

@@ -398,6 +398,9 @@ class AnswerCache:
         self._items.move_to_end(key)
         return answer
 
+    def clear(self):
+        self._items.clear()
+
     def put(self, key: str, answer: AIAnswer):
         self._items[key] = (self._clock(), answer)
         self._items.move_to_end(key)

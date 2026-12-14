@@ -1,7 +1,8 @@
 ## Part 2.1.1 — 2026-12-14
 
 - **Fed & Treasury guide:** new section "When yields rise and the dollar falls": term premium, selling of US assets, import-driven inflation, the April 2025 example, and how to tell it apart from normal Fed-cut moves. Added search phrases (bond yields, weak dollar, term premium, treasury yields), so questions like "why do bond yields rise when the dollar weakens" reach this guide and the AI gets it as context.
-- New search regression case. 501 tests.
+- **`/genius-reload` now clears cached AI answers**, so answers written from old chapter text don't linger for up to 6 hours after a knowledge update. Two new tests.
+- New search regression case. 503 tests.
 
 ## Part 2.1 — 2026-12-14
 

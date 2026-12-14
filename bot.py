@@ -2485,6 +2485,7 @@ async def genius_reload(
         load_academy_guides()
 
         await asyncio.to_thread(build_semantic_index)
+        ai_cache.clear()  # answers were written from the old chapters
 
         await interaction.followup.send(
             f"Genius reloaded successfully. "

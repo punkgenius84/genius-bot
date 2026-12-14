@@ -17,7 +17,7 @@
     "academy_guides": 15
   },
   "sha256": {
-    "bot.py": "cade3c6c57164d05098e8fa4dbfc9b59163a02da66014487d5bce323e6193c52",
+    "bot.py": "f631381f9b7846eb922f9d1d7094c5f167743400ea1ffbb0bfda37d060c2a723",
     "security_monitor.py": "8e29d7733225adaa879c6e9c3a10f289926118591f6bc9b09eeb19b7313d4496",
     "preflight.py": "de849a02b6953ffc260c49011c586bba398a52446a42211c577db3a00cbef4e5",
     "check_resources.py": "77c57e557b208229e36f0b7902b10e4002591d41f3b9ecdc4744e704cee96d9a",
