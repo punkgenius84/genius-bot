@@ -19,7 +19,17 @@
 - **`/genius-test` (new command):** a private multiple-choice placement test for Electronics (16 questions, 4 levels) or Survival (12 questions, 3 levels). It scores each level, places the member at the highest level they pass in order (70% pass mark), lists what to review, and opens the recommended guides. Answers live only in the Discord view; nothing is saved or sent anywhere. Questions are in `placement_tests.json`; scoring is in `placement_test.py`. If the file is missing or broken, only `/genius-test` turns off.
 - `/genius-help`, the `/academy` welcome text and the bot's own command guides now list `/genius-test` (8 slash commands).
 - New Academy guide for Electronics; the menu now has 17 groups. The Outdoor Skills guide's study map lists the new survival lessons.
-- 36 new search regression cases; 10 new placement tests. 551 tests.
+- 36 new search regression cases; 10 new placement tests. 597 tests (with the airdrop scam update).
+
+## Security update — 2026-12-15: airdrop scam protection
+
+**The security monitor now catches airdrop and giveaway scams and bans the new members who post them.**
+
+- **What it catches:** a "claim free XRP", "airdrop is live", "free 5000 XRP giveaway" or "you're eligible" lure paired with a link, Discord invite, "DM me", Telegram or WhatsApp contact, or @everyone; "connect/validate/sync your wallet" bait; and "send 100 XRP, get 200 back" or "double your XRP" giveaways.
+- **What it leaves alone:** normal airdrop talk ("when is the Flare airdrop?", airdrop taxes), warnings ("beware of fake airdrop links", "PSA: scam link going around"), and links to official sites (xrpl.org, ripple.com, xaman.app, flare.network, explorers). A look-alike such as `xrpl.org.claim-airdrop.com` still counts as a scam link.
+- **What it does:** deletes the message, DMs the author, posts an airdrop safety note in the channel, alerts moderators (now with how long the member has been in the server), and bans members who joined in the last 7 days, also removing their last hour of messages. Older members are deleted and warned but not banned; the alert says so. Moderators are never banned. A member checking a link ("is this airdrop site real?") stays up and only goes to moderators.
+- **Settings:** `SECURITY_BAN_SCAMMERS`, `SECURITY_BAN_CATEGORIES`, `SECURITY_BAN_MAX_MEMBER_DAYS`, `SECURITY_BAN_DELETE_MESSAGE_HOURS` (see `.env.example`). The bot needs the **Ban Members** permission, with its role above member roles.
+- Detection still runs locally; no message text leaves the server.
 
 ## Part 2.3 — 2026-12-14
 

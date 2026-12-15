@@ -11,7 +11,8 @@ or on Wayne's Windows PC with `python bot.py`.
   limits, cache. Same model chain as punkgenius84/xrp-intelligence-feed (`intelligence/llm/hosted.py`).
 - `placement_test.py` + `placement_tests.json` — /genius-test placement tests (Electronics 4 levels, Survival 3 levels):
   load, validate and score. Missing or broken file only turns /genius-test off.
-- `security_monitor.py` — detects posted wallet secrets and wallet/account solicitations. Runs locally only.
+- `security_monitor.py` — detects posted wallet secrets, wallet/account solicitations and airdrop/giveaway scams.
+  Runs locally only. bot.py deletes, DMs, alerts mods and can ban new members who post scams (SECURITY_BAN_*).
 - `genius_data.json` — 290 field-guide chapters + 90 redirects. Chapters follow FIELD_GUIDE_CHAPTER_SPEC.md
   and FIELD_GUIDE_QUALITY_STANDARD.md (direct field-manual style, tables, real numbers, sources).
 - `build_docs.py` — regenerates README snapshot, audits, registers and MANIFEST.json. A test fails on drift.

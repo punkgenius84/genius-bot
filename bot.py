@@ -117,6 +117,21 @@ try:
 except ValueError:
     SECURITY_WARNING_COOLDOWN = 600
 SECURITY_EVENT_LOG = os.getenv("SECURITY_EVENT_LOG", "security_events.jsonl").strip()
+# Ban members who post scams (airdrop/giveaway scams by default). Only members who joined within
+# SECURITY_BAN_MAX_MEMBER_DAYS are banned (0 = any member); older members are deleted, warned and alerted.
+# Moderators are never banned. Needs the bot's Ban Members permission.
+SECURITY_BAN_SCAMMERS = _env_bool("SECURITY_BAN_SCAMMERS", True)
+SECURITY_BAN_CATEGORIES = frozenset(
+    c.strip() for c in os.getenv("SECURITY_BAN_CATEGORIES", "airdrop_scam").split(",") if c.strip())
+try:
+    SECURITY_BAN_MAX_MEMBER_DAYS = max(0, int(os.getenv("SECURITY_BAN_MAX_MEMBER_DAYS", "7")))
+except ValueError:
+    SECURITY_BAN_MAX_MEMBER_DAYS = 7
+try:
+    # Also removes the banned member's other messages from this many recent hours (Discord allows up to 168).
+    SECURITY_BAN_DELETE_MESSAGE_HOURS = min(168, max(0, int(os.getenv("SECURITY_BAN_DELETE_MESSAGE_HOURS", "1"))))
+except ValueError:
+    SECURITY_BAN_DELETE_MESSAGE_HOURS = 1
 AUTO_REPLY_CHANNEL_DENYLIST = _parse_id_set(os.getenv("AUTO_REPLY_CHANNEL_DENYLIST", ""))
 try:
     PASSIVE_CHANNEL_COOLDOWN = max(0, int(os.getenv("PASSIVE_CHANNEL_COOLDOWN", "90")))
@@ -3041,6 +3056,33 @@ def _log_security_event(record: dict) -> None:
         print(f"[SECURITY] could not write event log: {exc}")
 
 
+def _member_days(member) -> Optional[float]:
+    joined = getattr(member, "joined_at", None)
+    if joined is None:
+        return None
+    if joined.tzinfo is None:
+        joined = joined.replace(tzinfo=timezone.utc)
+    return max(0.0, (datetime.now(timezone.utc) - joined).total_seconds() / 86400)
+
+
+def security_ban_decision(result, member, is_mod: bool) -> tuple[bool, str]:
+    """Whether to ban the author of a flagged message, and why (shown to moderators)."""
+    banned_cats = [f.category for f in result.findings
+                   if f.category in SECURITY_BAN_CATEGORIES and f.severity in {"critical", "high"}]
+    if not SECURITY_BAN_SCAMMERS or not banned_cats:
+        return False, ""
+    if is_mod:
+        return False, "not banned: moderator"
+    if SECURITY_BAN_MAX_MEMBER_DAYS == 0:
+        return True, "banned"
+    days = _member_days(member)
+    if days is None:
+        return False, "not banned: join date unknown, ban by hand if needed"
+    if days > SECURITY_BAN_MAX_MEMBER_DAYS:
+        return False, f"not banned: member for {int(days)} days (auto-ban is for members under {SECURITY_BAN_MAX_MEMBER_DAYS} days), ban by hand if needed"
+    return True, "banned"
+
+
 async def run_security_monitor(message: discord.Message, *, edited: bool = False) -> bool:
     """Scan a guild message. Returns True when the message was removed (stop further handling)."""
     if not SECURITY_MONITOR_ENABLED or not message.guild or message.author.bot:
@@ -3097,22 +3139,42 @@ async def run_security_monitor(message: discord.Message, *, edited: bool = False
                 actions.append("already deleted")
             except discord.HTTPException as exc:
                 actions.append(f"delete failed ({exc.status})")
+        will_ban, ban_note = security_ban_decision(result, message.author, is_mod)
         if SECURITY_DM_AUTHORS:
+            # The warning goes out before any ban: after a ban the bot can no longer DM them.
             try:
-                await message.author.send(security_monitor.solicitation_dm(result.categories, message.guild.name, deleted))
+                await message.author.send(security_monitor.solicitation_dm(result.categories, message.guild.name, deleted,
+                                                                           banned=will_ban))
                 actions.append("author warned by DM")
             except (discord.Forbidden, discord.HTTPException):
                 actions.append("DM to author failed (DMs closed)")
+        if will_ban:
+            ban = getattr(message.guild, "ban", None)
+            try:
+                if ban is None:
+                    raise AttributeError("guild has no ban()")
+                await ban(message.author, reason=("Genius Bot: " + ", ".join(labels))[:500],
+                          delete_message_seconds=SECURITY_BAN_DELETE_MESSAGE_HOURS * 3600)
+                deleted = deleted or SECURITY_BAN_DELETE_MESSAGE_HOURS > 0
+                actions.append("member banned" + (f" (their last {SECURITY_BAN_DELETE_MESSAGE_HOURS}h of messages removed)"
+                                                  if SECURITY_BAN_DELETE_MESSAGE_HOURS else ""))
+            except discord.Forbidden:
+                actions.append("could NOT ban (bot lacks Ban Members, or their role is above the bot's)")
+            except (discord.HTTPException, AttributeError) as exc:
+                actions.append(f"ban failed ({getattr(exc, 'status', type(exc).__name__)})")
+        elif ban_note:
+            actions.append(ban_note)
         if SECURITY_PUBLIC_WARNINGS:
             now = discord.utils.utcnow().timestamp()
             warn_key = (message.guild.id, message.channel.id, tuple(result.categories))
             if now - last_security_warning.get(warn_key, 0) >= SECURITY_WARNING_COOLDOWN:
                 try:
                     if deleted:
-                        await message.channel.send("🛡️ A message was removed by Genius Bot.\n" + security_monitor.PUBLIC_WARNING,
+                        await message.channel.send(security_monitor.public_warning(result.categories, deleted=True),
                                                    allowed_mentions=discord.AllowedMentions.none())
                     else:
-                        await message.reply(security_monitor.PUBLIC_WARNING, mention_author=False)
+                        await message.reply(security_monitor.public_warning(result.categories, deleted=False),
+                                            mention_author=False)
                     last_security_warning[warn_key] = now
                     actions.append("public safety note posted")
                 except discord.HTTPException:
@@ -3138,6 +3200,10 @@ async def run_security_monitor(message: discord.Message, *, edited: bool = False
                               description="\n".join(f"• {label}" for label in labels)[:1000], color=color)
         embed.add_field(name="Member", value=f"{message.author.mention} (`{message.author.id}`)", inline=True)
         embed.add_field(name="Channel", value=getattr(message.channel, "mention", "?"), inline=True)
+        member_days = _member_days(message.author)
+        if member_days is not None:
+            embed.add_field(name="In server", value=("under 1 day" if member_days < 1 else f"{int(member_days)} days"),
+                            inline=True)
         if not deleted:
             embed.add_field(name="Message", value=f"[Jump to message]({message.jump_url})", inline=True)
         embed.add_field(name="Excerpt (redacted)", value=excerpt[:1000] or "—", inline=False)
