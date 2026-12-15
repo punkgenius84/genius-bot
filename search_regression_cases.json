@@ -561,6 +561,150 @@
     {
       "query": "is de-dollarization real",
       "expected_key": "de-dollarization-reality-check"
+    },
+    {
+      "query": "what are the army survival priorities",
+      "expected_key": "survival-priorities-army-method"
+    },
+    {
+      "query": "what to do when lost in the woods",
+      "expected_key": "survival-priorities-army-method"
+    },
+    {
+      "query": "how do I use a signal mirror",
+      "expected_key": "survival-signaling-rescue"
+    },
+    {
+      "query": "ground to air distress signals",
+      "expected_key": "survival-signaling-rescue"
+    },
+    {
+      "query": "how to build a solar still",
+      "expected_key": "survival-water-procurement"
+    },
+    {
+      "query": "how to find water in the wild",
+      "expected_key": "survival-water-procurement"
+    },
+    {
+      "query": "how to read an MGRS grid coordinate",
+      "expected_key": "military-land-navigation-mgrs"
+    },
+    {
+      "query": "military land navigation",
+      "expected_key": "military-land-navigation-mgrs"
+    },
+    {
+      "query": "how to find north without a compass",
+      "expected_key": "direction-finding-without-compass"
+    },
+    {
+      "query": "shadow stick method",
+      "expected_key": "direction-finding-without-compass"
+    },
+    {
+      "query": "how to escape a rip current",
+      "expected_key": "water-survival-rip-currents-cold-water"
+    },
+    {
+      "query": "what do the beach warning flags mean",
+      "expected_key": "water-survival-rip-currents-cold-water"
+    },
+    {
+      "query": "how to split wood safely with an axe",
+      "expected_key": "camp-tool-safety-ax-knife-saw"
+    },
+    {
+      "query": "what are the ten essentials",
+      "expected_key": "ten-essentials-survival-kit"
+    },
+    {
+      "query": "what should I pack for a day hike",
+      "expected_key": "ten-essentials-survival-kit"
+    },
+    {
+      "query": "explain ohms law",
+      "expected_key": "electronics-fundamentals-ohms-law"
+    },
+    {
+      "query": "what resistor do I need for an LED",
+      "expected_key": "electronics-fundamentals-ohms-law"
+    },
+    {
+      "query": "how do I use a multimeter",
+      "expected_key": "multimeter-basics"
+    },
+    {
+      "query": "how to measure current with a multimeter",
+      "expected_key": "multimeter-basics"
+    },
+    {
+      "query": "how do I solder",
+      "expected_key": "soldering-basics"
+    },
+    {
+      "query": "how to read resistor color codes",
+      "expected_key": "resistors-capacitors-inductors"
+    },
+    {
+      "query": "what is the rc time constant",
+      "expected_key": "resistors-capacitors-inductors"
+    },
+    {
+      "query": "how to use a transistor as a switch",
+      "expected_key": "diodes-leds-transistors"
+    },
+    {
+      "query": "why do relays need a flyback diode",
+      "expected_key": "diodes-leds-transistors"
+    },
+    {
+      "query": "how do I charge lithium ion batteries",
+      "expected_key": "batteries-power-supplies"
+    },
+    {
+      "query": "can I bring a power bank on a plane",
+      "expected_key": "batteries-power-supplies"
+    },
+    {
+      "query": "rms vs peak voltage",
+      "expected_key": "ac-circuits-transformers"
+    },
+    {
+      "query": "how does a transformer turns ratio work",
+      "expected_key": "ac-circuits-transformers"
+    },
+    {
+      "query": "how does an op amp work",
+      "expected_key": "op-amps-analog-circuits"
+    },
+    {
+      "query": "non inverting amplifier gain formula",
+      "expected_key": "op-amps-analog-circuits"
+    },
+    {
+      "query": "is the esp32 5v tolerant",
+      "expected_key": "microcontrollers-digital-logic"
+    },
+    {
+      "query": "getting started with arduino",
+      "expected_key": "microcontrollers-digital-logic"
+    },
+    {
+      "query": "how do I use an oscilloscope",
+      "expected_key": "oscilloscope-basics"
+    },
+    {
+      "query": "what oscilloscope bandwidth do I need",
+      "expected_key": "oscilloscope-basics"
+    },
+    {
+      "query": "how to repair electronics",
+      "expected_key": "electronics-troubleshooting-repair"
+    },
+    {
+      "query": "how to troubleshoot a dead circuit board",
+      "expected_key": "electronics-troubleshooting-repair"
     }
   ],
   "negative": [

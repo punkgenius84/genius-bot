@@ -1,3 +1,26 @@
+## Part 2.4 — 2026-12-15
+
+**19 new field guides (290 topics total), a new Electronics Academy group, and a new `/genius-test` placement test.** Every guide has a quick-reference card, tables with real numbers, a hands-on tutorial with a quiz and worksheet, and primary sources (U.S. Army survival and land navigation manuals, NPS, NOAA, FAA, CDC, USFS, OpenStax, Fluke, Tektronix, onsemi, Arduino, Espressif, Battery University, ESDA, university safety offices).
+
+- **Outdoor Skills, military and outdoor survival (8):**
+  - `survival-priorities-army-method`: STOP, the SURVIVAL acronym, priorities, FM 21-76 water needs, stay or go.
+  - `ten-essentials-survival-kit`: NPS Ten Essentials, on-body kit, day pack, trip plan.
+  - `survival-signaling-rescue`: mirrors, three fires, ground-to-air code, whistles, 406 MHz beacons.
+  - `survival-water-procurement`: water signs, rain, dew, transpiration bags, solar stills, CDC treatment.
+  - `military-land-navigation-mgrs`: MGRS and USNG grids, terrain features, azimuths, pace count.
+  - `direction-finding-without-compass`: shadow stick, watch, Polaris, moon, improvised compass.
+  - `water-survival-rip-currents-cold-water`: rips, Florida beach flags, 1-10-1, HELP and huddle.
+  - `camp-tool-safety-ax-knife-saw`: Forest Service ax manual, saws, knife handling.
+- **Electronics (new group, 11 guides in 4 levels):**
+  - Level 1 Basics: `electronics-fundamentals-ohms-law`, `multimeter-basics`, `soldering-basics`.
+  - Level 2 Components: `resistors-capacitors-inductors`, `diodes-leds-transistors`, `batteries-power-supplies`.
+  - Level 3 Circuits: `ac-circuits-transformers`, `op-amps-analog-circuits`, `microcontrollers-digital-logic`.
+  - Level 4 Advanced: `oscilloscope-basics`, `electronics-troubleshooting-repair`.
+- **`/genius-test` (new command):** a private multiple-choice placement test for Electronics (16 questions, 4 levels) or Survival (12 questions, 3 levels). It scores each level, places the member at the highest level they pass in order (70% pass mark), lists what to review, and opens the recommended guides. Answers live only in the Discord view; nothing is saved or sent anywhere. Questions are in `placement_tests.json`; scoring is in `placement_test.py`. If the file is missing or broken, only `/genius-test` turns off.
+- `/genius-help`, the `/academy` welcome text and the bot's own command guides now list `/genius-test` (8 slash commands).
+- New Academy guide for Electronics; the menu now has 17 groups. The Outdoor Skills guide's study map lists the new survival lessons.
+- 36 new search regression cases; 10 new placement tests. 551 tests.
+
 ## Part 2.3 — 2026-12-14
 
 **17 new field guides (271 topics total) and a new Academy group, Home & DIY.** Each guide has a quick-reference card, tables with real numbers, sources and a hands-on tutorial with a quiz and worksheet. Facts were checked against primary sources (IMF, SWIFT, World Gold Council, CDC, OSHA, NCHFP, UF/IFAS, Florida DOH and statutes, CPSC, EPA, FTC, CFPB, xrpl.org, Ripple, SEC).

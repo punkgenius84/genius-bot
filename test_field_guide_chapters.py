@@ -14,7 +14,7 @@ LIVE = {k: v for k, v in RAW.items() if k not in REDIRECTS}
 FIELD_GUIDES = {k: v for k, v in LIVE.items() if v.get("field_guide_status") == "field_guide_quality"}
 EXPECTED_GROUPS = {
     "Amateur Radio", "Banking & Finance", "Bot", "Computer Security", "Crypto Finance", "Crypto Security",
-    "Crypto Tax", "Defensive Security", "Food, Foraging & Harvest", "Home & DIY", "LLC, Trust & Estate", "Outdoor Skills",
+    "Crypto Tax", "Defensive Security", "Electronics", "Food, Foraging & Harvest", "Home & DIY", "LLC, Trust & Estate", "Outdoor Skills",
     "Practical Mechanics", "Preparedness", "Tech & Troubleshooting", "XRP",
 }
 
