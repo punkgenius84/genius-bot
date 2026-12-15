@@ -80,8 +80,10 @@ def _http_error(cls, status):
 
 
 class FakeMember:
-    def __init__(self, *, name="member", mod=False, dms_open=True):
+    def __init__(self, *, name="member", mod=False, dms_open=True, joined_days_ago=None):
         self.id = 4242 if not mod else 1
+        self.joined_at = (None if joined_days_ago is None else
+                          discord.utils.utcnow() - __import__("datetime").timedelta(days=joined_days_ago))
         self.bot = False
         self.name = name
         self.mention = f"<@{self.id}>"
@@ -110,12 +112,25 @@ class FakeChannel:
         self.sent.append((content, kw))
 
 
+class FakeGuild:
+    def __init__(self, *, can_ban=True):
+        self.id = 99
+        self.name = "Test Guild"
+        self.can_ban = can_ban
+        self.bans = []
+
+    async def ban(self, user, **kw):
+        if not self.can_ban:
+            raise _http_error(discord.Forbidden, 403)
+        self.bans.append((user, kw))
+
+
 class FakeMessage:
-    def __init__(self, content, author, channel, *, can_delete=True):
+    def __init__(self, content, author, channel, *, can_delete=True, guild=None):
         self.content = content
         self.author = author
         self.channel = channel
-        self.guild = SimpleNamespace(id=99, name="Test Guild")
+        self.guild = guild or FakeGuild()
         self.id = 555
         self.jump_url = "https://discord.com/channels/99/1/555"
         self.can_delete = can_delete
@@ -237,18 +252,90 @@ def monitor(bot, monkeypatch, tmp_path):
     monkeypatch.setattr(bot, "SECURITY_DM_AUTHORS", True)
     monkeypatch.setattr(bot, "SECURITY_PUBLIC_WARNINGS", True)
     monkeypatch.setattr(bot, "SECURITY_EXEMPT_MODERATORS", True)
+    monkeypatch.setattr(bot, "SECURITY_BAN_SCAMMERS", True)
+    monkeypatch.setattr(bot, "SECURITY_BAN_CATEGORIES", frozenset({"airdrop_scam"}))
+    monkeypatch.setattr(bot, "SECURITY_BAN_MAX_MEMBER_DAYS", 7)
+    monkeypatch.setattr(bot, "SECURITY_BAN_DELETE_MESSAGE_HOURS", 1)
     monkeypatch.setattr(bot, "SECURITY_EVENT_LOG", str(tmp_path / "events.jsonl"))
     monkeypatch.setattr(bot.bot, "get_channel", lambda cid: alerts if cid == 777 else None)
     bot.last_security_warning.clear()
     return SimpleNamespace(bot=bot, alerts=alerts, log=tmp_path / "events.jsonl")
 
 
-def _post(m, text, **member_kw):
+def _post(m, text, *, can_ban=True, **member_kw):
     author = FakeMember(**member_kw)
     channel = FakeChannel(1, "waynes-world")
-    message = FakeMessage(text, author, channel)
+    message = FakeMessage(text, author, channel, guild=FakeGuild(can_ban=can_ban))
     removed = run(m.bot.run_security_monitor(message))
-    return SimpleNamespace(author=author, channel=channel, message=message, removed=removed)
+    return SimpleNamespace(author=author, channel=channel, message=message, removed=removed, guild=message.guild)
+
+
+AIRDROP_SCAM = "🎁 XRP airdrop is LIVE! Claim your free XRP now: https://xrp-claim-airdrop.com"
+
+
+def _alert_text(m, i=0):
+    return str(m.alerts.sent[i][1]["embed"].to_dict())
+
+
+def test_new_member_airdrop_scam_is_deleted_warned_alerted_and_banned(monitor):
+    r = _post(monitor, AIRDROP_SCAM, joined_days_ago=0.1)
+    assert r.removed and r.message.deleted
+    assert r.author.dms and "airdrop" in r.author.dms[0] and "banned" in r.author.dms[0]
+    assert len(r.guild.bans) == 1
+    user, kw = r.guild.bans[0]
+    assert user is r.author and kw["delete_message_seconds"] == 3600 and "Airdrop" in kw["reason"]
+    alert = _alert_text(monitor)
+    assert "HIGH" in monitor.alerts.sent[0][1]["embed"].title
+    assert "member banned" in alert and "under 1 day" in alert
+    assert any("removed by Genius Bot" in (c or "") and "airdrop" in (c or "") for c, _ in r.channel.sent)
+
+
+def test_older_member_airdrop_scam_is_deleted_and_warned_but_not_banned(monitor):
+    r = _post(monitor, AIRDROP_SCAM, joined_days_ago=200)
+    assert r.message.deleted and not r.guild.bans
+    assert "banned" not in r.author.dms[0]
+    assert "not banned: member for 200 days" in _alert_text(monitor)
+
+
+def test_ban_window_zero_bans_any_non_moderator(monitor, monkeypatch):
+    monkeypatch.setattr(monitor.bot, "SECURITY_BAN_MAX_MEMBER_DAYS", 0)
+    r = _post(monitor, AIRDROP_SCAM, joined_days_ago=900)
+    assert r.guild.bans
+
+
+def test_moderators_are_never_banned(monitor, monkeypatch):
+    monkeypatch.setattr(monitor.bot, "SECURITY_EXEMPT_MODERATORS", False)
+    monkeypatch.setattr(monitor.bot, "SECURITY_BAN_MAX_MEMBER_DAYS", 0)
+    r = _post(monitor, AIRDROP_SCAM, mod=True, joined_days_ago=0)
+    assert r.message.deleted and not r.guild.bans
+    assert "not banned: moderator" in _alert_text(monitor)
+
+
+def test_ban_can_be_turned_off_and_seed_requests_are_not_banned_by_default(monitor, monkeypatch):
+    r = _post(monitor, "whats your passphrase", joined_days_ago=0)
+    assert r.message.deleted and not r.guild.bans
+    monkeypatch.setattr(monitor.bot, "SECURITY_BAN_SCAMMERS", False)
+    r = _post(monitor, AIRDROP_SCAM, joined_days_ago=0)
+    assert r.message.deleted and not r.guild.bans and "banned" not in r.author.dms[0]
+
+
+def test_missing_ban_permission_is_reported_to_mods(monitor):
+    r = _post(monitor, AIRDROP_SCAM, joined_days_ago=0, can_ban=False)
+    assert r.message.deleted and not r.guild.bans
+    assert "could NOT ban" in _alert_text(monitor)
+
+
+def test_member_checking_a_link_is_not_deleted_or_banned(monitor):
+    r = _post(monitor, "anyone know if the claim free flr site flr-airdrop.app is real?", joined_days_ago=0)
+    assert not r.message.deleted and not r.guild.bans
+    assert r.message.replies and "don't open that link" in r.message.replies[0]
+    assert "question" in monitor.alerts.sent[0][1]["embed"].footer.text.lower()
+
+
+def test_unknown_join_date_is_not_auto_banned(monitor):
+    r = _post(monitor, AIRDROP_SCAM)
+    assert r.message.deleted and not r.guild.bans
+    assert "join date unknown" in _alert_text(monitor)
 
 
 SEED = "abandon ability able about above absent absorb abstract absurd abuse access accident"
