@@ -97,7 +97,8 @@ def test_bot_runs_monitor_first_and_protects_secrets():
     assert "AllowedMentions.none()" in monitor
     assert "intents.message_content = AUTO_REPLY_ENABLED or SECURITY_MONITOR_ENABLED" in BOT_SOURCE
     for name in ("SECURITY_MONITOR_ENABLED", "SECURITY_ALERT_CHANNEL_ID", "SECURITY_DELETE_SECRETS",
-                 "SECURITY_PUBLIC_WARNINGS", "SECURITY_WARNING_COOLDOWN_SECONDS"):
+                 "SECURITY_PUBLIC_WARNINGS", "SECURITY_WARNING_COOLDOWN_SECONDS", "SECURITY_BAN_SCAMMERS",
+                 "SECURITY_BAN_CATEGORIES", "SECURITY_BAN_MAX_MEMBER_DAYS", "SECURITY_BAN_DELETE_MESSAGE_HOURS"):
         assert name in (ROOT / ".env.example").read_text(encoding="utf-8"), name
 
 
@@ -138,6 +139,84 @@ def test_solicitation_dm_is_category_specific_and_never_echoes_message():
     assert "removed" in dm and "seed phrase" in dm and len(dm) < 2000
     assert "left up" in s.solicitation_dm(["wallet_or_account_trade"], "G", False)
     assert set(s.SOLICITATION_DMS) == {c for c in s.CATEGORY_LABELS if c in {
-        "seed_or_key_request", "wallet_or_account_trade", "aged_account_mention", "shared_access", "sybil_recruitment"}}
+        "seed_or_key_request", "wallet_or_account_trade", "aged_account_mention", "shared_access", "sybil_recruitment",
+        "airdrop_scam"}}
     src = open("bot.py", encoding="utf-8").read()
     assert "SECURITY_DELETE_SOLICITATIONS" in src and "solicitation_dm(" in src
+
+
+# --------------------------------------------------------------------------- airdrop / giveaway scams
+AIRDROP_SCAMS = [
+    "🎁 Ripple XRP airdrop is LIVE! Claim your free XRP now: https://xrp-claim-airdrop.com",
+    "@everyone huge airdrop for members, claim your tokens before it ends",
+    "Flare airdrop round 2 is open, claim at flare-drop.xyz",
+    "Hey guys, free 5000 XRP giveaway, DM me to get yours, 100% legit not a scam",
+    "Send 100 XRP to rXXXX and receive 200 XRP back, official Ripple giveaway",
+    "Double your XRP! send any amount and we send 2x back",
+    "send 50k XRP and you'll get 100k",
+    "Your wallet is eligible for the RLUSD airdrop, connect your wallet at rlusd-rewards.app",
+    "validate your wallet here to receive the airdrop https://bit.ly/3xyz",
+    "Claim your $500 USDT bonus, first 100 people only, join t.me/freecryptoclaims",
+    "airdrop claim is live, open a ticket in our server discord.gg/abc123",
+    "Free NFT airdrop for holders! mint at freemint-nft.io",
+    "Only 2 hours left to claim your XRP rewards! Message me on telegram",
+    "Exclusive airdrop for this server, sync your wallet at www.xrpsync.net",
+    "Ripple is giving away 50M XRP to celebrate, participate here: ripple-event.org",
+    "Visit www.ripple-giveaway.net to claim, @everyone",
+    "Claim free XRP here: https://xrpl.org.claim-airdrop.com",  # look-alike of a trusted domain
+]
+
+
+@pytest.mark.parametrize("text", AIRDROP_SCAMS)
+def test_airdrop_and_giveaway_scams_are_high_priority(text):
+    result = sm.scan_message(text)
+    assert result.categories == ["airdrop_scam"], text
+    assert result.top_severity == "high" and not result.has_secret
+
+
+@pytest.mark.parametrize("text", [
+    "when is the flare airdrop happening?",
+    "beware of fake airdrop links, never connect your wallet to a random site",
+    "I got the songbird airdrop back in 2021",
+    "do airdrops count as income for taxes?",
+    "never connect your wallet to claim an airdrop someone DMs you about",
+    "there's a fake XRP giveaway going around on youtube, don't send anything",
+    "check the official flare airdrop info at https://flare.network/news",
+    "how do I claim an airdrop safely with a burner wallet?",
+    "I claimed my FLR tokens on the xaman app yesterday",
+    "PSA: scam link going around claiming free xrp, don't click it",
+    "did anyone get the free coffee at the meetup? dm me",
+    "send me the link to the github repo and I'll get back to you",
+    "the first 10 people to show up get free pizza",
+    "claim it before the weekend, grandma's recipe at grandmascookies.com",
+    "I'll send you 20 xrp for gas and you get it back when you sell",
+    "never send xrp to anyone who says you'll get 2x back",
+    "Approved customers send $1 to the issuer and get 1 token",
+    "gm everyone, check out my new site https://myblog.com",
+])
+def test_ordinary_airdrop_talk_and_warnings_are_not_flagged(text):
+    assert "airdrop_scam" not in sm.scan_message(text).categories, text
+
+
+def test_member_checking_a_scam_link_gets_a_question_flag_not_a_scammer_flag():
+    result = sm.scan_message("anyone know if the claim free flr site flr-airdrop.app is real?")
+    assert result.categories == ["airdrop_scam"]
+    assert result.top_severity == "medium" and result.findings[0].detail == "question"
+
+
+def test_airdrop_warnings_and_dm_wording():
+    removed = sm.public_warning(["airdrop_scam"], deleted=True)
+    assert "removed by Genius Bot" in removed and "airdrop" in removed
+    assert "removed by Genius Bot" in sm.public_warning(["seed_or_key_request"], deleted=True)
+    assert sm.public_warning(["seed_or_key_request"], deleted=False) == sm.PUBLIC_WARNING
+    assert "don't open that link" in sm.public_warning(["airdrop_scam"], deleted=False)
+    dm = sm.solicitation_dm(["airdrop_scam"], "G", True, banned=True)
+    assert "airdrop" in dm and "banned" in dm and len(dm) < 2000
+    assert "banned" not in sm.solicitation_dm(["airdrop_scam"], "G", True)
+
+
+def test_airdrop_warnings_point_to_a_live_topic():
+    import bot
+    bot.load_genius_data()
+    match = bot.exact_keyword_match("airdrop scam")
+    assert match and match["key"] == "crypto-scams"

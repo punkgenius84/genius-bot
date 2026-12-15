@@ -9,7 +9,8 @@ or on Wayne's Windows PC with `python bot.py`.
   search (exact → keyword → semantic → lexical), embeds/views, passive replies, security monitor wiring.
 - `ai_answer.py` — free hosted AI answers: Gemini models → Groq → Gemma failover, grounding check,
   limits, cache. Same model chain as punkgenius84/xrp-intelligence-feed (`intelligence/llm/hosted.py`).
-- `security_monitor.py` — detects posted wallet secrets and wallet/account solicitations. Runs locally only.
+- `security_monitor.py` — detects posted wallet secrets, wallet/account solicitations and airdrop/giveaway scams.
+  Runs locally only. bot.py deletes, DMs, alerts mods and can ban new members who post scams (SECURITY_BAN_*).
 - `genius_data.json` — 271 field-guide chapters + 90 redirects. Chapters follow FIELD_GUIDE_CHAPTER_SPEC.md
   and FIELD_GUIDE_QUALITY_STANDARD.md (direct field-manual style, tables, real numbers, sources).
 - `build_docs.py` — regenerates README snapshot, audits, registers and MANIFEST.json. A test fails on drift.

@@ -110,3 +110,5 @@ The automated tests (`test_discord_flows.py`) use fake Discord objects. They pro
 3. Post `never share your seed phrase`. Nothing happens.
 4. Post 12 BIP39 words (for example `abandon ability able about above absent absorb abstract absurd abuse access accident`). The message is deleted, the author gets the "move your funds" DM, and the alert shows the text as withheld.
 5. Check the console for one `[SECURITY]` line per test, and that none of them contain the words you posted.
+6. From a test account that joined **more than 7 days ago**, post `claim your free XRP airdrop at xrp-claim-test.com`. The message disappears, the channel shows the airdrop safety note, the author gets a DM, and the alert says "not banned: member for N days". (A brand-new account posting the same thing gets banned, so only test that with a throwaway account you don't mind banning, then unban it under Server Settings > Bans.)
+7. Post `beware of fake airdrop links`. Nothing happens.

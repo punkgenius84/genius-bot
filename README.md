@@ -284,9 +284,12 @@ Genius Bot watches server messages for wallet-safety risks:
 | Buying/selling old, aged, verified or KYC'd wallets/accounts; "cash for your wallet" | Deletes, DMs the author, channel notice, mod alert |
 | Renting/sharing wallet or exchange access, "add me as a signer" | Deletes, DMs the author, channel notice, mod alert |
 | Sybil / multi-wallet airdrop-farm recruitment | Deletes, DMs the author, channel notice, mod alert |
+| Airdrop or giveaway scam: a "claim free XRP" or "airdrop is live" lure with a link, invite, "DM me" or Telegram contact; "connect/validate your wallet" bait; "send 100 XRP, get 200 back" | Deletes, DMs the author, airdrop-specific channel notice, mod alert, and **bans** members who joined in the last 7 days (also removes their last hour of messages). Older members are not banned; the alert says so |
 | Any of the above phrased as a question ("is it safe to sell my old wallet?") or a medium-risk mention | **Not deleted**: safety-note reply, DM, mod alert flagged "phrased as a question" |
-| "Never share your seed phrase" and other safety advice | Ignored |
+| "Never share your seed phrase", "beware of fake airdrop links", "when is the Flare airdrop?" and other ordinary talk | Ignored |
 
 Moderators (Manage Server, `MOD_ROLE_ID`, or `MOD_ROLE_NAME`) are exempt from everything except a posted secret, so their warning posts don't trip it; the console prints `[SECURITY] skipped … from moderator`. Public notes are rate-limited per channel (`SECURITY_WARNING_COOLDOWN_SECONDS`), but every offense is still deleted, DM'd and alerted. Toggles: `SECURITY_DELETE_SECRETS`, `SECURITY_DELETE_SOLICITATIONS`, `SECURITY_DM_AUTHORS`, `SECURITY_PUBLIC_WARNINGS`, `SECURITY_EXEMPT_MODERATORS` (all default `true`).
 
-Setup: enable **Message Content Intent** in the Discord Developer Portal, give the bot **Manage Messages** (to remove flagged messages), create a private mod channel, and put its ID in `SECURITY_ALERT_CHANNEL_ID`. Turn the whole feature off with `SECURITY_MONITOR_ENABLED=false`.
+Bans: `SECURITY_BAN_SCAMMERS` (default `true`), `SECURITY_BAN_CATEGORIES` (default `airdrop_scam`; add `seed_or_key_request` to also ban new members who ask for seed phrases), `SECURITY_BAN_MAX_MEMBER_DAYS` (default `7`; `0` bans any non-moderator) and `SECURITY_BAN_DELETE_MESSAGE_HOURS` (default `1`). Moderators are never banned, a member checking a link ("is this airdrop site real?") is never banned, and links to official sites such as xrpl.org, ripple.com, xaman.app and flare.network don't count as scam links.
+
+Setup: enable **Message Content Intent** in the Discord Developer Portal, give the bot **Manage Messages** (to remove flagged messages) and **Ban Members** (to ban airdrop scammers; put the bot's role above the member roles), create a private mod channel, and put its ID in `SECURITY_ALERT_CHANNEL_ID`. Turn the whole feature off with `SECURITY_MONITOR_ENABLED=false`.

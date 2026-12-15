@@ -13,6 +13,10 @@ Two kinds of findings:
   for someone's seed or private key, renting/sharing wallet or exchange access,
   KYC'd accounts for sale, and sybil/airdrop-farm recruitment. The bot posts a short
   public safety note (rate-limited) and alerts moderators with a redacted excerpt.
+* **Airdrop and giveaway scams** — "claim your free airdrop" with a link or a "DM me",
+  "connect/validate your wallet" bait, and "send 100 XRP, get 200 back" giveaways.
+  Handled like a seed-phrase request, and bot.py can also ban a brand-new member who posts one.
+  Ordinary airdrop talk ("when is the Flare airdrop?", "beware of fake airdrop links") is ignored.
 """
 from __future__ import annotations
 
@@ -85,6 +89,139 @@ SOLICITATION_PATTERNS: list[tuple[str, str, re.Pattern]] = [
         r"(?i)\b(?:sybil|airdrop\s+farm(?:ing)?|farm(?:ing)?\s+(?:the\s+)?airdrops?\s+(?:with|across)\s+(?:\d+|many|multiple)\s+wallets|"
         r"multi(?:ple)?[- ]?wallet\s+farm(?:ing)?|wallet\s+farm|bulk\s+wallets|anti[- ]?detect\s+browser)\b")),
 ]
+
+# --- Airdrop / giveaway scam patterns ---------------------------------------
+# A lure alone is just talk about airdrops. A scam pairs the lure with somewhere to go
+# (a link, an invite, "DM me", Telegram/WhatsApp) or with a "send X, get 2X back" offer.
+_COIN = (r"(?:xrp|flr|sgb|eth|ether|btc|bitcoin|sol|usdt|usdc|rlusd|bnb|doge|ada|xlm|hbar|pepe|shib|"
+         r"tokens?|coins?|crypto|nfts?|rewards?|allocations?|bonus|usd|\$\d[\d,]*)")
+AIRDROP_LURES = [
+    # "claim your airdrop", "claim free XRP", "claim your $500 bonus", "airdrop ... claim now"
+    re.compile(r"(?i)\bclaim(?:ing|ed)?\b[^.!?\n]{0,40}\b(?:airdrops?|free|giveaway|" + _COIN + r")\b"),
+    re.compile(r"(?i)\b(?:airdrops?|giveaway)\b[^.!?\n]{0,40}\bclaim\b"),
+    re.compile(r"(?i)\b(?:to|and|now|here)\s+claim\b|\bclaim\s+(?:here|now|below|it|yours|at|via|today|before|fast)\b"),
+    # "free XRP", "free $500 airdrop", "giveaway of 50,000 XRP"
+    re.compile(r"(?i)\bfree\s+(?:\$?\d[\d,.]*\s*[kmb]?\s*)?(?:airdrops?|" + _COIN + r")\b"),
+    re.compile(r"(?i)\bgiveaway\b[^.!?\n]{0,30}\b(?:\d[\d,.]*\s*[kmb]?\s*)" + _COIN + r"\b"),
+    re.compile(r"(?i)\bgiv(?:e|es|ing)\s+away\b[^.!?\n]{0,30}\b(?:\d[\d,.]*\s*[kmb]?\s*)?" + _COIN + r"\b"),
+    # "airdrop is live", "airdrop now open", "airdrop has started", "official airdrop"
+    re.compile(r"(?i)\b(?:airdrops?|giveaway|distribution)\s+(?:is\s+|are\s+|has\s+|now\s+)*"
+               r"(?:live|open|started|available|ending|ends\s+soon|launched)\b"),
+    re.compile(r"(?i)\b(?:official|exclusive|surprise|limited|massive|huge|biggest)\s+(?:\w+\s+){0,2}airdrops?\b"),
+    # "you are eligible for the airdrop", "your wallet qualifies"
+    re.compile(r"(?i)\b(?:you(?:'re|\s+are)?|ur|your\s+wallet|wallets?)\s+(?:\w+\s+){0,2}"
+               r"(?:eligible|qualif(?:y|ied|ies)|selected|whitelisted|chosen)\b"),
+    # wallet-connect bait and fake "fixes"
+    re.compile(r"(?i)\b(?:connect|link|sync|validate|verify|rectify|restore|unlock|migrate|whitelist|authorize)"
+               r"\s+(?:your|ur|yr|the)\s+(?:\w+\s+)?wallets?\b"),
+    re.compile(r"(?i)\bwallet\s*connect\b|\bwalletconnect\b"),
+    # "first 500 people", "only 24 hours left" next to an airdrop/free offer
+    re.compile(r"(?i)\b(?:first|only)\s+\d+\s+(?:people|users|members|wallets|participants)\b"),
+]
+# These lures only count next to an airdrop, free-crypto or reward word.
+_WEAK_LURES = (AIRDROP_LURES[-1], next(p for p in AIRDROP_LURES if "eligible" in p.pattern),
+               next(p for p in AIRDROP_LURES if "yours" in p.pattern))
+_AIRDROP_CONTEXT = re.compile(r"(?i)(?:airdrop|giveaway|free\s|reward|bonus)|\b" + _COIN + r"\b")
+# "double your XRP", "send 100 XRP and receive 200", "send any amount, get 2x back"
+DOUBLE_YOUR = re.compile(r"(?i)\b(?:double|2x|triple|3x)\s+(?:your|ur)\s+(?:\w+\s+)?" + _COIN + r"\b")
+SEND_TO_GET = re.compile(
+    r"(?i)\bsend\b(?P<give>[^.!?\n]{0,40}?)\b(?:and|&|to)?\s*(?:you'?ll\s+|we'?ll\s+|we\s+)?"
+    r"(?:get|receive|recieve|send)\b(?P<take>[^.!?\n]{0,30})")
+_MULTIPLIER = re.compile(r"(?i)\b(?:double|2x|3x|x2|x3|twice|triple|\d+\s*x)\b")
+_GIVEAWAY_WORD = re.compile(r"(?i)\b(?:giveaways?|airdrops?|promo(?:tion)?|event|celebrat\w*|official)\b")
+_AMOUNT = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*([kmb])?\b", re.I)
+
+
+def _amount(text: str) -> float | None:
+    match = _AMOUNT.search(text)
+    if not match:
+        return None
+    value = float(match.group(1).replace(",", ""))
+    return value * {"k": 1e3, "m": 1e6, "b": 1e9}.get((match.group(2) or "").lower(), 1)
+
+
+def _send_to_get_more(text: str) -> bool:
+    """'Send 100 XRP, receive 200' or 'send any amount and get 2x back', with crypto in the send part."""
+    if DOUBLE_YOUR.search(text):
+        return True
+    for match in SEND_TO_GET.finditer(text):
+        give, take = match.group("give"), match.group("take")
+        if not re.search(r"(?i)\b" + _COIN + r"\b|\bany\s+amount\b", give):
+            continue
+        if NEGATION.search(text[max(0, match.start() - 40):match.start()]):
+            continue
+        if _MULTIPLIER.search(take) or (re.search(r"(?i)\bback\b", take) and _GIVEAWAY_WORD.search(text)):
+            return True
+        sent, got = _amount(give), _amount(take)
+        if sent and got and got > sent:
+            return True
+    return False
+
+
+LINK = re.compile(
+    r"(?i)(?:https?://|www\.|\bdiscord(?:app)?\.(?:gg|com)/invite/|\bdiscord\.gg/|\bt\.me/|\bwa\.me/|\bbit\.ly/|"
+    r"\b[a-z0-9][a-z0-9-]{1,62}\.(?:com|io|org|net|xyz|app|site|online|live|claims?|finance|top|club|pro|"
+    r"link|gift|fun|info|co|me|gg|cc|vip|tech|network|exchange|foundation|dev|ai|eu|us)(?:/|\b))")
+CONTACT = re.compile(
+    r"(?i)\b(?:dm\s+(?:me|us)|message\s+(?:me|us)|inbox\s+(?:me|us)|pm\s+(?:me|us)|check\s+(?:my|your|ur)\s+dms?|"
+    r"(?:in|via|on)\s+(?:telegram|whatsapp|signal)|telegram|whatsapp|open\s+a\s+(?:support\s+)?ticket|"
+    r"contact\s+(?:support|the\s+admin|admin)|click\s+(?:the\s+)?(?:link|here|below|button)|link\s+(?:below|in\s+(?:my\s+)?bio))\b")
+MASS_PING = re.compile(r"@(?:everyone|here)\b")
+# Members warning about or asking about scams: "beware of fake airdrop links", "is this airdrop legit?"
+SCAM_WARNING = re.compile(
+    r"(?i)\b(?:beware|watch\s+out|be\s+careful|psa|heads\s+up|fake|deepfaked?|phishing|phish|"
+    r"scams?\s+(?:alert|warning|link|site|going\s+around)|don'?t\s+(?:click|connect|sign|fall|open)|"
+    r"do\s+not\s+(?:click|connect|sign|open)|never\s+(?:click|connect|sign|open)|reported|report\s+(?:it|them|this))\b")
+# A member checking a link they were sent: "is this airdrop legit? https://..."
+SCAM_CHECK = re.compile(
+    r"(?i)\b(?:is|are)\s+(?:this|that|these|those|it|they)\s+(?:\w+\s+){0,3}(?:legit|real|safe|a\s+scam|scams?)\b"
+    r"|\bshould\s+i\s+(?:click|connect|trust|claim)\b|\banyone\s+(?:know|heard)\s+(?:if|about|of)\b")
+# Domains whose links don't count as a scam destination (official sites people share in normal talk).
+TRUSTED_LINK_DOMAINS = frozenset({
+    "xrpl.org", "ripple.com", "xaman.app", "flare.network", "songbird-explorer.flare.network",
+    "xrpscan.com", "bithomp.com", "livenet.xrpl.org", "youtube.com", "youtu.be", "x.com", "twitter.com",
+    "reddit.com", "github.com", "coinmarketcap.com", "coingecko.com", "tradingview.com",
+})
+_URL_HOST = re.compile(r"(?i)(?:https?://)?(?:www\.)?((?:[a-z0-9-]+\.)+[a-z]{2,})")
+
+
+def _untrusted_link(text: str) -> bool:
+    """True when the message has a link, invite or domain that isn't on the trusted list."""
+    for match in LINK.finditer(text):
+        host_match = _URL_HOST.match(text, match.start())
+        host = (host_match.group(1).lower() if host_match else "")
+        if host and any(host == d or host.endswith("." + d) for d in TRUSTED_LINK_DOMAINS):
+            continue
+        return True
+    return False
+
+
+def airdrop_scam_reason(text: str) -> str:
+    """Why a message looks like an airdrop/giveaway scam, or "" when it doesn't."""
+    if not text:
+        return ""
+    if SCAM_WARNING.search(text) and not MASS_PING.search(text):
+        return ""
+    if _send_to_get_more(text):
+        return "send-X-get-more giveaway"
+    lure = next((p for p in AIRDROP_LURES if p.search(text)), None)
+    if lure is None:
+        return ""
+    match = lure.search(text)
+    if NEGATION.search(text[max(0, match.start() - 40):match.start()]):
+        return ""
+    # A "first 100 people" or "you're eligible" line only counts next to an airdrop/free/claim word.
+    weak = lure in _WEAK_LURES
+    if weak and not _AIRDROP_CONTEXT.search(text):
+        return ""
+    if _untrusted_link(text):
+        return "airdrop/claim lure with a link"
+    if CONTACT.search(text):
+        return "airdrop/claim lure with a DM or off-server contact"
+    if MASS_PING.search(text):
+        return "airdrop/claim lure with @everyone/@here"
+    return ""
+
 
 NEGATION = re.compile(
     r"(?i)\b(?:never|don'?t|do\s+not|doesn'?t|won'?t|will\s+not|no\s+one|nobody|not\s+to|shouldn'?t|"
@@ -192,6 +329,13 @@ def scan_message(text: str) -> ScanResult:
             result.findings.append(Finding("solicitation", category, level,
                                            "question" if asking and level == "medium" else ""))
             break
+    scam = airdrop_scam_reason(text)
+    if scam:
+        asking = asking or bool(SCAM_CHECK.search(text))
+        # "Is this airdrop link legit? https://..." is a member checking, not a scammer: keep the
+        # message up for moderators to judge and never ban for it.
+        level = "medium" if asking else "high"
+        result.findings.append(Finding("solicitation", "airdrop_scam", level, "question" if asking else scam))
     # A mention of "aged accounts" inside an actual trade offer is already covered.
     if "wallet_or_account_trade" in seen:
         result.findings = [f for f in result.findings if f.category != "aged_account_mention"]
@@ -223,6 +367,7 @@ CATEGORY_LABELS = {
     "aged_account_mention": "Aged wallet/account mention",
     "shared_access": "Shared/rented wallet or account access",
     "sybil_recruitment": "Sybil / multi-wallet airdrop farming",
+    "airdrop_scam": "Airdrop / giveaway scam (claim link, wallet-connect bait or send-to-get-more)",
 }
 
 PUBLIC_WARNING = (
@@ -245,6 +390,13 @@ SECRET_DM = (
     "Learn more: `/genius seed phrase`."
 )
 
+
+AIRDROP_PUBLIC_WARNING = (
+    "🛡️ A message was removed by Genius Bot.\n"
+    "🛡️ **Safety note from Genius Bot:** that message advertised an airdrop or giveaway. Real airdrops never ask you to click a link from a stranger, connect or \"validate\" your wallet on a "
+    "site, DM anyone, or send crypto first to get more back. Those links drain wallets. Check airdrops only "
+    "on the project's official site or app. Learn more: `/genius airdrop scam`. Moderators have been notified."
+)
 
 # Private DMs to the author of a flagged (non-secret) message, by category.
 _DM_HEAD = "⚠️ **Genius Bot flagged a message you posted in {guild}** ({action}).\n\n"
@@ -273,13 +425,37 @@ SOLICITATION_DMS = {
         "Your message looked like recruiting people to farm airdrops with multiple wallets (sybil farming). "
         "Projects detect and ban these wallets, and organizing it can cross into fraud. It isn't allowed here. "
         "Learn more: `/genius sybil`."),
+    "airdrop_scam": (
+        "Your message looked like an airdrop or giveaway scam: a \"claim\" or \"free crypto\" offer with a link, "
+        "a DM or Telegram contact, wallet-connect bait, or \"send crypto to get more back\". Those are how "
+        "wallets get drained, and posting them isn't allowed here. If someone sent you a link like that, don't open it. "
+        "Learn more: `/genius airdrop scam`."),
 }
 
 
-def solicitation_dm(categories, guild: str, deleted: bool) -> str:
+BANNED_TAIL = ("\n\nYou have also been banned from the server for posting it. "
+               "If this was a mistake, contact the server owner.")
+
+
+def solicitation_dm(categories, guild: str, deleted: bool, banned: bool = False) -> str:
     """Category-specific private warning for the author of a flagged message (no secrets included)."""
     action = "your message was removed" if deleted else "your message was left up and sent to moderators"
     parts = [SOLICITATION_DMS[c] for c in categories if c in SOLICITATION_DMS]
     if not parts:
         parts = ["Your message touched on wallet secrets or wallet/account trading, which can put members at risk."]
-    return (_DM_HEAD.format(guild=guild, action=action) + "\n\n".join(parts) + _DM_TAIL)[:1990]
+    tail = BANNED_TAIL if banned else _DM_TAIL
+    return (_DM_HEAD.format(guild=guild, action=action) + "\n\n".join(parts) + tail)[:1990]
+
+
+AIRDROP_CHECK_REPLY = (
+    "🛡️ **Safety note from Genius Bot:** don't open that link or connect a wallet to it. Real airdrops never "
+    "come from a stranger's link, a DM, or a \"send crypto to get more\" offer. Check airdrops only on the "
+    "project's official site or app. Learn more: `/genius airdrop scam`. Moderators have been notified."
+)
+
+
+def public_warning(categories, deleted: bool) -> str:
+    """Channel note after a flagged message: airdrop scams get their own wording."""
+    if "airdrop_scam" in categories:
+        return AIRDROP_PUBLIC_WARNING if deleted else AIRDROP_CHECK_REPLY
+    return ("🛡️ A message was removed by Genius Bot.\n" + PUBLIC_WARNING) if deleted else PUBLIC_WARNING
