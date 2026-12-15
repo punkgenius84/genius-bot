@@ -1,6 +1,30 @@
 # Genius Bot — Waynes World After Dark Server
 
-**Genius Bot** is the Discord knowledge and learning assistant that runs in the **Waynes World After Dark** server. The bot and server names are distinct; the older local project folder may still be named `waynes_world_after_dark`. The knowledge lives in `genius_data.json`; the Python bot handles Discord commands, retrieval, and delivery. It does **not** generate facts or invent an answer when the knowledge base has no confident match.
+**Genius Bot** is the Discord knowledge and learning assistant that runs in the **Waynes World After Dark** server. The bot and server names are distinct; the older local project folder may still be named `waynes_world_after_dark`. The knowledge lives in `genius_data.json`; the Python bot handles Discord commands, retrieval, and delivery. When free AI keys are set, a hosted model writes a short answer **from the matched field guides** and cites them (see [AI answers](#ai-answers-free-hosted-models)); with no keys, or when every model is busy, the bot shows the topic cards exactly as before. It never presents an AI answer as coming from the guides unless a guide matched.
+
+**What's in it now:**
+- Field guides across 17 Academy groups, including military and outdoor survival (Army survival priorities, Ten Essentials, signaling, water, MGRS land navigation, direction without a compass, rip currents and cold water, ax/knife/saw safety) and a four-level **Electronics** track (basics, components, circuits, advanced).
+- `/genius-test`, a private placement test for Electronics or Survival that tells a member which level to start at.
+- A security monitor that removes posted wallet secrets, seed-phrase requests, wallet trading and **airdrop/giveaway scams**, and bans brand-new members who post scams.
+
+## Quick start on your Windows PC
+
+Get the code once:
+
+```powershell
+git clone https://github.com/punkgenius84/genius-bot.git
+cd genius-bot
+```
+
+(No git? Download the repo as a zip from GitHub, **Code > Download ZIP**, and unzip it.) Then follow [Install](#install) below, fill in `.env`, and run `python bot.py`.
+
+**Updating to a new version:**
+1. Stop the bot (Ctrl+C in its window).
+2. In the bot folder run `git pull`. With a zip copy, unzip the new zip over the old folder instead. Either way, your `.env` is kept: it is never in the repo or the zip.
+3. If `requirements.txt` changed, run `pip install -r requirements.txt` inside the virtual environment.
+4. Start it again with `python bot.py`. New slash commands register at startup and can take a few minutes to appear in Discord.
+
+On the Oracle server, `bash ~/genius-bot/deploy/update.sh` does all of this (see [HOSTING.md](HOSTING.md)).
 
 ## Included in this rebuild
 
@@ -15,7 +39,7 @@
 - Search combines local semantic retrieval with a deterministic keyword/title fallback.
 - Semantic dependencies or model download failures do not prevent the bot from starting; lexical search remains available.
 - Slash commands are synced to the configured development/server guild at startup.
-- `/academy` is the single learning and topic-browsing entry point; `/genius` is the single direct Q&A command. `/genius-search` remains available for ranked discovery, with `/genius-reload` and `/genius-gaps` reserved for moderators.
+- `/academy` is the single learning and topic-browsing entry point; `/genius` is the single direct Q&A command. `/genius-search` remains available for ranked discovery, `/genius-test` gives a placement test and `/genius-help` explains everything, with `/genius-reload`, `/genius-gaps` and `/genius-check` reserved for moderators.
 - Discord conversation behavior is configurable: direct bot mentions/replies, selective passive questions, or slash-command-only operation.
 - Passive replies use stricter matching, a per-user cooldown, a per-channel cooldown, and optional channel allow/deny lists to reduce interruptions.
 - Knowledge reload validates the entire JSON database before replacing the live database.
@@ -119,6 +143,17 @@ Use the complete `.env.example` as the configuration reference. `AUTO_REPLY_COOL
 
 In the Discord Developer Portal, invite the bot with the `bot` and `applications.commands` scopes. Enable **Message Content Intent** in the Developer Portal only if message-based replies are wanted. The bot requests that privileged intent when `AUTO_REPLY_ENABLED=true` **or** `SECURITY_MONITOR_ENABLED=true` (the default); a slash-command-only deployment with both set to `false` does not need Message Content Intent. Give the bot only the channel permissions it needs.
 
+**Server permissions the bot uses:**
+
+| Permission | Why |
+|---|---|
+| View Channels, Send Messages, Read Message History | Answer questions, reply to mentions, post safety notes |
+| Embed Links, Attach Files | Topic cards, images and downloadable guides |
+| Manage Messages | Remove posted secrets and scam messages |
+| Ban Members | Ban brand-new members who post airdrop scams. Without it the bot still deletes, warns and alerts, and the mod alert says the ban failed |
+
+**Role order matters for bans:** in Server Settings > Roles, drag the bot's role **above** the roles your members have. Discord won't let a bot ban anyone whose highest role sits above its own. The bot can never ban the server owner or a moderator.
+
 ## How to use it in Discord
 
 Use only these member-facing entry points:
@@ -126,8 +161,10 @@ Use only these member-facing entry points:
 - `/academy` — the one place for all structured learning. Browse a subject, choose a topic, then open its explanation, guided tutorial, or curated resources. Images attached to a topic appear in its lesson and tutorial embeds.
 - `/genius question:` — ask a direct natural-language question and receive the best matching knowledge entry.
 - `/genius-search query:` — see ranked topic matches when you want to compare possible subjects before opening one with `/genius`.
+- `/genius-test` — find your level in Electronics or Survival (see [Placement test](#placement-test-genius-test)).
+- `/genius-help` — private directions for every command and button.
 
-Moderator tools remain separate: `/genius-reload` refreshes the local knowledge base, and `/genius-gaps` reviews unanswered questions when gap logging is enabled. Category browsing and topic lists are part of `/academy`; there are no separate `/learn`, `/tutorial`, `/resources`, `/genius-categories`, `/genius-list`, or `/ask` commands.
+Moderator tools remain separate: `/genius-reload` refreshes the local knowledge base, `/genius-gaps` reviews unanswered questions when gap logging is enabled, and `/genius-check` runs a live health check. Category browsing and topic lists are part of `/academy`; there are no separate `/learn`, `/tutorial`, `/resources`, `/genius-categories`, `/genius-list`, or `/ask` commands.
 
 You can also mention `@Genius Bot` or reply directly to one of its messages to request help in context. With AI answers on, a direct question no guide covers gets a labeled general answer; otherwise the bot only answers when it finds a sufficiently strong topic match.
 
@@ -189,13 +226,14 @@ After editing `genius_data.json`, run the tests and use `/genius-reload`. A code
 - Treat legal, tax, investment, and security content as educational. Laws, rates, product terms, and software behavior change; verify current details with the relevant official source or qualified professional.
 - Defensive security instructions are for systems you own or are explicitly authorized to test.
 - Never ask users to post passwords, seed phrases, private keys, recovery codes, or bot tokens.
-- The bot does not provide generated answers. If no confident topic matches, it should say so rather than fabricate a response.
+- AI answers may only use facts from the matched guides; an answer with an invented number is rejected. A general AI answer (no guide matched) is labeled as not from the field guides, and passive replies never give one. With AI off, the bot only shows guide matches and says so when nothing matches.
 - A semantic confidence score describes retrieval similarity, not factual correctness or completeness.
 
 ## Tests
 
 ```bash
-python -m pytest -q
+python build_docs.py
+HF_HUB_OFFLINE=1 python -m pytest -q      # PowerShell: $env:HF_HUB_OFFLINE=1; python -m pytest -q
 python -m py_compile bot.py
 ```
 
@@ -233,11 +271,11 @@ Set `QUESTION_GAP_LOGGING_ENABLED=true` only after informing members. The local 
 
 Important status distinctions:
 - `link_status` records only that the URL was reachable during a dated check. It is not a promise that it remains online.
-- `content_review_status` records whether a person has inspected the actual page/video for relevance, scope, and limitations. 68 of 74 current records are marked `reviewed` with dated notes; six records remain `not_reviewed`; that is not a guarantee that every linked claim is correct or that the resource is suitable for every user.
+- `content_review_status` records whether a person has inspected the actual page/video for relevance, scope, and limitations. Current counts are in the snapshot at the top and in `RESOURCE_REVIEW_REGISTER.md`; `reviewed` is not a guarantee that every linked claim is correct or that the resource is suitable for every user.
 - A video must not be labeled reviewed merely because its page loads or its title looks relevant.
 - Vendor documentation is authoritative for that vendor's own product instructions, not automatically neutral comparative advice.
 
-The catalog includes XRPL documentation and tutorials, IRS digital-asset tax guidance and forms, FinCEN guidance, FDIC deposit-insurance education, CFPB and FTC scam/wire-transfer education, NIST cybersecurity guidance, and vendor-specific support pages. 65 of 68 entries currently have dated content-review notes; three new ARRL/FEMA entries remain `not_reviewed`. Link reachability is tracked separately: 61 are marked `working`, 10 are `inconclusive` because automated retrieval was blocked or timed out, and 3 are `search_result_verified` rather than directly confirmed. An inconclusive result is not a confirmed broken link. A reviewed page is assessed for relevance and scope, not blanket-endorsed; vendor documentation is authoritative only for that vendor’s own terms and product behavior. No video is labeled reviewed unless its actual content has been inspected.
+The catalog includes XRPL documentation and tutorials, IRS digital-asset tax guidance and forms, FinCEN guidance, FDIC deposit-insurance education, CFPB and FTC scam/wire-transfer education, NIST cybersecurity guidance, and vendor-specific support pages. Content review and link reachability are tracked separately, with live counts in the snapshot at the top. `inconclusive` means automated retrieval was blocked or timed out, and `search_result_verified` means the link was confirmed through search rather than directly. An inconclusive result is not a confirmed broken link. A reviewed page is assessed for relevance and scope, not blanket-endorsed; vendor documentation is authoritative only for that vendor’s own terms and product behavior. No video is labeled reviewed unless its actual content has been inspected.
 
 ### Search relevance and abstention
 
@@ -246,10 +284,29 @@ Genius requires topic-specific support before returning a result. Multi-word que
 
 ## Outdoor skills, preparedness, and amateur radio
 
-The knowledge base includes Scoutcraft fundamentals (knots and lashings, map-and-compass navigation, campfire safety, Leave No Trace), outdoor survival priorities (shelter, water treatment, weather, heat/cold exposure, and first aid), household preparedness (72-hour kits, family plans, food/water rotation, hurricanes and flooding), and U.S. amateur radio fundamentals (FCC licensing, handhelds/repeaters, emergency communications/ARES, antennas, and power).
+The knowledge base includes Scoutcraft fundamentals (knots and lashings, map-and-compass navigation, campfire safety, Leave No Trace, ax/knife/saw safety), military and outdoor survival (the U.S. Army survival priorities, the Ten Essentials kit, signaling for rescue, finding and purifying water, MGRS military map reading, finding direction without a compass, rip currents and cold water), outdoor survival priorities (shelter, water treatment, weather, heat/cold exposure, and first aid), household preparedness (72-hour kits, family plans, food/water rotation, hurricanes and flooding), and U.S. amateur radio fundamentals (FCC licensing, handhelds/repeaters, emergency communications/ARES, antennas, and power).
 
 These entries are educational starting points, not a substitute for hands-on instruction, current local emergency orders, medical care, or FCC rules. Radio transmit privileges depend on the operator's license and the applicable service rules. Outdoor fire, water, and land-use rules vary by location. Curated resources carry separate link and content-review states; the bot must communicate inconclusive link checks and source limitations rather than implying certainty.
 
+
+## Electronics track
+
+The **Electronics** Academy group runs from first principles to bench repair in four levels:
+
+| Level | Guides |
+|---|---|
+| 1. Basics | Ohm's law and power, using a multimeter, soldering |
+| 2. Components | Resistors, capacitors and inductors; diodes, LEDs and transistors; batteries and power supplies |
+| 3. Circuits | AC and transformers, op-amps and analog circuits, microcontrollers and digital logic |
+| 4. Advanced | Oscilloscope basics, troubleshooting and repair |
+
+The guides start on battery and low-voltage circuits and cover mains safety (unplug, discharge, verify dead) before any work on wall-powered gear. House wiring is covered separately in the Home & DIY electrical guide.
+
+## Placement test (`/genius-test`)
+
+`/genius-test` asks one multiple-choice question at a time in **Electronics** (16 questions, 4 levels) or **Survival** (12 questions, 3 levels). A level counts as passed at 70%, and the member is placed at the highest level passed **in order**. The result shows the score per level, what to review, and up to three buttons that open the recommended guides, plus **Retake test**. Everything is private (ephemeral), only the person who started a test can answer it, and nothing about an attempt is saved or sent anywhere.
+
+The questions live in `placement_tests.json`. Edit them there and restart the bot (or use `/genius-reload`). Every question names the guide it comes from, and the file is checked at load: if it is missing or broken, only `/genius-test` turns off and the rest of the bot works as before.
 
 ## Guided learning navigation
 
@@ -290,6 +347,8 @@ Genius Bot watches server messages for wallet-safety risks:
 | "Never share your seed phrase", "beware of fake airdrop links", "when is the Flare airdrop?" and other ordinary talk | Ignored |
 
 Moderators (Manage Server, `MOD_ROLE_ID`, or `MOD_ROLE_NAME`) are exempt from everything except a posted secret, so their warning posts don't trip it; the console prints `[SECURITY] skipped … from moderator`. Public notes are rate-limited per channel (`SECURITY_WARNING_COOLDOWN_SECONDS`), but every offense is still deleted, DM'd and alerted. Toggles: `SECURITY_DELETE_SECRETS`, `SECURITY_DELETE_SOLICITATIONS`, `SECURITY_DM_AUTHORS`, `SECURITY_PUBLIC_WARNINGS`, `SECURITY_EXEMPT_MODERATORS` (all default `true`).
+
+**Ban rule in plain words:** a scam posted by someone who joined the server **less than 7 days ago** gets them banned. Someone who has been in the server longer gets the delete, DM and alert but no ban, and the alert tells mods to ban by hand if it's needed. If Discord doesn't report a join date, the bot doesn't ban and the alert says so.
 
 Bans: `SECURITY_BAN_SCAMMERS` (default `true`), `SECURITY_BAN_CATEGORIES` (default `airdrop_scam`; add `seed_or_key_request` to also ban new members who ask for seed phrases), `SECURITY_BAN_MAX_MEMBER_DAYS` (default `7`; `0` bans any non-moderator) and `SECURITY_BAN_DELETE_MESSAGE_HOURS` (default `1`). Moderators are never banned, a member checking a link ("is this airdrop site real?") is never banned, and links to official sites such as xrpl.org, ripple.com, xaman.app and flare.network don't count as scam links.
 
