@@ -93,3 +93,24 @@ The chapter writers verified current facts against live sources where they could
 - **proof-of-reserves**: Kraken's PoR page doesn't name the attestor for the Sept 30, 2026 snapshot; chapter says "unnamed". A news report (not primary) names The Network Firm for June 2026.
 - **stablecoins**: no final FinCEN/OFAC AML rule for stablecoin issuers was found (proposed April 8, 2026); chapter says it was still a proposal in December 2026. Re-check after the GENIUS Act takes effect on Jan 18, 2027.
 - **Binance October 2026 hack, CLARITY cloture (Sept 15, 2026), FDIC GENIUS final rule (Dec 10, 2026)**: cross-checked against several independent reports before integrating.
+
+
+## Part 2.4 additions (2026-12-15)
+
+**From memory or standard practice, not found word for word in the fetched sources**
+- **survival-signaling-rescue**: ground-to-air symbol shapes (the FAA AIM page shows them as images only).
+- **survival-water-procurement / survival-priorities-army-method**: the seawater, urine, blood and alcohol warning comes from an FM 21-76 figure, not its text; the rule of threes and search-time estimates are teaching figures.
+- **military-land-navigation-mgrs**: counting paces on the left foot is common Army training practice.
+- **water-survival-rip-currents-cold-water**: staying with a capsized boat is standard boating-course teaching.
+- **camp-tool-safety-ax-knife-saw**: knife-handling steps are standard training practice, not from the Forest Service ax manual.
+- **ten-essentials-survival-kit**: the on-body kit list and 6-month check are planning suggestions.
+- **microcontrollers-digital-logic**: the 40 mA per-pin absolute maximum and 300 mA supply-pin total were confirmed on Microchip's ATmega8A page (same AVR family), not the ATmega328P table. The guide advises designing for 20 mA or less.
+- **soldering-basics**: iron temperature ranges and the 1 cm splice strip length are shop practice.
+- **resistors-capacitors-inductors**: the 2x power margin, ceramic three-digit code and the 2 tau and 3 tau percentages are standard practice and math.
+- **diodes-leds-transistors**: the 1/10 base-current rule is design practice (it matches the 2N3904 saturation test condition).
+- **batteries-power-supplies**: alkaline, NiMH and lead-acid nominal voltages and the linear regulator heat formula.
+- **ac-circuits-transformers**: RC corner frequency, resonance formula and bridge rectifier steps are standard circuit theory.
+- **op-amps-analog-circuits**: summing, comparator, difference and decoupling notes go beyond the K-State lecture's ideal rules.
+- **oscilloscope-basics**: probe types, compensation and the ground-clip warning are standard bench practice.
+- **electronics-troubleshooting-repair**: device fault list, vinegar cleaning tip and discharge resistor sizing are common repair practice.
+- **Prices** in all 19 new guides are rough planning estimates.

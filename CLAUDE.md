@@ -5,13 +5,15 @@ discord.py 2.x, Python 3.11+. Runs 24/7 on an Oracle Cloud Always Free ARM serve
 or on Wayne's Windows PC with `python bot.py`.
 
 ## Layout
-- `bot.py` — commands (/genius, /genius-search, /academy, /genius-help, /genius-reload, /genius-gaps, /genius-check),
+- `bot.py` — commands (/genius, /genius-search, /academy, /genius-help, /genius-test, /genius-reload, /genius-gaps, /genius-check),
   search (exact → keyword → semantic → lexical), embeds/views, passive replies, security monitor wiring.
 - `ai_answer.py` — free hosted AI answers: Gemini models → Groq → Gemma failover, grounding check,
   limits, cache. Same model chain as punkgenius84/xrp-intelligence-feed (`intelligence/llm/hosted.py`).
+- `placement_test.py` + `placement_tests.json` — /genius-test placement tests (Electronics 4 levels, Survival 3 levels):
+  load, validate and score. Missing or broken file only turns /genius-test off.
 - `security_monitor.py` — detects posted wallet secrets, wallet/account solicitations and airdrop/giveaway scams.
   Runs locally only. bot.py deletes, DMs, alerts mods and can ban new members who post scams (SECURITY_BAN_*).
-- `genius_data.json` — 271 field-guide chapters + 90 redirects. Chapters follow FIELD_GUIDE_CHAPTER_SPEC.md
+- `genius_data.json` — 290 field-guide chapters + 90 redirects. Chapters follow FIELD_GUIDE_CHAPTER_SPEC.md
   and FIELD_GUIDE_QUALITY_STANDARD.md (direct field-manual style, tables, real numbers, sources).
 - `build_docs.py` — regenerates README snapshot, audits, registers and MANIFEST.json. A test fails on drift.
 - `deploy/` — install.sh, update.sh, genius-bot.service.

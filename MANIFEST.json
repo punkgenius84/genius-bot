@@ -1,32 +1,34 @@
 {
   "counts": {
-    "topics": 271,
-    "member_facing": 255,
+    "topics": 290,
+    "member_facing": 274,
     "internal": 16,
     "redirects": 90,
-    "menu_groups": 16,
-    "tutorials": 271,
+    "menu_groups": 17,
+    "tutorials": 290,
     "field_guide_status": {
-      "field_guide_quality": 271
+      "field_guide_quality": 290
     },
-    "sourced": 271,
-    "source_urls": 2024,
+    "sourced": 290,
+    "source_urls": 2067,
     "images": 254,
     "downloads": 1,
     "resources": 74,
-    "academy_guides": 16
+    "academy_guides": 17
   },
   "sha256": {
-    "bot.py": "c1007bea2ae40a270b5f38e4523834c4354b9ad1121f6535b0cf5ec0a75dd61c",
+    "bot.py": "094e354ee7713bf84044856b1f3e754ea3527827de004ff388114576951ca2fb",
     "security_monitor.py": "9b8c945b8704774ed653151fa72090a5021dd8831b32a8c687860c4d5dcc28f8",
+    "placement_test.py": "5216606cd5a363712633771ed74a59deb06851e8ead3d2fdd40beb96448d843b",
+    "placement_tests.json": "241eb80eb62c380f95a81765392613a96c32bc6eaaa84b3889724e551d806759",
     "preflight.py": "de849a02b6953ffc260c49011c586bba398a52446a42211c577db3a00cbef4e5",
     "check_resources.py": "77c57e557b208229e36f0b7902b10e4002591d41f3b9ecdc4744e704cee96d9a",
     "build_academy_guides.py": "a5ab9acfdcef958c03a8b2acf5316f101f8d15ceb9fc8d61e77856caa36fb831",
-    "build_docs.py": "da150891edfdb4846855307d35e6a9d0043f681e0c126459291144d743a3fbc3",
-    "genius_data.json": "ecf2e8c0426f75270d1380d788e87a4f2739d216b2f5d9202bc56019de3f8533",
-    "academy_guides.json": "7fe8846b85ac44069a263104814ca41efa1ffa87e056dc9fd4a00d7a7ad0bcef",
+    "build_docs.py": "35890dddfa83111067d0238b170e666a937b2e17dce0c27405f2d0585b66d0f8",
+    "genius_data.json": "d69ddceaa9440e8ad65a25180f87ae92d7ca3d1d579d43b884983e38ef10758e",
+    "academy_guides.json": "08e1bdba154fb08023f7588cb6fe25b4323eb12bf63607f18b58198f10967dc0",
     "curated_resources.json": "03c71d32116fe93bdc6641ca89411c690154d61f0da96def86a1b091ead09bb7",
-    "search_regression_cases.json": "a2fc9783bf579bc335953a79f960f45fef5ee0db4e941b0b629497db3b6f4ea2",
+    "search_regression_cases.json": "cb306df35cab07d11b7a3a0ceaaa73316cf24b522ef25d28af03d44511e3ce23",
     "bip39_english.txt": "2f5eed53a4727b4bf8880d8f3f199efc90e58503646d9ff8eff3a2ed3b24dbda",
     "requirements.txt": "0f88fe644f0ce77b7707aaad2221fbb38ecad69040cdec87a62a9e074b66d9ad",
     "requirements-dev.txt": "161b9067ea184c0e64d4cd28152f30324bebd567f9090ed11925fce50a26ca65",

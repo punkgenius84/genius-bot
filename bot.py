@@ -26,6 +26,7 @@ from typing import Optional
 import discord
 
 import ai_answer
+import placement_test
 import security_monitor
 from discord import app_commands
 from discord.ext import commands
@@ -2359,7 +2360,7 @@ def _send_topic_guidance(question: str):
 async def academy(interaction: discord.Interaction):
     groups = academy_category_groups()
     await interaction.response.send_message(
-        "**Welcome to Genius Academy**\nChoose a subject area below. Then choose a topic and select Learn, Tutorial, or Resources.",
+        "**Welcome to Genius Academy**\nChoose a subject area below. Then choose a topic and select Learn, Tutorial, or Resources.\nNot sure where to start in Electronics or Survival? Run `/genius-test`.",
         view=AcademyCategoryView(),
         ephemeral=True,
     )
@@ -2393,6 +2394,10 @@ def build_help_embed(include_mod: bool = False) -> discord.Embed:
         "• **Tutorial**: a hands-on walkthrough with steps, a worksheet and a self-test with answers.\n"
         "• **Resources**: hand-picked official links.\n"
         "• **Subject Guide**: the overview for that whole subject."
+    ), inline=False)
+    embed.add_field(name="🎯 Find your level: /genius-test", value=(
+        "A short multiple-choice placement test for **Electronics** or **Survival**. It scores each level, "
+        "tells you where to start and opens the right guides. Answers are never saved."
     ), inline=False)
     embed.add_field(name="🔎 Search by keyword: /genius-search", value=(
         "Lists the closest matching guides, e.g. `/genius-search gmrs` or `/genius-search liquidation`."
@@ -2428,6 +2433,179 @@ def build_help_embed(include_mod: bool = False) -> discord.Embed:
 async def genius_help(interaction: discord.Interaction):
     await interaction.response.send_message(
         embed=build_help_embed(include_mod=can_manage_genius(interaction)), ephemeral=True)
+
+
+# ============================================================
+# /genius-test PLACEMENT TESTS
+# ============================================================
+
+placement_tests: dict = {}
+
+
+def load_placement_tests_safely() -> dict:
+    """Load placement_tests.json. A missing or broken file only turns /genius-test off; nothing else changes."""
+    global placement_tests
+    try:
+        live = [key for key, entry in genius_db.items() if "redirect_to" not in entry]
+        placement_tests = placement_test.load_placement_tests(live_keys=live)
+    except Exception as exc:  # keep the rest of the bot running on a bad file swap
+        print(f"[PLACEMENT] Disabled: {type(exc).__name__}: {exc}")
+        placement_tests = {}
+    return placement_tests
+
+
+def get_placement_track(track_id: str) -> Optional[dict]:
+    if not placement_tests:
+        load_placement_tests_safely()
+    return (placement_tests.get("tracks") or {}).get(track_id)
+
+
+def build_placement_question_embed(track_id: str, index: int) -> discord.Embed:
+    track = get_placement_track(track_id) or {}
+    questions = placement_test.ordered_questions(track)
+    q = questions[index]
+    level = next((lvl for lvl in track["levels"] if lvl["level"] == q["level"]), {})
+    options = "\n".join(f"**{placement_test.LETTERS[i]}.** {opt}" for i, opt in enumerate(q["options"]))
+    embed = discord.Embed(
+        title=f"{track['name']} placement test: question {index + 1} of {len(questions)}"[:256],
+        description=f"{q['prompt']}\n\n{options}"[:4000],
+        color=discord.Color.blurple(),
+    )
+    embed.set_footer(text=f"{level.get('name', '')} • Pick the letter of your answer. Only you can see this test.")
+    return embed
+
+
+def build_placement_results_embed(track_id: str, result: dict) -> discord.Embed:
+    track = get_placement_track(track_id) or {}
+    if result["completed_all"]:
+        headline = f"You passed every level. Keep sharp with **{result['recommended_name']}** and the guides below."
+    elif result["placed_level"] == 0:
+        headline = f"Start at **{result['recommended_name']}**. These guides build the base for everything after."
+    else:
+        passed = next(l["name"] for l in track["levels"] if l["level"] == result["placed_level"])
+        headline = f"You passed through **{passed}**. Your next step is **{result['recommended_name']}**."
+    embed = discord.Embed(
+        title=f"Your {track.get('name', 'placement')} results: {result['correct']} of {result['total']}"[:256],
+        description=headline,
+        color=discord.Color.green() if result["placed_level"] else discord.Color.blurple(),
+    )
+    mark = int(round(placement_tests.get("pass_mark", 0.7) * 100))
+    lines = []
+    for lvl in track.get("levels", []):
+        right, total = result["per_level"][lvl["level"]]
+        ok = total and right / total >= placement_tests.get("pass_mark", 0.7)
+        lines.append(f"{'✅' if ok else '⬜'} {lvl['name']}: {right}/{total}")
+    embed.add_field(name=f"Score by level (pass is {mark}%)", value="\n".join(lines)[:1024], inline=False)
+    guides = [f"• {genius_db[k].get('title', k)}" for k in result["recommended_topics"] if k in genius_db]
+    if guides:
+        embed.add_field(name="Start here", value="\n".join(guides)[:1024], inline=False)
+    review = [f"• {q['explanation']}" for q in result["missed"][:5]]
+    if review:
+        more = len(result["missed"]) - len(review)
+        embed.add_field(name="Worth reviewing", value=("\n".join(review) + (f"\n…and {more} more" if more > 0 else ""))[:1024], inline=False)
+    embed.set_footer(text="Tap a guide below to open it, or retake the test any time with /genius-test.")
+    return embed
+
+
+class PlacementAnswerButton(discord.ui.Button):
+    def __init__(self, choice: int):
+        super().__init__(label=placement_test.LETTERS[choice], style=discord.ButtonStyle.primary, row=0)
+        self.choice = choice
+
+    async def callback(self, interaction: discord.Interaction):
+        await self.view.answer(interaction, self.choice)
+
+
+class PlacementQuestionView(discord.ui.View):
+    """One question at a time; answers live only in this view (nothing is stored or sent anywhere)."""
+
+    def __init__(self, track_id: str, user_id: int, index: int = 0, answers: Optional[list[int]] = None):
+        super().__init__(timeout=READING_VIEW_TIMEOUT)
+        self.track_id, self.user_id, self.index = track_id, user_id, index
+        self.answers = list(answers or [])
+        track = get_placement_track(track_id) or {}
+        questions = placement_test.ordered_questions(track) if track else []
+        if index < len(questions):
+            for choice in range(len(questions[index]["options"])):
+                self.add_item(PlacementAnswerButton(choice))
+
+    async def answer(self, interaction: discord.Interaction, choice: int):
+        if getattr(interaction.user, "id", None) != self.user_id:
+            await interaction.response.send_message("This test belongs to someone else. Start your own with `/genius-test`.", ephemeral=True)
+            return
+        track = get_placement_track(self.track_id)
+        if not track:
+            await interaction.response.edit_message(content="The placement test is not available right now.", embed=None, view=None)
+            return
+        answers = self.answers + [choice]
+        total = len(track["questions"])
+        if len(answers) < total:
+            await interaction.response.edit_message(
+                embed=build_placement_question_embed(self.track_id, len(answers)),
+                view=PlacementQuestionView(self.track_id, self.user_id, len(answers), answers),
+            )
+            return
+        result = placement_test.score_attempt(track, answers, placement_tests.get("pass_mark", 0.7))
+        await interaction.response.edit_message(
+            embed=build_placement_results_embed(self.track_id, result),
+            view=PlacementResultsView(self.track_id, self.user_id, result["recommended_topics"]),
+        )
+
+    @discord.ui.button(label="Stop test", style=discord.ButtonStyle.secondary, row=1)
+    async def stop_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.edit_message(content="Test stopped. Run `/genius-test` to start again.", embed=None, view=None)
+
+
+class PlacementGuideButton(discord.ui.Button):
+    def __init__(self, key: str):
+        title = str(genius_db.get(key, {}).get("title", key))
+        super().__init__(label=f"Open: {title}"[:80], style=discord.ButtonStyle.success, row=0)
+        self.key = key
+
+    async def callback(self, interaction: discord.Interaction):
+        entry = get_topic(self.key)
+        if not entry:
+            await interaction.response.send_message("That guide is no longer available. Run `/academy` again.", ephemeral=True)
+            return
+        await interaction.response.edit_message(embed=topic_overview_embed(self.key, entry), view=AcademyActionView(self.key))
+
+
+class PlacementResultsView(discord.ui.View):
+    def __init__(self, track_id: str, user_id: int, topics: list[str]):
+        super().__init__(timeout=READING_VIEW_TIMEOUT)
+        self.track_id, self.user_id = track_id, user_id
+        for key in [k for k in topics if k in genius_db][:3]:
+            self.add_item(PlacementGuideButton(key))
+
+    @discord.ui.button(label="Retake test", style=discord.ButtonStyle.secondary, row=1)
+    async def retake_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not get_placement_track(self.track_id):
+            await interaction.response.edit_message(content="The placement test is not available right now.", embed=None, view=None)
+            return
+        await interaction.response.edit_message(
+            embed=build_placement_question_embed(self.track_id, 0),
+            view=PlacementQuestionView(self.track_id, getattr(interaction.user, "id", self.user_id)),
+        )
+
+
+@bot.tree.command(name="genius-test", description="Aptitude and placement test: find your level in Electronics or Survival")
+@app_commands.describe(track="Which subject to test")
+@app_commands.choices(track=[
+    app_commands.Choice(name="Electronics (4 levels)", value="electronics"),
+    app_commands.Choice(name="Outdoor and military survival (3 levels)", value="survival"),
+])
+async def genius_test(interaction: discord.Interaction, track: app_commands.Choice[str]):
+    track_id = track.value if hasattr(track, "value") else str(track)
+    data = get_placement_track(track_id)
+    if not data:
+        await interaction.response.send_message("That placement test isn't available right now. Try `/academy` to browse the guides.", ephemeral=True)
+        return
+    await interaction.response.send_message(
+        content=f"**{data['name']} placement test**\n{data.get('intro', '')}",
+        embed=build_placement_question_embed(track_id, 0),
+        view=PlacementQuestionView(track_id, interaction.user.id),
+        ephemeral=True,
+    )
 
 
 # ============================================================
@@ -2560,6 +2738,7 @@ async def genius_reload(
         load_genius_data()
         load_curated_resources()
         load_academy_guides()
+        load_placement_tests_safely()
 
         await asyncio.to_thread(build_semantic_index)
         ai_cache.clear()  # answers were written from the old chapters
@@ -3217,6 +3396,7 @@ def main():
     load_genius_data()
     load_curated_resources()
     load_academy_guides()
+    load_placement_tests_safely()
 
     build_semantic_index()  # Optional: lexical search remains available if this fails.
     bot.run(TOKEN)
