@@ -11,6 +11,10 @@ or on Wayne's Windows PC with `python bot.py`.
   limits, cache. Same model chain as punkgenius84/xrp-intelligence-feed (`intelligence/llm/hosted.py`).
 - `placement_test.py` + `placement_tests.json` — /genius-test placement tests (Electronics 4 levels, Survival 3 levels):
   load, validate and score. Missing or broken file only turns /genius-test off.
+- `trivia.py` + `trivia_questions.json` — daily XRP trivia: question bank (validated at load), SQLite scores in `trivia.db`
+  (git-ignored), schedule helpers. bot.py posts it, runs the persistent A-D buttons, /trivia-leaderboard, /trivia-stats, /trivia-post.
+  Facts that can change (reserves) carry "checked YYYY-MM-DD" in their source.
+- `welcome.py` — welcome text for new members (off unless WELCOME_ENABLED; needs Server Members intent).
 - `security_monitor.py` — detects posted wallet secrets, wallet/account solicitations and airdrop/giveaway scams.
   Runs locally only. bot.py deletes, DMs, alerts mods and can ban new members who post scams (SECURITY_BAN_*).
 - `genius_data.json` — 290 field-guide chapters + 90 redirects. Chapters follow FIELD_GUIDE_CHAPTER_SPEC.md
@@ -23,7 +27,8 @@ or on Wayne's Windows PC with `python bot.py`.
   Groq keys live only in `.env` on the host.
 - Never send message text the security monitor scans to any outside service. Never send a question that
   contains a wallet secret to the AI (get_ai_answer and /genius refuse it).
-- Bot output must never ping: keep `allowed_mentions=AllowedMentions.none()` on the bot.
+- Bot output must never ping: keep `allowed_mentions=AllowedMentions.none()` on the bot. The one exception is
+  the welcome message (`send_welcome`), which pings only the new member (`AllowedMentions(users=[member])`), as Wayne asked.
 - Don't break existing behavior: when AI is off or unavailable, everything must work exactly as before
   (topic cards). Wayne swaps files on a live server, so backward compatibility matters.
 - Facts in chapters need primary sources; mark anything from memory in REVIEW_NOTES_2026-11-15.md.

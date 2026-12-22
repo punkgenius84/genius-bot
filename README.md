@@ -5,6 +5,7 @@
 **What's in it now:**
 - Field guides across 17 Academy groups, including military and outdoor survival (Army survival priorities, Ten Essentials, signaling, water, MGRS land navigation, direction without a compass, rip currents and cold water, ax/knife/saw safety) and a four-level **Electronics** track (basics, components, circuits, advanced).
 - `/genius-test`, a private placement test for Electronics or Survival that tells a member which level to start at.
+- **Daily XRP trivia** with a points leaderboard (`/trivia-leaderboard`, `/trivia-stats`), and an optional **welcome message** that tags new members and points them to the Server Shop and main channels.
 - A security monitor that removes posted wallet secrets, seed-phrase requests, wallet trading and **airdrop/giveaway scams**, and bans brand-new members who post scams.
 
 ## Quick start on your Windows PC
@@ -73,6 +74,9 @@ All structured learning is accessed through `/academy`; direct questions use `/g
 | `/academy` | The single learning interface: browse subjects and topics, then open the lesson, tutorial, or curated resources |
 | `/genius-help` | Directions for members: every command, the guide buttons, chat replies and safety tips (moderators also see the mod tools). Private reply |
 | `/genius-test` | Aptitude and placement test for Electronics (4 levels) or Survival (3 levels): one question at a time, scores each level, says where to start and opens the right guides. Private reply; answers are never saved |
+| `/trivia-leaderboard period:` | Daily XRP trivia top 10, all time or this month (public reply) |
+| `/trivia-stats` | Your trivia points, rank, right answers and streak (private reply) |
+| `/trivia-post` | Moderators: post a trivia question now and reveal the last one |
 | `/genius-reload` | Reload knowledge (also clears cached AI answers); requires Manage Server or the configured moderator role |
 | `/genius-gaps` | Moderators: recent questions Genius couldn't answer (when gap logging is on) |
 | `/genius-check` | Moderators: live health check of AI answers, topic images and the security monitor (`test_ai:True` asks the AI one real question; `show_images:True` previews every image topic) |
@@ -301,6 +305,27 @@ The **Electronics** Academy group runs from first principles to bench repair in 
 | 4. Advanced | Oscilloscope basics, troubleshooting and repair |
 
 The guides start on battery and low-voltage circuits and cover mains safety (unplug, discharge, verify dead) before any work on wall-powered gear. House wiring is covered separately in the Home & DIY electrical guide.
+
+## Daily XRP trivia and welcome message
+
+**Trivia.** Once a day (default 12:00 PM America/New_York) Genius posts a question from `trivia_questions.json`
+(74 questions on the XRP Ledger, Ripple, wallet safety, crypto basics and US crypto taxes, each with an
+explanation and a source) in `#xrp-trivia`. Members tap **A-D**: one answer each, 10 points for a right answer,
++5 for the first right answer. The reply is private. When the next question posts, the last one is edited to show
+the answer, why, and how many got it right; its buttons switch off. Questions rotate through the whole bank before
+any repeats, and the choices are shuffled each time. Scores live in `trivia.db` (git-ignored; back it up).
+If the bot was off at post time it posts when it comes back that day. Buttons keep working after a restart.
+If the question file is missing or broken, only trivia turns off. Settings: the "Daily XRP trivia" block of `.env.example`.
+
+**Welcome message.** With `WELCOME_ENABLED=true`, each new member gets one message in `#welcome` (or
+`WELCOME_CHANNEL_ID`, or the server's System Messages channel) that tags them, links the main channels that exist
+(`WELCOME_CHANNELS`), lists the Server Shop products (`WELCOME_PRODUCTS`) and the seed-phrase warning. It is the only
+bot message that pings, and it pings only that member. With Discord's Rules Screening on, it waits until the member
+accepts the rules. It needs **Server Members Intent** in the Developer Portal; turn that on first, or Discord
+refuses the login (the bot then exits with a message saying which switch to flip).
+
+**Rules screen.** Discord's built-in Rules Screening does the "agree before you chat" part; no bot code is needed.
+Suggested rules and where to paste them are in `SERVER_RULES.md`.
 
 ## Placement test (`/genius-test`)
 

@@ -1,0 +1,315 @@
+"""Daily XRP trivia: question bank, scoring store and schedule helpers.
+
+Pure Python + SQLite so it can be tested without Discord. bot.py does the posting and buttons.
+
+- Questions live in trivia_questions.json (id, question, choices, answer index, explanation, source).
+  A missing or broken file only turns trivia off; the rest of the bot keeps working.
+- Scores live in trivia.db next to bot.py (git-ignored). One answer per member per question.
+- A correct answer is worth POINTS_CORRECT; the first correct answer on each question earns FIRST_BONUS more.
+"""
+from __future__ import annotations
+
+import json
+import random
+import sqlite3
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta, timezone, tzinfo
+from pathlib import Path
+from typing import Optional
+
+LETTERS = "ABCD"
+
+
+class TriviaBankError(ValueError):
+    pass
+
+
+# ============================================================
+# QUESTION BANK
+# ============================================================
+
+def validate_bank(data) -> list[dict]:
+    """Return the question list or raise TriviaBankError with every problem found."""
+    questions = data.get("questions") if isinstance(data, dict) else None
+    if not isinstance(questions, list) or not questions:
+        raise TriviaBankError("trivia file must be an object with a non-empty 'questions' list")
+    problems = []
+    seen = set()
+    for i, q in enumerate(questions):
+        where = f"question #{i + 1} ({q.get('id') if isinstance(q, dict) else '?'})"
+        if not isinstance(q, dict):
+            problems.append(f"{where}: not an object")
+            continue
+        qid = q.get("id")
+        if not isinstance(qid, str) or not qid.strip():
+            problems.append(f"{where}: missing id")
+        elif qid in seen:
+            problems.append(f"{where}: duplicate id")
+        else:
+            seen.add(qid)
+        for field in ("question", "explanation", "source"):
+            if not isinstance(q.get(field), str) or not q[field].strip():
+                problems.append(f"{where}: missing {field}")
+        choices = q.get("choices")
+        if not isinstance(choices, list) or not 2 <= len(choices) <= len(LETTERS):
+            problems.append(f"{where}: needs 2-{len(LETTERS)} choices")
+        else:
+            if any(not isinstance(c, str) or not c.strip() for c in choices):
+                problems.append(f"{where}: empty choice")
+            if len({c.strip().casefold() for c in choices if isinstance(c, str)}) != len(choices):
+                problems.append(f"{where}: duplicate choices")
+            for c in choices:
+                if isinstance(c, str) and len(c) > 80:
+                    problems.append(f"{where}: choice longer than 80 characters (Discord button limit)")
+            answer = q.get("answer")
+            if not isinstance(answer, int) or isinstance(answer, bool) or not 0 <= answer < len(choices):
+                problems.append(f"{where}: answer must be a choice index")
+        if isinstance(q.get("question"), str) and len(q["question"]) > 1000:
+            problems.append(f"{where}: question longer than 1000 characters")
+        if isinstance(q.get("explanation"), str) and len(q["explanation"]) > 900:
+            problems.append(f"{where}: explanation longer than 900 characters")
+    if problems:
+        raise TriviaBankError("; ".join(problems))
+    return questions
+
+
+def load_bank(path: Path) -> list[dict]:
+    with open(path, "r", encoding="utf-8") as fh:
+        return validate_bank(json.load(fh))
+
+
+# ============================================================
+# SCHEDULE
+# ============================================================
+
+def resolve_timezone(name: str, fallback_offset_hours: float = -5.0) -> tuple[tzinfo, str]:
+    """ZoneInfo when available (Windows needs the tzdata package); else a fixed UTC offset."""
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(name), name
+    except Exception:
+        offset = timezone(timedelta(hours=fallback_offset_hours))
+        return offset, f"UTC{fallback_offset_hours:+g} (fixed; install tzdata for {name} with daylight saving)"
+
+
+def parse_post_time(value: str) -> time:
+    """'12:00', '7:30', '19:05' -> time. Raises ValueError on anything else."""
+    text = (value or "").strip()
+    hour_s, _, minute_s = text.partition(":")
+    hour, minute = int(hour_s), int(minute_s or "0")
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        raise ValueError(f"bad trivia post time: {value!r}")
+    return time(hour, minute)
+
+
+def local_day(now_utc: datetime, tz: tzinfo) -> date:
+    return now_utc.astimezone(tz).date()
+
+
+def is_post_due(now_utc: datetime, tz: tzinfo, post_time: time, last_post_day: Optional[str]) -> bool:
+    """Due once a local day, at or after post_time. Catches up after a restart or a missed time."""
+    local = now_utc.astimezone(tz)
+    if local.time().replace(second=0, microsecond=0) < post_time:
+        return False
+    return last_post_day != local.date().isoformat()
+
+
+# ============================================================
+# STORE
+# ============================================================
+
+@dataclass
+class AnswerResult:
+    status: str  # "recorded" | "already" | "closed" | "unknown"
+    correct: bool = False
+    points: int = 0
+    first: bool = False
+    previous_choice: Optional[int] = None
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    question_id TEXT NOT NULL,
+    choices_json TEXT NOT NULL,
+    answer_index INTEGER NOT NULL,
+    channel_id INTEGER NOT NULL DEFAULT 0,
+    message_id INTEGER,
+    local_day TEXT NOT NULL,
+    posted_at TEXT NOT NULL,
+    closed INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS posts_message ON posts(message_id);
+CREATE TABLE IF NOT EXISTS answers (
+    post_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    choice INTEGER NOT NULL,
+    correct INTEGER NOT NULL,
+    points INTEGER NOT NULL,
+    answered_at TEXT NOT NULL,
+    PRIMARY KEY (post_id, user_id)
+);
+"""
+
+
+class TriviaStore:
+    def __init__(self, path, *, points_correct: int = 10, first_bonus: int = 5):
+        self.path = str(path)
+        self.points_correct = points_correct
+        self.first_bonus = first_bonus
+        self.db = sqlite3.connect(self.path)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(SCHEMA)
+        self.db.commit()
+
+    def close(self):
+        self.db.close()
+
+    # ---------------------------------------------------------------- questions
+    def used_question_ids(self) -> list[str]:
+        return [r["question_id"] for r in self.db.execute("SELECT question_id FROM posts ORDER BY id")]
+
+    def pick_question(self, questions: list[dict], rng: Optional[random.Random] = None) -> dict:
+        """Random question not asked in the current cycle; a new cycle starts once all have been asked."""
+        rng = rng or random.Random()
+        ids = {q["id"] for q in questions}
+        used = [qid for qid in self.used_question_ids() if qid in ids]
+        cycle_used = set(used[-(len(used) % len(ids)):]) if used and len(used) % len(ids) else set()
+        fresh = [q for q in questions if q["id"] not in cycle_used]
+        if not fresh:
+            fresh = list(questions)
+        # Don't repeat yesterday's question right after a new cycle starts.
+        if used and len(fresh) > 1:
+            fresh = [q for q in fresh if q["id"] != used[-1]] or fresh
+        return rng.choice(fresh)
+
+    @staticmethod
+    def shuffled_choices(question: dict, rng: Optional[random.Random] = None) -> tuple[list[str], int]:
+        rng = rng or random.Random()
+        order = list(range(len(question["choices"])))
+        rng.shuffle(order)
+        choices = [question["choices"][i] for i in order]
+        return choices, order.index(question["answer"])
+
+    # ---------------------------------------------------------------- posts
+    def create_post(self, question_id: str, choices: list[str], answer_index: int, day: str,
+                    channel_id: int = 0, now: Optional[datetime] = None) -> int:
+        now = now or datetime.now(timezone.utc)
+        cur = self.db.execute(
+            "INSERT INTO posts (question_id, choices_json, answer_index, channel_id, local_day, posted_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (question_id, json.dumps(choices), answer_index, channel_id, day, now.isoformat()))
+        self.db.commit()
+        return int(cur.lastrowid)
+
+    def set_message(self, post_id: int, message_id: int, channel_id: int):
+        self.db.execute("UPDATE posts SET message_id = ?, channel_id = ? WHERE id = ?", (message_id, channel_id, post_id))
+        self.db.commit()
+
+    def delete_post(self, post_id: int):
+        """Remove a post whose Discord message never went out."""
+        self.db.execute("DELETE FROM answers WHERE post_id = ?", (post_id,))
+        self.db.execute("DELETE FROM posts WHERE id = ?", (post_id,))
+        self.db.commit()
+
+    def post_by_message(self, message_id: int):
+        return self.db.execute("SELECT * FROM posts WHERE message_id = ?", (message_id,)).fetchone()
+
+    def get_post(self, post_id: int):
+        return self.db.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
+
+    def open_posts(self):
+        return self.db.execute("SELECT * FROM posts WHERE closed = 0 ORDER BY id").fetchall()
+
+    def last_post(self):
+        return self.db.execute("SELECT * FROM posts ORDER BY id DESC LIMIT 1").fetchone()
+
+    def last_post_day(self) -> Optional[str]:
+        row = self.last_post()
+        return row["local_day"] if row else None
+
+    def close_post(self, post_id: int):
+        self.db.execute("UPDATE posts SET closed = 1 WHERE id = ?", (post_id,))
+        self.db.commit()
+
+    def post_count(self) -> int:
+        return int(self.db.execute("SELECT COUNT(*) FROM posts").fetchone()[0])
+
+    # ---------------------------------------------------------------- answers
+    def record_answer(self, message_id: int, user_id: int, choice: int,
+                      now: Optional[datetime] = None) -> AnswerResult:
+        post = self.post_by_message(message_id)
+        if post is None:
+            return AnswerResult("unknown")
+        if post["closed"]:
+            return AnswerResult("closed")
+        existing = self.db.execute("SELECT choice, correct, points FROM answers WHERE post_id = ? AND user_id = ?",
+                                   (post["id"], user_id)).fetchone()
+        if existing:
+            return AnswerResult("already", correct=bool(existing["correct"]), points=existing["points"],
+                                previous_choice=existing["choice"])
+        correct = choice == post["answer_index"]
+        first = False
+        points = 0
+        if correct:
+            points = self.points_correct
+            already_right = self.db.execute("SELECT COUNT(*) FROM answers WHERE post_id = ? AND correct = 1",
+                                            (post["id"],)).fetchone()[0]
+            if not already_right and self.first_bonus:
+                first = True
+                points += self.first_bonus
+        now = now or datetime.now(timezone.utc)
+        try:
+            self.db.execute("INSERT INTO answers VALUES (?, ?, ?, ?, ?, ?)",
+                            (post["id"], user_id, choice, int(correct), points, now.isoformat()))
+            self.db.commit()
+        except sqlite3.IntegrityError:  # double click racing itself
+            return AnswerResult("already")
+        return AnswerResult("recorded", correct=correct, points=points, first=first)
+
+    def post_stats(self, post_id: int) -> tuple[int, int]:
+        row = self.db.execute("SELECT COUNT(*), COALESCE(SUM(correct), 0) FROM answers WHERE post_id = ?",
+                              (post_id,)).fetchone()
+        return int(row[0]), int(row[1])
+
+    # ---------------------------------------------------------------- scores
+    def leaderboard(self, limit: int = 10, since: Optional[datetime] = None) -> list[dict]:
+        sql = ("SELECT user_id, SUM(points) AS points, SUM(correct) AS correct, COUNT(*) AS answered,"
+               " MIN(answered_at) AS first_at FROM answers")
+        args: tuple = ()
+        if since is not None:
+            sql += " WHERE answered_at >= ?"
+            args = (since.astimezone(timezone.utc).isoformat(),)
+        sql += " GROUP BY user_id HAVING SUM(points) > 0 ORDER BY points DESC, correct DESC, first_at ASC"
+        if limit:
+            sql += f" LIMIT {int(limit)}"
+        return [dict(r) for r in self.db.execute(sql, args)]
+
+    def user_stats(self, user_id: int, since: Optional[datetime] = None) -> dict:
+        board = self.leaderboard(limit=0, since=since)
+        rank = next((i + 1 for i, row in enumerate(board) if row["user_id"] == user_id), None)
+        row = self.db.execute("SELECT COALESCE(SUM(points),0), COALESCE(SUM(correct),0), COUNT(*) FROM answers"
+                              " WHERE user_id = ?", (user_id,)).fetchone()
+        return {"points": int(row[0]), "correct": int(row[1]), "answered": int(row[2]),
+                "rank": rank, "players": len(board), "streak": self.streak(user_id)}
+
+    def streak(self, user_id: int) -> int:
+        """Correct answers in a row on the most recent questions. Today's still-open question
+        doesn't break the streak until it closes."""
+        rows = self.db.execute(
+            "SELECT p.id, p.closed, a.correct FROM posts p LEFT JOIN answers a"
+            " ON a.post_id = p.id AND a.user_id = ? ORDER BY p.id DESC", (user_id,)).fetchall()
+        count = 0
+        for i, r in enumerate(rows):
+            if r["correct"] is None and not r["closed"] and i == 0:
+                continue
+            if r["correct"]:
+                count += 1
+            else:
+                break
+        return count
+
+
+def month_start(now_utc: datetime, tz: tzinfo) -> datetime:
+    local = now_utc.astimezone(tz)
+    return local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)

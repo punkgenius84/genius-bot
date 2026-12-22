@@ -538,7 +538,7 @@ def test_genius_help_fits_discord_and_covers_every_command(gbot):
     mod_text = " ".join(f.value + f.name for f in mod.fields)
     names = {c.name for c in b.bot.tree.get_commands()}
     assert "genius-help" in names
-    mod_only = {"genius-check", "genius-gaps", "genius-reload"}
+    mod_only = {"genius-check", "genius-gaps", "genius-reload", "trivia-post"}
     for name in names - mod_only - {"genius-help"}:
         assert f"/{name}" in member_text, name
     for name in mod_only:

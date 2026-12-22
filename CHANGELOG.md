@@ -1,3 +1,17 @@
+## Part 2.5 — 2026-12-22: daily XRP trivia and welcome message
+
+- **Daily XRP trivia (new):** one question a day in `#xrp-trivia` at 12:00 PM ET (both configurable), A-D buttons,
+  one answer per member, 10 points per right answer plus 5 for the first right answer, private feedback, answer
+  revealed on the old post when the next one goes up. 74 sourced questions in `trivia_questions.json`; reserve facts
+  checked against xrpl.org on 2026-12-22. Scores in `trivia.db`. New commands `/trivia-leaderboard`, `/trivia-stats`
+  and (mods) `/trivia-post`. `trivia.py` holds the bank, store and schedule logic.
+- **Welcome message (new, off until `WELCOME_ENABLED=true`):** tags each new member once, lists the main channels and
+  Server Shop products, and waits for Rules Screening acceptance. Needs Server Members Intent. It's the only message
+  that pings, and only the new member. `welcome.py` builds the text.
+- `SERVER_RULES.md`: suggested rules for Discord's Rules Screening.
+- `/genius-help` lists the trivia commands. Clear exit message if Discord refuses a privileged intent.
+- Tests: `test_trivia.py`, `test_trivia_flows.py`.
+
 ## Part 2.4 — 2026-12-15
 
 **19 new field guides (290 topics total), a new Electronics Academy group, and a new `/genius-test` placement test.** Every guide has a quick-reference card, tables with real numbers, a hands-on tutorial with a quiz and worksheet, and primary sources (U.S. Army survival and land navigation manuals, NPS, NOAA, FAA, CDC, USFS, OpenStax, Fluke, Tektronix, onsemi, Arduino, Espressif, Battery University, ESDA, university safety offices).
