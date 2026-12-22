@@ -261,6 +261,11 @@ TRIVIA_QUESTIONS_FILE = BASE_DIR / "trivia_questions.json"
 TRIVIA_DB_FILE = BASE_DIR / os.getenv("TRIVIA_DB_FILE", "trivia.db").strip()
 BADGES_ENABLED = _env_bool("BADGES_ENABLED", True)
 BADGES_DB_FILE = BASE_DIR / os.getenv("BADGES_DB_FILE", "badges.db").strip()
+# Give each badge a matching Discord role so it shows in the member list. Needs Manage Roles, and
+# Genius Bot's own role must sit ABOVE the badge roles in Server Settings > Roles.
+BADGE_ROLES_ENABLED = _env_bool("BADGE_ROLES_ENABLED", True)
+BADGE_ROLES_CREATE = _env_bool("BADGE_ROLES_CREATE", True)  # create missing roles (with a color each)
+BADGE_ROLES_HOIST = _env_bool("BADGE_ROLES_HOIST", False)   # list badge holders separately in the member list
 
 # The welcome message tags (pings) only the new member. It needs the privileged Server Members
 # intent: turn it on in the Developer Portal (Bot > Privileged Gateway Intents) before WELCOME_ENABLED=true,
@@ -2193,6 +2198,11 @@ class GeniusBot(commands.Bot):
             trivia_scheduler.start()
 
     async def on_ready(self):
+        if not getattr(self, "_badge_roles_backfilled", False):
+            self._badge_roles_backfilled = True
+            task = asyncio.get_running_loop().create_task(backfill_badge_roles())
+            _badge_role_tasks.add(task)
+            task.add_done_callback(_badge_role_tasks.discard)
         if not getattr(self, "_images_resolved", False):
             self._images_resolved = True
             report = await resolve_remote_images()
@@ -2458,7 +2468,8 @@ def build_help_embed(include_mod: bool = False) -> discord.Embed:
     ), inline=False)
     embed.add_field(name="🏅 Badges: /badges", value=(
         "Earn 🌱 XRP Rookie, 🔬 Crypto Researcher, 📈 Market Watcher, 🛡️ Scam Hunter and 🏆 Trivia Champion "
-        "by taking part. `/badges` shows yours and how to earn the rest (private). Badges show on the leaderboard."
+        "by taking part. Each one also gives you a matching server role to show off. `/badges` shows yours "
+        "and how to earn the rest (private). Badges show on the leaderboard."
     ), inline=False)
     embed.add_field(name="🔎 Search by keyword: /genius-search", value=(
         "Lists the closest matching guides, e.g. `/genius-search gmrs` or `/genius-search liquidation`."
@@ -3727,10 +3738,13 @@ def refresh_badges(user_id: int) -> list:
     if badge_store is None:
         return []
     try:
-        return badge_store.refresh(user_id, trivia_store)
+        new = badge_store.refresh(user_id, trivia_store)
     except Exception as exc:
         print(f"[BADGES] Couldn't update badges: {type(exc).__name__}: {exc}")
         return []
+    if new:
+        queue_badge_roles(user_id, [b.id for b in new])
+    return new
 
 
 def award_trivia_champions(now: Optional[datetime] = None) -> list[int]:
@@ -3738,7 +3752,10 @@ def award_trivia_champions(now: Optional[datetime] = None) -> list[int]:
         return []
     try:
         winners = trivia_store.monthly_winners(now or datetime.now(timezone.utc), TRIVIA_TZ)
-        return badge_store.award_champions(winners)
+        awarded = badge_store.award_champions(winners)
+        for uid in awarded:
+            queue_badge_roles(uid, ["trivia-champion"])
+        return awarded
     except Exception as exc:
         print(f"[BADGES] Couldn't award Trivia Champion: {type(exc).__name__}: {exc}")
         return []
@@ -3781,6 +3798,167 @@ async def badges_command(interaction: discord.Interaction, member: Optional[disc
                                             ephemeral=True)
 
 
+# ---------------------------------------------------------------- badge roles
+
+_badge_role_warnings: set[str] = set()
+_badge_role_tasks: set = set()
+
+
+def badge_role_name(badge_id: str) -> str:
+    """Role name for a badge: BADGE_ROLE_<ID> in .env (e.g. BADGE_ROLE_TRIVIA_CHAMPION), else the badge name."""
+    env = "BADGE_ROLE_" + badge_id.upper().replace("-", "_")
+    return (os.getenv(env) or "").strip() or badges.BY_ID[badge_id].name
+
+
+def _warn_roles_once(key: str, text: str) -> None:
+    if key not in _badge_role_warnings:
+        _badge_role_warnings.add(key)
+        print(f"[BADGES] Roles: {text}")
+
+
+def _role_below_bot(guild, role) -> bool:
+    me = getattr(guild, "me", None)
+    top = getattr(me, "top_role", None)
+    if top is None:
+        return False
+    return getattr(role, "position", 0) < getattr(top, "position", 0)
+
+
+def _can_manage_roles(guild) -> bool:
+    me = getattr(guild, "me", None)
+    perms = getattr(me, "guild_permissions", None)
+    if not (perms and (getattr(perms, "manage_roles", False) or getattr(perms, "administrator", False))):
+        _warn_roles_once("perm", "Genius Bot needs the Manage Roles permission to give badge roles. "
+                                 "Server Settings > Roles > Genius Bot > turn on Manage Roles.")
+        return False
+    return True
+
+
+_badge_role_cache: dict[tuple, object] = {}
+_badge_role_lock: Optional[asyncio.Lock] = None
+
+
+async def get_badge_role(guild, badge_id: str):
+    """Find the badge's role by name (any case), or create it if allowed. None if it can't be used."""
+    global _badge_role_lock
+    if _badge_role_lock is None or getattr(_badge_role_lock, "_loop", None) not in (None, asyncio.get_running_loop()):
+        _badge_role_lock = asyncio.Lock()
+    async with _badge_role_lock:  # two badges earned at once must not create the same role twice
+        return await _get_badge_role_locked(guild, badge_id)
+
+
+async def _get_badge_role_locked(guild, badge_id: str):
+    name = badge_role_name(badge_id)
+    key = (getattr(guild, "id", 0), name.casefold())
+    role = next((r for r in getattr(guild, "roles", []) if r.name.casefold() == name.casefold()), None)
+    if role is None and key in _badge_role_cache:
+        cached = _badge_role_cache[key]
+        role = guild.get_role(cached.id) if hasattr(guild, "get_role") else cached
+        role = role or cached
+    if role is None:
+        if not BADGE_ROLES_CREATE:
+            _warn_roles_once(f"missing:{name}", f"no role named '{name}'. Create it, or set BADGE_ROLES_CREATE=true.")
+            return None
+        try:
+            role = await guild.create_role(
+                name=name, colour=discord.Colour(badges.ROLE_COLORS.get(badge_id, 0)), hoist=BADGE_ROLES_HOIST,
+                mentionable=False, reason="Genius Bot badge role")
+            _badge_role_cache[key] = role
+            print(f"[BADGES] Roles: created '{name}'.")
+        except (discord.Forbidden, discord.HTTPException) as exc:
+            _warn_roles_once(f"create:{name}", f"couldn't create '{name}' ({type(exc).__name__}). "
+                                               "Check Manage Roles, or create the role yourself.")
+            return None
+    if getattr(role, "managed", False) or not _role_below_bot(guild, role):
+        _warn_roles_once(f"order:{name}", f"'{name}' sits above Genius Bot's role. In Server Settings > Roles, "
+                                          "drag Genius Bot's role above the badge roles.")
+        return None
+    return role
+
+
+async def _get_member(guild, user_id: int):
+    member = guild.get_member(user_id) if hasattr(guild, "get_member") else None
+    if member is None:
+        try:
+            member = await guild.fetch_member(user_id)
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+            return None  # left the server
+    return member
+
+
+async def grant_badge_roles(user_id: int, badge_ids: list, guild=None) -> list:
+    """Give the member the roles for these badges. Returns the role names added. Never raises."""
+    if not BADGE_ROLES_ENABLED or not badge_ids:
+        return []
+    guild = guild or bot.get_guild(GUILD_ID)
+    if guild is None or not _can_manage_roles(guild):
+        return []
+    try:
+        member = await _get_member(guild, user_id)
+        if member is None or getattr(member, "bot", False):
+            return []
+        roles = [r for r in [await get_badge_role(guild, b) for b in badge_ids] if r is not None]
+        have = {getattr(r, "id", None) for r in getattr(member, "roles", [])}
+        missing = [r for r in roles if r.id not in have]
+        if missing:
+            await member.add_roles(*missing, reason="Genius Bot badge earned")
+        return [r.name for r in missing]
+    except (discord.Forbidden, discord.HTTPException) as exc:
+        _warn_roles_once("add", f"couldn't give a badge role ({type(exc).__name__}). Check Manage Roles and role order.")
+    except Exception as exc:
+        print(f"[BADGES] Roles: unexpected {type(exc).__name__}: {exc}")
+    return []
+
+
+async def remove_badge_role(user_id: int, badge_id: str, guild=None) -> bool:
+    if not BADGE_ROLES_ENABLED:
+        return False
+    guild = guild or bot.get_guild(GUILD_ID)
+    if guild is None or not _can_manage_roles(guild):
+        return False
+    name = badge_role_name(badge_id).casefold()
+    try:
+        member = await _get_member(guild, user_id)
+        role = next((r for r in getattr(member, "roles", []) if r.name.casefold() == name), None) if member else None
+        if role is None or not _role_below_bot(guild, role):
+            return False
+        await member.remove_roles(role, reason="Genius Bot badge taken back")
+        return True
+    except (discord.Forbidden, discord.HTTPException) as exc:
+        _warn_roles_once("remove", f"couldn't remove a badge role ({type(exc).__name__}).")
+    return False
+
+
+def queue_badge_roles(user_id: int, badge_ids: list) -> None:
+    """Hand role changes to the event loop from sync code (badge checks). Skipped when no loop is running."""
+    if not BADGE_ROLES_ENABLED or not badge_ids:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    task = loop.create_task(grant_badge_roles(user_id, list(badge_ids)))
+    _badge_role_tasks.add(task)
+    task.add_done_callback(_badge_role_tasks.discard)
+
+
+async def backfill_badge_roles(guild=None) -> int:
+    """On startup, give roles for badges earned before roles were on (or while the bot couldn't). Returns roles added."""
+    if not BADGE_ROLES_ENABLED or badge_store is None:
+        return 0
+    guild = guild or bot.get_guild(GUILD_ID)
+    if guild is None or not _can_manage_roles(guild):
+        return 0
+    by_user: dict[int, list] = {}
+    for uid, badge_id in badge_store.all_earned():
+        by_user.setdefault(uid, []).append(badge_id)
+    added = 0
+    for uid, ids in by_user.items():
+        added += len(await grant_badge_roles(uid, ids, guild=guild))
+    print(f"[BADGES] Roles: on, {added} role(s) given at startup for {len(by_user)} member(s) with badges.")
+    return added
+
+
 MANUAL_BADGE_CHOICES = [app_commands.Choice(name=b.name, value=b.id) for b in badges.MANUAL_BADGES]
 
 
@@ -3796,6 +3974,7 @@ async def badge_give(interaction: discord.Interaction, member: discord.Member, b
         return
     info = badges.BY_ID[badge.value]
     if badge_store.award(member.id, badge.value, by=interaction.user.id):
+        await grant_badge_roles(member.id, [badge.value])
         await interaction.response.send_message(
             f"{info.emoji} {member.mention} earned **{info.name}**! Thanks for keeping the server safe.")
     else:
@@ -3814,6 +3993,8 @@ async def badge_take(interaction: discord.Interaction, member: discord.Member, b
         return
     info = badges.BY_ID[badge.value]
     removed = badge_store.revoke(member.id, badge.value)
+    if removed:
+        await remove_badge_role(member.id, badge.value)
     await interaction.response.send_message(
         f"Took **{info.name}** from {member.mention}." if removed else f"{member.mention} doesn't have **{info.name}**.",
         ephemeral=True)
