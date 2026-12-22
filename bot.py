@@ -3653,7 +3653,6 @@ async def trivia_stats(interaction: discord.Interaction):
 
 
 @bot.tree.command(name="trivia-post", description="Mods: post a trivia question now (reveals the last one)")
-@app_commands.default_permissions(manage_guild=True)
 async def trivia_post(interaction: discord.Interaction):
     if not can_manage_genius(interaction):
         await interaction.response.send_message("Only moderators can post trivia.", ephemeral=True)

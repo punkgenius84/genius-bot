@@ -17,7 +17,7 @@
     "academy_guides": 17
   },
   "sha256": {
-    "bot.py": "9a7d46448f4264960ed92f4276b708101ea3ecc3d415d63698e7acc32a95abd6",
+    "bot.py": "6ccc5efe18b74173a6a839fc341576fb9198d99c6c4aece7218575631082b3fe",
     "security_monitor.py": "9b8c945b8704774ed653151fa72090a5021dd8831b32a8c687860c4d5dcc28f8",
     "placement_test.py": "5216606cd5a363712633771ed74a59deb06851e8ead3d2fdd40beb96448d843b",
     "placement_tests.json": "241eb80eb62c380f95a81765392613a96c32bc6eaaa84b3889724e551d806759",
