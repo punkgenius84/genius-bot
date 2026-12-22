@@ -34,6 +34,14 @@ BADGES = (
     Badge("trivia-champion", "Trivia Champion", "🏆", "Finish a month at #1 on the trivia leaderboard."),
 )
 BY_ID = {b.id: b for b in BADGES}
+# Default Discord role colors (hex) for the badge roles.
+ROLE_COLORS = {
+    "xrp-rookie": 0x57F287,         # green
+    "crypto-researcher": 0x3498DB,  # blue
+    "market-watcher": 0xE67E22,     # orange
+    "scam-hunter": 0xED4245,        # red
+    "trivia-champion": 0xF1C40F,    # gold
+}
 MANUAL_BADGES = tuple(b for b in BADGES if b.manual)
 
 SCHEMA = """
@@ -100,6 +108,9 @@ class BadgeStore:
                               (user_id, badge_id, now.isoformat(), by))
         self.db.commit()
         return cur.rowcount == 1
+
+    def all_earned(self) -> list[tuple[int, str]]:
+        return [(r["user_id"], r["badge"]) for r in self.db.execute("SELECT user_id, badge FROM earned ORDER BY user_id")]
 
     def revoke(self, user_id: int, badge_id: str) -> bool:
         cur = self.db.execute("DELETE FROM earned WHERE user_id = ? AND badge = ?", (user_id, badge_id))

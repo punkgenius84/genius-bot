@@ -1,3 +1,12 @@
+## Part 2.6 — 2026-12-22: badge roles
+
+- Each badge now gives a matching Discord role (XRP Rookie, Crypto Researcher, Market Watcher, Scam Hunter, Trivia
+  Champion) so members can show it off in the member list. Missing roles are created with a color each; roles with the
+  same names are reused. Roles for badges earned earlier are given at startup. `/badge-take` removes the Scam Hunter role.
+- Needs Manage Roles and Genius Bot's role above the badge roles. Without them, one console line says what to fix and
+  badges still work. `.env`: `BADGE_ROLES_ENABLED`, `BADGE_ROLES_CREATE`, `BADGE_ROLES_HOIST`, optional `BADGE_ROLE_<NAME>`.
+- Tests: `test_badge_roles.py`.
+
 ## Part 2.5 — 2026-12-22: daily XRP trivia, badges and welcome message
 
 - **Daily XRP trivia (new):** one question a day in `#xrp-trivia` at 12:00 PM ET (both configurable), A-D buttons,

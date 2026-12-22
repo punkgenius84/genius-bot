@@ -16,7 +16,8 @@ or on Wayne's Windows PC with `python bot.py`.
   Facts that can change (reserves) carry "checked YYYY-MM-DD" in their source.
 - `badges.py` — achievement badges (rules + `badges.db`, git-ignored). bot.py counts /genius, /genius-search and
   /academy uses (`note_research`), checks badges after trivia answers, awards Trivia Champion when a new month's
-  first question posts. /badges, /badge-give, /badge-take. Badge code must never fail a command.
+  first question posts. /badges, /badge-give, /badge-take. Badge code must never fail a command. Badge roles (grant_badge_roles, backfill on_ready)
+  need Manage Roles and the bot's role above them; failures print once and never raise.
 - `welcome.py` — welcome text for new members (off unless WELCOME_ENABLED; needs Server Members intent).
 - `security_monitor.py` — detects posted wallet secrets, wallet/account solicitations and airdrop/giveaway scams.
   Runs locally only. bot.py deletes, DMs, alerts mods and can ban new members who post scams (SECURITY_BAN_*).

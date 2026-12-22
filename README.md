@@ -336,6 +336,12 @@ refuses the login (the bot then exits with a message saying which switch to flip
 | 🛡️ Scam Hunter | A mod gives it with `/badge-give` for reporting a scam |
 | 🏆 Trivia Champion | Finish a month at #1 on the trivia leaderboard (awarded when the next month's first question posts) |
 
+**Badge roles.** Each badge also gives a matching Discord role (XRP Rookie, Crypto Researcher, Market Watcher,
+Scam Hunter, Trivia Champion), so it shows next to the member's name and in the member list. Genius Bot creates missing
+roles with a color each (or uses roles with those names), gives roles for badges already earned when it starts, and
+removes Scam Hunter's role on `/badge-take`. It needs **Manage Roles**, and its own role must sit above the badge roles.
+If either is missing it prints one clear console line and badges keep working without roles. Settings: `BADGE_ROLES_*`.
+
 Badges stay once earned (a mod can take back Scam Hunter). `badges.db` stores member IDs, use counts and earn
 dates only (git-ignored; back it up). The badge goals are in `badges.py`.
 
