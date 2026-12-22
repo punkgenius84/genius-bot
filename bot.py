@@ -28,6 +28,7 @@ import discord
 import ai_answer
 import placement_test
 import security_monitor
+import badges
 import trivia
 import welcome
 from discord import app_commands
@@ -258,6 +259,8 @@ TRIVIA_POINTS_CORRECT = max(0, _env_int_safe("TRIVIA_POINTS_CORRECT", 10))
 TRIVIA_FIRST_BONUS = max(0, _env_int_safe("TRIVIA_FIRST_BONUS", 5))
 TRIVIA_QUESTIONS_FILE = BASE_DIR / "trivia_questions.json"
 TRIVIA_DB_FILE = BASE_DIR / os.getenv("TRIVIA_DB_FILE", "trivia.db").strip()
+BADGES_ENABLED = _env_bool("BADGES_ENABLED", True)
+BADGES_DB_FILE = BASE_DIR / os.getenv("BADGES_DB_FILE", "badges.db").strip()
 
 # The welcome message tags (pings) only the new member. It needs the privileged Server Members
 # intent: turn it on in the Developer Portal (Bot > Privileged Gateway Intents) before WELCOME_ENABLED=true,
@@ -2373,6 +2376,7 @@ async def genius(
             "Never type a secret into Discord, and if it's a real one, move your funds to a new wallet now.",
             ephemeral=True)
         return
+    note_research(interaction.user.id)
 
     result = get_best_match(question, allow_internal=allow_internal)
 
@@ -2404,6 +2408,7 @@ def _send_topic_guidance(question: str):
 
 @bot.tree.command(name="academy", description="Browse subjects, choose a topic, and start learning")
 async def academy(interaction: discord.Interaction):
+    note_research(interaction.user.id)
     groups = academy_category_groups()
     await interaction.response.send_message(
         "**Welcome to Genius Academy**\nChoose a subject area below. Then choose a topic and select Learn, Tutorial, or Resources.\nNot sure where to start in Electronics or Survival? Run `/genius-test`.",
@@ -2451,6 +2456,10 @@ def build_help_embed(include_mod: bool = False) -> discord.Embed:
         "• `/trivia-leaderboard`: the top players (all time or this month).\n"
         "• `/trivia-stats`: your points, rank and streak (private)."
     ), inline=False)
+    embed.add_field(name="🏅 Badges: /badges", value=(
+        "Earn 🌱 XRP Rookie, 🔬 Crypto Researcher, 📈 Market Watcher, 🛡️ Scam Hunter and 🏆 Trivia Champion "
+        "by taking part. `/badges` shows yours and how to earn the rest (private). Badges show on the leaderboard."
+    ), inline=False)
     embed.add_field(name="🔎 Search by keyword: /genius-search", value=(
         "Lists the closest matching guides, e.g. `/genius-search gmrs` or `/genius-search liquidation`."
     ), inline=False)
@@ -2476,7 +2485,8 @@ def build_help_embed(include_mod: bool = False) -> discord.Embed:
             "`/genius-check`: live health check (AI, images, security monitor).\n"
             "`/genius-gaps`: recent questions Genius couldn't answer.\n"
             "`/genius-reload`: reload the guides after an update (also clears cached AI answers).\n"
-            "`/trivia-post`: post a trivia question now (reveals the last one)."
+            "`/trivia-post`: post a trivia question now (reveals the last one).\n"
+            "`/badge-give` / `/badge-take`: give or take back the Scam Hunter badge."
         ), inline=False)
     embed.set_footer(text="Tip: start with /academy if you just want to explore.")
     return embed
@@ -2511,6 +2521,7 @@ def get_placement_track(track_id: str) -> Optional[dict]:
     if not placement_tests:
         load_placement_tests_safely()
     load_trivia_safely()
+    load_badges_safely()
     return (placement_tests.get("tracks") or {}).get(track_id)
 
 
@@ -2717,6 +2728,7 @@ async def genius_search(
     query: str,
 ):
     await interaction.response.defer(ephemeral=True)
+    note_research(interaction.user.id)
 
     semantic_results = search_genius(query, SEMANTIC_TOP_K)
     results = [
@@ -3499,6 +3511,8 @@ async def handle_trivia_answer(interaction: discord.Interaction, choice: int):
         text += "\n\nKeep it to yourself until the answer is revealed 😉"
     else:
         text = "❌ Not this time. The right answer shows with the next question. Come back tomorrow!"
+    if result.status == "recorded":
+        text += new_badges_note(refresh_badges(interaction.user.id))
     await interaction.response.send_message(text, ephemeral=True)
 
 
@@ -3567,6 +3581,7 @@ async def post_trivia_question(channel, *, now: Optional[datetime] = None) -> Op
     async with _trivia_post_lock:
         now = now or datetime.now(timezone.utc)
         previous = await close_open_trivia_posts()
+        award_trivia_champions(now)
         question = trivia_store.pick_question(trivia_questions)
         choices, answer_index = trivia_store.shuffled_choices(question)
         day = trivia.local_day(now, TRIVIA_TZ).isoformat()
@@ -3599,7 +3614,10 @@ async def trivia_scheduler():
             print(f"[TRIVIA] No channel to post in. Create #{TRIVIA_CHANNEL_NAME} or set TRIVIA_CHANNEL_ID in .env.")
         return
     trivia_scheduler._warned = False
-    await post_trivia_question(channel, now=now)
+    if now.timestamp() < getattr(trivia_scheduler, "_retry_after", 0):
+        return
+    if await post_trivia_question(channel, now=now) is None:
+        trivia_scheduler._retry_after = now.timestamp() + 30 * 60  # don't retry a failing post every minute
 
 
 @trivia_scheduler.before_loop
@@ -3614,8 +3632,10 @@ def build_leaderboard_embed(rows: list[dict], title: str, viewer_id: Optional[in
         embed.description = "No points yet. Answer the daily question to get on the board!"
     else:
         medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+        earned = badge_store.earned_many(r["user_id"] for r in rows) if badge_store else {}
         embed.description = "\n".join(
             f"{medals.get(i, f'`{i:>2}.`')} <@{r['user_id']}> **{r['points']} pts** ({r['correct']} right of {r['answered']})"
+            + (f" {badges.badge_icons(earned.get(r['user_id'], ()))}" if earned.get(r["user_id"]) else "")
             for i, r in enumerate(rows, start=1))
     if viewer_stats is not None:
         rank = f"#{viewer_stats['rank']} of {viewer_stats['players']}" if viewer_stats.get("rank") else "not ranked yet"
@@ -3669,6 +3689,136 @@ async def trivia_post(interaction: discord.Interaction):
     else:
         await interaction.followup.send("Couldn't post. The bot needs Send Messages and Embed Links in that channel.",
                                         ephemeral=True)
+
+
+# ============================================================
+# ACHIEVEMENT BADGES (see badges.py)
+# ============================================================
+
+badge_store: Optional[badges.BadgeStore] = None
+
+
+def load_badges_safely() -> bool:
+    global badge_store
+    if not BADGES_ENABLED:
+        print("[BADGES] Off (BADGES_ENABLED=false).")
+        return False
+    try:
+        if badge_store is None:
+            badge_store = badges.BadgeStore(BADGES_DB_FILE)
+    except Exception as exc:
+        badge_store = None
+        print(f"[BADGES] Off: {type(exc).__name__}: {exc}")
+        return False
+    print(f"[BADGES] On: {', '.join(b.name for b in badges.BADGES)}.")
+    return True
+
+
+def note_research(user_id: int) -> None:
+    """Count a /genius, /genius-search or /academy use toward XRP Rookie and Crypto Researcher. Never fails a command."""
+    if badge_store is None:
+        return
+    try:
+        badge_store.bump(user_id, "research")
+        refresh_badges(user_id)
+    except Exception as exc:
+        print(f"[BADGES] Couldn't count research: {type(exc).__name__}: {exc}")
+
+
+def refresh_badges(user_id: int) -> list:
+    if badge_store is None:
+        return []
+    try:
+        return badge_store.refresh(user_id, trivia_store)
+    except Exception as exc:
+        print(f"[BADGES] Couldn't update badges: {type(exc).__name__}: {exc}")
+        return []
+
+
+def award_trivia_champions(now: Optional[datetime] = None) -> list[int]:
+    if badge_store is None or trivia_store is None:
+        return []
+    try:
+        winners = trivia_store.monthly_winners(now or datetime.now(timezone.utc), TRIVIA_TZ)
+        return badge_store.award_champions(winners)
+    except Exception as exc:
+        print(f"[BADGES] Couldn't award Trivia Champion: {type(exc).__name__}: {exc}")
+        return []
+
+
+def new_badges_note(new: list) -> str:
+    if not new:
+        return ""
+    return "\n\n" + "\n".join(f"🏅 New badge: {b.emoji} **{b.name}**! See yours with `/badges`." for b in new)
+
+
+def build_badges_embed(user) -> discord.Embed:
+    earned = badge_store.earned(user.id)
+    progress = badge_store.progress(user.id, trivia_store)
+    name = getattr(user, "display_name", None) or getattr(user, "name", "Member")
+    embed = discord.Embed(title=f"🏅 Badges: {name}", color=discord.Color.teal(),
+                          description=f"**{len(earned)} of {len(badges.BADGES)}** earned.")
+    for badge in badges.BADGES:
+        if badge.id in earned:
+            when = earned[badge.id][:10]
+            value = f"✅ Earned {when}"
+        else:
+            value = badge.how
+            if badge.goal > 1 and badge.id in progress:
+                value += f"\nProgress: **{progress[badge.id]}/{badge.goal}**"
+        embed.add_field(name=f"{badge.emoji} {badge.name}", value=value[:1024], inline=False)
+    return embed
+
+
+@bot.tree.command(name="badges", description="Your achievement badges and how to earn the rest")
+@app_commands.describe(member="Someone else's badges (leave empty for your own)")
+async def badges_command(interaction: discord.Interaction, member: Optional[discord.Member] = None):
+    if badge_store is None:
+        await interaction.response.send_message("Badges are switched off right now.", ephemeral=True)
+        return
+    target = member or interaction.user
+    if not getattr(target, "bot", False):
+        refresh_badges(target.id)
+    await interaction.response.send_message(embed=build_badges_embed(target),
+                                            ephemeral=True)
+
+
+MANUAL_BADGE_CHOICES = [app_commands.Choice(name=b.name, value=b.id) for b in badges.MANUAL_BADGES]
+
+
+@bot.tree.command(name="badge-give", description="Mods: give a member a badge (Scam Hunter)")
+@app_commands.describe(member="Who gets it", badge="Which badge")
+@app_commands.choices(badge=MANUAL_BADGE_CHOICES)
+async def badge_give(interaction: discord.Interaction, member: discord.Member, badge: app_commands.Choice[str]):
+    if not can_manage_genius(interaction):
+        await interaction.response.send_message("Only moderators can give badges.", ephemeral=True)
+        return
+    if badge_store is None:
+        await interaction.response.send_message("Badges are switched off right now.", ephemeral=True)
+        return
+    info = badges.BY_ID[badge.value]
+    if badge_store.award(member.id, badge.value, by=interaction.user.id):
+        await interaction.response.send_message(
+            f"{info.emoji} {member.mention} earned **{info.name}**! Thanks for keeping the server safe.")
+    else:
+        await interaction.response.send_message(f"{member.mention} already has **{info.name}**.", ephemeral=True)
+
+
+@bot.tree.command(name="badge-take", description="Mods: take back a badge a mod gave (Scam Hunter)")
+@app_commands.describe(member="Whose badge", badge="Which badge")
+@app_commands.choices(badge=MANUAL_BADGE_CHOICES)
+async def badge_take(interaction: discord.Interaction, member: discord.Member, badge: app_commands.Choice[str]):
+    if not can_manage_genius(interaction):
+        await interaction.response.send_message("Only moderators can take badges back.", ephemeral=True)
+        return
+    if badge_store is None:
+        await interaction.response.send_message("Badges are switched off right now.", ephemeral=True)
+        return
+    info = badges.BY_ID[badge.value]
+    removed = badge_store.revoke(member.id, badge.value)
+    await interaction.response.send_message(
+        f"Took **{info.name}** from {member.mention}." if removed else f"{member.mention} doesn't have **{info.name}**.",
+        ephemeral=True)
 
 
 # ============================================================

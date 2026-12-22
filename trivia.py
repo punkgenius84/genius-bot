@@ -309,6 +309,41 @@ class TriviaStore:
                 break
         return count
 
+    def participation_streak(self, user_id: int) -> int:
+        """Questions answered in a row (right or wrong) on the most recent posts. Today's open
+        question doesn't break the streak until it closes."""
+        rows = self.db.execute(
+            "SELECT p.id, p.closed, a.choice FROM posts p LEFT JOIN answers a"
+            " ON a.post_id = p.id AND a.user_id = ? ORDER BY p.id DESC", (user_id,)).fetchall()
+        count = 0
+        for i, r in enumerate(rows):
+            if r["choice"] is None and not r["closed"] and i == 0:
+                continue
+            if r["choice"] is None:
+                break
+            count += 1
+        return count
+
+    def monthly_winners(self, now_utc: datetime, tz: tzinfo) -> list[tuple[str, int]]:
+        """(YYYY-MM, user_id) for the #1 player of every month that has finished, in the local timezone.
+        Ties go to more right answers, then whoever answered first."""
+        current = now_utc.astimezone(tz).strftime("%Y-%m")
+        months: dict[str, dict[int, list]] = {}
+        for r in self.db.execute("SELECT user_id, points, correct, answered_at FROM answers"):
+            month = datetime.fromisoformat(r["answered_at"]).astimezone(tz).strftime("%Y-%m")
+            if month >= current:
+                continue
+            stat = months.setdefault(month, {}).setdefault(r["user_id"], [0, 0, r["answered_at"]])
+            stat[0] += r["points"]
+            stat[1] += r["correct"]
+            stat[2] = min(stat[2], r["answered_at"])
+        winners = []
+        for month in sorted(months):
+            ranked = sorted(months[month].items(), key=lambda kv: (-kv[1][0], -kv[1][1], kv[1][2]))
+            if ranked and ranked[0][1][0] > 0:
+                winners.append((month, ranked[0][0]))
+        return winners
+
 
 def month_start(now_utc: datetime, tz: tzinfo) -> datetime:
     local = now_utc.astimezone(tz)

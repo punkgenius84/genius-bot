@@ -77,6 +77,8 @@ All structured learning is accessed through `/academy`; direct questions use `/g
 | `/trivia-leaderboard period:` | Daily XRP trivia top 10, all time or this month (public reply) |
 | `/trivia-stats` | Your trivia points, rank, right answers and streak (private reply) |
 | `/trivia-post` | Moderators: post a trivia question now and reveal the last one |
+| `/badges member:` | Achievement badges earned and how to earn the rest (private reply) |
+| `/badge-give` / `/badge-take` | Moderators: give or take back the Scam Hunter badge |
 | `/genius-reload` | Reload knowledge (also clears cached AI answers); requires Manage Server or the configured moderator role |
 | `/genius-gaps` | Moderators: recent questions Genius couldn't answer (when gap logging is on) |
 | `/genius-check` | Moderators: live health check of AI answers, topic images and the security monitor (`test_ai:True` asks the AI one real question; `show_images:True` previews every image topic) |
@@ -323,6 +325,19 @@ If the question file is missing or broken, only trivia turns off. Settings: the 
 bot message that pings, and it pings only that member. With Discord's Rules Screening on, it waits until the member
 accepts the rules. It needs **Server Members Intent** in the Developer Portal; turn that on first, or Discord
 refuses the login (the bot then exits with a message saying which switch to flip).
+
+**Achievement badges.** Earned by taking part and shown with `/badges` and next to names on the trivia leaderboard:
+
+| Badge | How to earn it |
+|---|---|
+| 🌱 XRP Rookie | Answer a trivia question or use `/genius`, `/genius-search` or `/academy` once |
+| 🔬 Crypto Researcher | Look things up 10 times with `/genius`, `/genius-search` or `/academy` |
+| 📈 Market Watcher | Answer 7 daily trivia questions in a row (right or wrong) |
+| 🛡️ Scam Hunter | A mod gives it with `/badge-give` for reporting a scam |
+| 🏆 Trivia Champion | Finish a month at #1 on the trivia leaderboard (awarded when the next month's first question posts) |
+
+Badges stay once earned (a mod can take back Scam Hunter). `badges.db` stores member IDs, use counts and earn
+dates only (git-ignored; back it up). The badge goals are in `badges.py`.
 
 **Rules screen.** Discord's built-in Rules Screening does the "agree before you chat" part; no bot code is needed.
 Suggested rules and where to paste them are in `SERVER_RULES.md`.

@@ -1,4 +1,4 @@
-## Part 2.5 — 2026-12-22: daily XRP trivia and welcome message
+## Part 2.5 — 2026-12-22: daily XRP trivia, badges and welcome message
 
 - **Daily XRP trivia (new):** one question a day in `#xrp-trivia` at 12:00 PM ET (both configurable), A-D buttons,
   one answer per member, 10 points per right answer plus 5 for the first right answer, private feedback, answer
@@ -8,9 +8,12 @@
 - **Welcome message (new, off until `WELCOME_ENABLED=true`):** tags each new member once, lists the main channels and
   Server Shop products, and waits for Rules Screening acceptance. Needs Server Members Intent. It's the only message
   that pings, and only the new member. `welcome.py` builds the text.
+- **Achievement badges (new):** 🌱 XRP Rookie, 🔬 Crypto Researcher, 📈 Market Watcher, 🛡️ Scam Hunter (mod-given)
+  and 🏆 Trivia Champion. `/badges` shows earned badges and progress; badges show on the leaderboard; a trivia answer
+  that earns one says so. Mods use `/badge-give` and `/badge-take`. `badges.py`, `badges.db`.
 - `SERVER_RULES.md`: suggested rules for Discord's Rules Screening.
 - `/genius-help` lists the trivia commands. Clear exit message if Discord refuses a privileged intent.
-- Tests: `test_trivia.py`, `test_trivia_flows.py`.
+- Tests: `test_trivia.py`, `test_trivia_flows.py`, `test_badges.py`.
 
 ## Part 2.4 — 2026-12-15
 
