@@ -15,3 +15,10 @@ genius-bot.log.*
 .hf-cache/
 resource_check_report.json
 .claude/settings.local.json
+
+# Daily trivia scores (member IDs and answers)
+trivia.db
+trivia.db-journal
+# Achievement badges (member IDs, counts, earn dates)
+badges.db
+badges.db-journal

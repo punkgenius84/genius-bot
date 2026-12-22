@@ -1,0 +1,1042 @@
+{
+ "version": 1,
+ "about": "Daily XRP trivia for Genius Bot. answer is the index of the correct choice; choices are shuffled when posted. Re-check facts marked 'checked' before reusing them.",
+ "questions": [
+  {
+   "id": "xrp-supply",
+   "category": "XRP Ledger",
+   "question": "How many XRP were created when the XRP Ledger launched?",
+   "choices": [
+    "100 billion",
+    "21 million",
+    "1 trillion",
+    "50 billion"
+   ],
+   "answer": 0,
+   "explanation": "All 100 billion XRP were created at the start. The ledger has no mining, so no new XRP can ever be made, and the total only shrinks as fees are destroyed.",
+   "source": "xrpl.org: What is XRP?"
+  },
+  {
+   "id": "xrp-drops",
+   "category": "XRP Ledger",
+   "question": "How many drops are in 1 XRP?",
+   "choices": [
+    "1,000,000",
+    "100",
+    "100,000,000",
+    "1,000"
+   ],
+   "answer": 0,
+   "explanation": "A drop is the smallest unit of XRP: 1 XRP = 1,000,000 drops, so 1 drop = 0.000001 XRP.",
+   "source": "xrpl.org: Currency Formats"
+  },
+  {
+   "id": "xrpl-launch-year",
+   "category": "XRP Ledger",
+   "question": "In what year did the XRP Ledger go live?",
+   "choices": [
+    "2012",
+    "2009",
+    "2015",
+    "2017"
+   ],
+   "answer": 0,
+   "explanation": "The XRP Ledger launched in June 2012. That's more than six years before many of today's big chains existed.",
+   "source": "xrpl.org: History"
+  },
+  {
+   "id": "xrpl-creators",
+   "category": "XRP Ledger",
+   "question": "Which three developers built the original XRP Ledger?",
+   "choices": [
+    "David Schwartz, Jed McCaleb and Arthur Britto",
+    "Vitalik Buterin, Gavin Wood and Joseph Lubin",
+    "Adam Back, Hal Finney and Nick Szabo",
+    "Charles Hoskinson, Anatoly Yakovenko and Sergey Nazarov"
+   ],
+   "answer": 0,
+   "explanation": "David Schwartz, Jed McCaleb and Arthur Britto started building the XRP Ledger in 2011 as a faster, greener alternative to Bitcoin.",
+   "source": "xrpl.org: History"
+  },
+  {
+   "id": "xrpl-consensus",
+   "category": "XRP Ledger",
+   "question": "How does the XRP Ledger agree on which transactions go into each ledger?",
+   "choices": [
+    "Validators run the XRP Ledger Consensus Protocol",
+    "Miners solve proof-of-work puzzles",
+    "Holders stake XRP for proof of stake",
+    "Ripple approves each block"
+   ],
+   "answer": 0,
+   "explanation": "Independent validators agree on transactions through the XRP Ledger Consensus Protocol. There's no mining and no staking.",
+   "source": "xrpl.org: Consensus"
+  },
+  {
+   "id": "xrpl-close-time",
+   "category": "XRP Ledger",
+   "question": "About how often does a new XRP Ledger version close?",
+   "choices": [
+    "Every 3 to 5 seconds",
+    "Every 10 minutes",
+    "Every 12 seconds",
+    "Once an hour"
+   ],
+   "answer": 0,
+   "explanation": "A new ledger version closes every 3 to 5 seconds, and once it validates, its transactions are final.",
+   "source": "xrpl.org: Consensus"
+  },
+  {
+   "id": "xrpl-fee-burn",
+   "category": "XRP Ledger",
+   "question": "What happens to the XRP you pay as a transaction fee?",
+   "choices": [
+    "It's destroyed forever",
+    "Validators keep it",
+    "Ripple collects it",
+    "It goes into escrow"
+   ],
+   "answer": 0,
+   "explanation": "Transaction costs are destroyed, not paid to anyone. That makes spam expensive and slowly lowers the total XRP supply.",
+   "source": "xrpl.org: Transaction Cost"
+  },
+  {
+   "id": "xrpl-min-fee",
+   "category": "XRP Ledger",
+   "question": "What's the minimum fee for a standard XRP Ledger transaction?",
+   "choices": [
+    "10 drops (0.00001 XRP)",
+    "1 XRP",
+    "0.1 XRP",
+    "21 drops"
+   ],
+   "answer": 0,
+   "explanation": "The network minimum is 10 drops, or 0.00001 XRP. The fee only rises for a while when the network is very busy.",
+   "source": "xrpl.org: Transaction Cost"
+  },
+  {
+   "id": "xrpl-base-reserve",
+   "category": "XRP Ledger",
+   "question": "How much XRP must an XRP Ledger account hold as its base reserve on mainnet?",
+   "choices": [
+    "1 XRP",
+    "10 XRP",
+    "20 XRP",
+    "0.1 XRP"
+   ],
+   "answer": 0,
+   "explanation": "The base reserve is 1 XRP. Validators voted it down from 10 XRP in December 2024. Reserves can change by validator vote, so check xrpl.org for the current number.",
+   "source": "xrpl.org: Reserves (checked 2026-12-22)"
+  },
+  {
+   "id": "xrpl-owner-reserve",
+   "category": "XRP Ledger",
+   "question": "Each object your account owns, like a trust line or an open offer, adds how much to your reserve?",
+   "choices": [
+    "0.2 XRP",
+    "2 XRP",
+    "1 XRP",
+    "Nothing"
+   ],
+   "answer": 0,
+   "explanation": "The owner reserve is 0.2 XRP per object on mainnet (lowered from 2 XRP in December 2024). You get it back when you remove the object.",
+   "source": "xrpl.org: Reserves (checked 2026-12-22)"
+  },
+  {
+   "id": "xrpl-reserve-why",
+   "category": "XRP Ledger",
+   "question": "Why does the XRP Ledger have reserve requirements at all?",
+   "choices": [
+    "To stop spam accounts and objects from bloating the ledger",
+    "To pay Ripple's staff",
+    "To fund validator rewards",
+    "To back the price of XRP"
+   ],
+   "answer": 0,
+   "explanation": "Every server keeps a copy of the ledger, so reserves make it costly to flood it with junk accounts and objects.",
+   "source": "xrpl.org: Reserves"
+  },
+  {
+   "id": "xrpl-address-letter",
+   "category": "XRP Ledger",
+   "question": "Classic XRP Ledger addresses start with which character?",
+   "choices": [
+    "r",
+    "0x",
+    "bc1",
+    "1"
+   ],
+   "answer": 0,
+   "explanation": "Classic XRP Ledger addresses start with a lowercase r. 0x is Ethereum-style, and bc1 or 1 are Bitcoin.",
+   "source": "xrpl.org: Addresses"
+  },
+  {
+   "id": "xrpl-seed-letter",
+   "category": "XRP Ledger",
+   "question": "An XRP Ledger family seed (the secret that controls an account) starts with which letter?",
+   "choices": [
+    "s",
+    "r",
+    "x",
+    "0"
+   ],
+   "answer": 0,
+   "explanation": "Family seeds start with s. Anything starting with s that someone asks you for is your secret. Never share it.",
+   "source": "xrpl.org: Cryptographic Keys"
+  },
+  {
+   "id": "xrpl-dest-tag",
+   "category": "XRP Ledger",
+   "question": "What is a destination tag for?",
+   "choices": [
+    "Telling a shared address, like an exchange, which customer it's for",
+    "Making a payment faster",
+    "Paying a lower fee",
+    "Encrypting the payment"
+   ],
+   "answer": 0,
+   "explanation": "Exchanges use one address for many customers. The destination tag tells them whose account to credit, so a missing tag can strand your deposit.",
+   "source": "xrpl.org: Source and Destination Tags"
+  },
+  {
+   "id": "xrpl-memo-private",
+   "category": "XRP Ledger",
+   "question": "Is a memo you add to an XRP Ledger transaction private?",
+   "choices": [
+    "No, memos are public for anyone to read",
+    "Yes, only the receiver can read it",
+    "Yes, they're encrypted by default",
+    "Only validators can read it"
+   ],
+   "answer": 0,
+   "explanation": "Memos are stored on the public ledger. Never put personal details, passwords or seeds in a memo.",
+   "source": "xrpl.org: Transaction Common Fields"
+  },
+  {
+   "id": "xrpl-escrow-2017",
+   "category": "Ripple",
+   "question": "In December 2017, how much XRP did Ripple lock in escrow?",
+   "choices": [
+    "55 billion",
+    "10 billion",
+    "100 billion",
+    "5 billion"
+   ],
+   "answer": 0,
+   "explanation": "Ripple placed 55 billion XRP into on-ledger escrows so the market could see how much could be released and when.",
+   "source": "ripple.com: Ripple Escrows 55 Billion XRP for Supply Predictability"
+  },
+  {
+   "id": "xrpl-escrow-monthly",
+   "category": "Ripple",
+   "question": "How much XRP can come out of Ripple's escrow each month?",
+   "choices": [
+    "Up to 1 billion",
+    "Up to 100 million",
+    "Up to 10 billion",
+    "None, it's locked forever"
+   ],
+   "answer": 0,
+   "explanation": "Up to 1 billion XRP unlocks each month. Whatever Ripple doesn't use goes back into a new escrow at the end of the line.",
+   "source": "ripple.com: Ripple Escrows 55 Billion XRP for Supply Predictability"
+  },
+  {
+   "id": "xrpl-dex",
+   "category": "XRP Ledger",
+   "question": "Since when has the XRP Ledger had a built-in decentralized exchange?",
+   "choices": [
+    "Since it launched in 2012",
+    "Since 2020",
+    "Since the AMM in 2024",
+    "It doesn't have one"
+   ],
+   "answer": 0,
+   "explanation": "The order-book DEX has been part of the XRP Ledger from the start, so you can trade tokens without a separate smart contract.",
+   "source": "xrpl.org: Decentralized Exchange"
+  },
+  {
+   "id": "xrpl-amm",
+   "category": "XRP Ledger",
+   "question": "When did the Automated Market Maker (AMM, XLS-30) go live on XRP Ledger mainnet?",
+   "choices": [
+    "2024",
+    "2012",
+    "2018",
+    "2021"
+   ],
+   "answer": 0,
+   "explanation": "The AMM amendment was enabled in March 2024, adding liquidity pools next to the order-book DEX.",
+   "source": "xrpl.org: Known Amendments (AMM)"
+  },
+  {
+   "id": "xrpl-nft-standard",
+   "category": "XRP Ledger",
+   "question": "Native NFTs on the XRP Ledger came with which standard?",
+   "choices": [
+    "XLS-20",
+    "ERC-721",
+    "BRC-20",
+    "SPL"
+   ],
+   "answer": 0,
+   "explanation": "XLS-20 was enabled in October 2022 and lets you mint and trade NFTs natively on the ledger. ERC-721 is Ethereum's standard.",
+   "source": "xrpl.org: Known Amendments (NonFungibleTokensV1_1)"
+  },
+  {
+   "id": "xrpl-trust-line",
+   "category": "XRP Ledger",
+   "question": "Before you can hold a token issued on the XRP Ledger (not XRP itself), what do you need?",
+   "choices": [
+    "A trust line to the issuer",
+    "A smart contract",
+    "An Ethereum wallet",
+    "Nothing at all"
+   ],
+   "answer": 0,
+   "explanation": "A trust line says which issuer's token you'll accept and how much. Each one adds 0.2 XRP to your reserve. Only add trust lines for issuers you trust.",
+   "source": "xrpl.org: Trust Lines and Issuing"
+  },
+  {
+   "id": "xrpl-rippled",
+   "category": "XRP Ledger",
+   "question": "What's the name of the core XRP Ledger server software?",
+   "choices": [
+    "rippled",
+    "geth",
+    "bitcoind",
+    "solana-validator"
+   ],
+   "answer": 0,
+   "explanation": "rippled (said 'ripple-dee') is the open-source server that stores the ledger and runs consensus.",
+   "source": "xrpl.org: rippled Server"
+  },
+  {
+   "id": "xrpl-language",
+   "category": "XRP Ledger",
+   "question": "Which language is rippled mainly written in?",
+   "choices": [
+    "C++",
+    "Python",
+    "Go",
+    "Rust"
+   ],
+   "answer": 0,
+   "explanation": "rippled is written in C++ and is open source on GitHub.",
+   "source": "github.com/XRPLF/rippled"
+  },
+  {
+   "id": "xrpl-unl",
+   "category": "XRP Ledger",
+   "question": "What is a UNL on the XRP Ledger?",
+   "choices": [
+    "A list of validators a server trusts not to collude",
+    "A list of banned wallets",
+    "A token standard",
+    "A list of approved exchanges"
+   ],
+   "answer": 0,
+   "explanation": "UNL means Unique Node List: the validators your server listens to during consensus.",
+   "source": "xrpl.org: Unique Node List"
+  },
+  {
+   "id": "xrpl-who-validates",
+   "category": "XRP Ledger",
+   "question": "Who can run an XRP Ledger validator?",
+   "choices": [
+    "Anyone",
+    "Only Ripple",
+    "Only banks",
+    "Only people holding 1 million XRP"
+   ],
+   "answer": 0,
+   "explanation": "Anyone can run a validator. Others decide whether to trust it on their UNL.",
+   "source": "xrpl.org: Run rippled as a Validator"
+  },
+  {
+   "id": "xrpl-validator-rewards",
+   "category": "XRP Ledger",
+   "question": "Do XRP Ledger validators earn XRP for validating?",
+   "choices": [
+    "No, there are no block rewards",
+    "Yes, 1 XRP per ledger",
+    "Yes, they keep the fees",
+    "Yes, a staking yield"
+   ],
+   "answer": 0,
+   "explanation": "Validators earn nothing from the protocol. Fees are destroyed, and there's no mining or staking reward.",
+   "source": "xrpl.org: Transaction Cost; Consensus"
+  },
+  {
+   "id": "xrpl-amendments",
+   "category": "XRP Ledger",
+   "question": "How does a new feature (an amendment) get turned on in the XRP Ledger?",
+   "choices": [
+    "80% of trusted validators support it for two weeks",
+    "51% support for one day",
+    "Ripple switches it on",
+    "Every validator must agree"
+   ],
+   "answer": 0,
+   "explanation": "An amendment needs a supermajority of 80% of trusted validators, held for two weeks, before it becomes active.",
+   "source": "xrpl.org: Amendments"
+  },
+  {
+   "id": "xrpl-payment-channels",
+   "category": "XRP Ledger",
+   "question": "What are XRP Ledger payment channels for?",
+   "choices": [
+    "Sending many small XRP payments off-ledger, settled later",
+    "Mining XRP",
+    "Borrowing XRP",
+    "Staking XRP"
+   ],
+   "answer": 0,
+   "explanation": "Payment channels let you stream lots of tiny XRP payments quickly and settle the total on the ledger later.",
+   "source": "xrpl.org: Payment Channels"
+  },
+  {
+   "id": "xrpl-multisign",
+   "category": "XRP Ledger",
+   "question": "What does multi-signing do on the XRP Ledger?",
+   "choices": [
+    "Lets several keys share control of one account",
+    "Sends one payment to many people",
+    "Makes payments faster",
+    "Lowers the fee"
+   ],
+   "answer": 0,
+   "explanation": "With multi-signing, an account can require signatures from a set of keys, like 2 of 3, before a transaction goes through.",
+   "source": "xrpl.org: Multi-Signing"
+  },
+  {
+   "id": "xrpl-regular-key",
+   "category": "XRP Ledger",
+   "question": "What's a regular key pair on the XRP Ledger?",
+   "choices": [
+    "A second key you can swap without changing your address",
+    "Your seed phrase backup",
+    "A validator's key",
+    "An exchange API key"
+   ],
+   "answer": 0,
+   "explanation": "A regular key can sign for your account and be replaced if it's ever exposed, so you can keep the master key offline.",
+   "source": "xrpl.org: Cryptographic Keys"
+  },
+  {
+   "id": "xrpl-activate",
+   "category": "XRP Ledger",
+   "question": "How does a brand-new XRP Ledger address become active?",
+   "choices": [
+    "Someone sends it at least the base reserve in XRP",
+    "You download a wallet app",
+    "You verify your ID with Ripple",
+    "You mine a block"
+   ],
+   "answer": 0,
+   "explanation": "An address doesn't exist on the ledger until it receives enough XRP to cover the base reserve.",
+   "source": "xrpl.org: Accounts"
+  },
+  {
+   "id": "xrpl-account-delete",
+   "category": "XRP Ledger",
+   "question": "Can you delete an XRP Ledger account?",
+   "choices": [
+    "Yes, and send most of the leftover XRP to another address",
+    "No, never",
+    "Only Ripple can",
+    "Only after 10 years"
+   ],
+   "answer": 0,
+   "explanation": "AccountDelete removes an account and sends its XRP elsewhere. The delete costs a special fee equal to one owner reserve, and some objects must be removed first.",
+   "source": "xrpl.org: Deleting Accounts"
+  },
+  {
+   "id": "xrpl-clawback",
+   "category": "XRP Ledger",
+   "question": "What does the Clawback amendment allow?",
+   "choices": [
+    "Token issuers who opted in can pull back their issued tokens",
+    "Ripple can take back anyone's XRP",
+    "Validators can reverse payments",
+    "Exchanges can reverse withdrawals"
+   ],
+   "answer": 0,
+   "explanation": "Clawback only works for issued tokens, and only if the issuer turned it on before issuing. It never applies to XRP.",
+   "source": "xrpl.org: Clawing Back Tokens"
+  },
+  {
+   "id": "xrpl-clawback-xrp",
+   "category": "XRP Ledger",
+   "question": "Can anyone claw back XRP itself from your account?",
+   "choices": [
+    "No, XRP can't be clawed back",
+    "Yes, Ripple can",
+    "Yes, validators can",
+    "Yes, any exchange can"
+   ],
+   "answer": 0,
+   "explanation": "Clawback applies only to tokens an issuer created with the feature turned on. XRP has no issuer and can't be clawed back.",
+   "source": "xrpl.org: Clawing Back Tokens"
+  },
+  {
+   "id": "xrpl-final",
+   "category": "XRP Ledger",
+   "question": "You sent XRP to the wrong address and it validated. Can it be reversed?",
+   "choices": [
+    "No, validated payments are final",
+    "Yes, Ripple can reverse it",
+    "Yes, within 24 hours",
+    "Yes, validators vote to undo it"
+   ],
+   "answer": 0,
+   "explanation": "Validated XRP Ledger transactions are final. Always double-check the address and destination tag, and send a small test first.",
+   "source": "xrpl.org: Finality of Results"
+  },
+  {
+   "id": "xrpl-without-ripple",
+   "category": "XRP Ledger",
+   "question": "If Ripple the company shut down, what would happen to the XRP Ledger?",
+   "choices": [
+    "It keeps running on independent servers and validators",
+    "It would shut down too",
+    "All XRP would turn into RLUSD",
+    "Coinbase would take it over"
+   ],
+   "answer": 0,
+   "explanation": "The XRP Ledger is open source and run by independent servers and validators around the world. It doesn't need Ripple to keep running.",
+   "source": "xrpl.org: XRP Ledger Overview"
+  },
+  {
+   "id": "xrpl-staking",
+   "category": "XRP Ledger",
+   "question": "Does the XRP Ledger have native staking for XRP?",
+   "choices": [
+    "No, it doesn't use staking",
+    "Yes, 5% a year",
+    "Yes, through validators",
+    "Only for Ripple"
+   ],
+   "answer": 0,
+   "explanation": "The XRP Ledger doesn't use proof of stake, so there's no native staking. Offers of 'XRP staking' come from outside services and carry their risks.",
+   "source": "xrpl.org: Consensus"
+  },
+  {
+   "id": "xrpl-testnet",
+   "category": "XRP Ledger",
+   "question": "Is XRP from the XRP Ledger Testnet faucet worth anything?",
+   "choices": [
+    "No, it's free test XRP with no value",
+    "Yes, same as mainnet XRP",
+    "Yes, half the price",
+    "Only on exchanges"
+   ],
+   "answer": 0,
+   "explanation": "Testnet XRP is free for developers to practice with. If someone sells you 'testnet XRP', it's a scam.",
+   "source": "xrpl.org: XRP Faucets"
+  },
+  {
+   "id": "xrpl-bridge",
+   "category": "XRP",
+   "question": "In cross-border payments, how can XRP be used?",
+   "choices": [
+    "As a bridge between two different currencies",
+    "As a loyalty point",
+    "As a company share",
+    "As a credit card"
+   ],
+   "answer": 0,
+   "explanation": "XRP can sit between two currencies, like USD to MXN, so a payment settles in seconds without pre-funded accounts on both sides.",
+   "source": "xrpl.org: XRP use cases"
+  },
+  {
+   "id": "xrpl-xaman",
+   "category": "XRP",
+   "question": "The XRP Ledger wallet Xaman used to be called what?",
+   "choices": [
+    "XUMM",
+    "Toast",
+    "GateHub",
+    "Exodus"
+   ],
+   "answer": 0,
+   "explanation": "XUMM was renamed Xaman in 2023. Same app and team, new name.",
+   "source": "xaman.app"
+  },
+  {
+   "id": "ripple-opencoin",
+   "category": "Ripple",
+   "question": "What was Ripple's company name in 2012?",
+   "choices": [
+    "OpenCoin",
+    "Coinbase",
+    "BitPay",
+    "Stellar"
+   ],
+   "answer": 0,
+   "explanation": "Founded in 2012 (very briefly called NewCoin), the company became OpenCoin, then Ripple Labs in 2013 and Ripple in 2015.",
+   "source": "ripple.com: Company history"
+  },
+  {
+   "id": "ripple-founders",
+   "category": "Ripple",
+   "question": "Who co-founded OpenCoin, the company that became Ripple?",
+   "choices": [
+    "Chris Larsen and Jed McCaleb",
+    "Brad Garlinghouse and Stuart Alderoty",
+    "Vitalik Buterin and Joseph Lubin",
+    "Brian Armstrong and Fred Ehrsam"
+   ],
+   "answer": 0,
+   "explanation": "Chris Larsen and Jed McCaleb co-founded OpenCoin in 2012. Brian Armstrong and Fred Ehrsam founded Coinbase.",
+   "source": "ripple.com: Company history"
+  },
+  {
+   "id": "ripple-ceo-2017",
+   "category": "Ripple",
+   "question": "Who became Ripple's CEO in 2017?",
+   "choices": [
+    "Brad Garlinghouse",
+    "Chris Larsen",
+    "David Schwartz",
+    "Jed McCaleb"
+   ],
+   "answer": 0,
+   "explanation": "Brad Garlinghouse joined Ripple in 2015 as COO and became CEO in January 2017, taking over from Chris Larsen.",
+   "source": "ripple.com: Leadership"
+  },
+  {
+   "id": "jed-stellar",
+   "category": "Ripple",
+   "question": "After leaving Ripple, Jed McCaleb co-founded which network?",
+   "choices": [
+    "Stellar",
+    "Cardano",
+    "Solana",
+    "Litecoin"
+   ],
+   "answer": 0,
+   "explanation": "Jed McCaleb co-founded Stellar in 2014. Years earlier he also created the Mt. Gox exchange.",
+   "source": "stellar.org: About"
+  },
+  {
+   "id": "jed-mtgox",
+   "category": "Ripple",
+   "question": "Before the XRP Ledger, Jed McCaleb created which exchange?",
+   "choices": [
+    "Mt. Gox",
+    "Binance",
+    "Kraken",
+    "Bitstamp"
+   ],
+   "answer": 0,
+   "explanation": "McCaleb started Mt. Gox and sold it in 2011, well before its 2014 collapse under its new owner.",
+   "source": "Mt. Gox history (multiple reports)"
+  },
+  {
+   "id": "ripple-rlusd",
+   "category": "Ripple",
+   "question": "What is RLUSD?",
+   "choices": [
+    "Ripple's US dollar stablecoin",
+    "A fork of XRP",
+    "Ripple's ETF",
+    "A validator list"
+   ],
+   "answer": 0,
+   "explanation": "Ripple USD (RLUSD) is a stablecoin backed 1:1 by US dollars and short-term Treasuries. It launched in December 2024.",
+   "source": "ripple.com: Ripple USD launches globally (Dec 2024)"
+  },
+  {
+   "id": "ripple-rlusd-chains",
+   "category": "Ripple",
+   "question": "RLUSD launched on which two networks?",
+   "choices": [
+    "XRP Ledger and Ethereum",
+    "Bitcoin and Solana",
+    "Solana and Polygon",
+    "Cardano and Stellar"
+   ],
+   "answer": 0,
+   "explanation": "RLUSD launched on December 17, 2024 on both the XRP Ledger and Ethereum.",
+   "source": "ripple.com: Ripple USD launches globally (Dec 2024)"
+  },
+  {
+   "id": "ripple-sec-filed",
+   "category": "Ripple",
+   "question": "When did the SEC sue Ripple over XRP?",
+   "choices": [
+    "December 2020",
+    "December 2017",
+    "July 2023",
+    "June 2012"
+   ],
+   "answer": 0,
+   "explanation": "The SEC filed on December 22, 2020, claiming XRP sales were unregistered securities offerings.",
+   "source": "SEC v. Ripple Labs, S.D.N.Y. complaint (Dec 22, 2020)"
+  },
+  {
+   "id": "ripple-torres-ruling",
+   "category": "Ripple",
+   "question": "In July 2023, Judge Analisa Torres ruled that XRP sold to the public on exchanges was what?",
+   "choices": [
+    "Not an offer of investment contracts",
+    "A security",
+    "Illegal to trade",
+    "A currency"
+   ],
+   "answer": 0,
+   "explanation": "The court found programmatic sales on exchanges were not offers of investment contracts. Direct sales to institutions were treated differently.",
+   "source": "SEC v. Ripple Labs, S.D.N.Y. opinion (July 13, 2023)"
+  },
+  {
+   "id": "ripple-penalty",
+   "category": "Ripple",
+   "question": "In August 2024, the court ordered Ripple to pay a civil penalty of about how much?",
+   "choices": [
+    "$125 million",
+    "$2 billion",
+    "$1 million",
+    "Nothing"
+   ],
+   "answer": 0,
+   "explanation": "The judge set a penalty of about $125 million for the institutional sales, far below the roughly $2 billion the SEC asked for.",
+   "source": "SEC v. Ripple Labs, S.D.N.Y. final judgment (Aug 7, 2024)"
+  },
+  {
+   "id": "ripple-hidden-road",
+   "category": "Ripple",
+   "question": "In April 2025, Ripple announced it was buying which prime broker?",
+   "choices": [
+    "Hidden Road",
+    "Robinhood",
+    "Interactive Brokers",
+    "Charles Schwab"
+   ],
+   "answer": 0,
+   "explanation": "Ripple announced a $1.25 billion deal for Hidden Road, a prime broker for institutions.",
+   "source": "ripple.com press release (April 2025)"
+  },
+  {
+   "id": "safety-keys",
+   "category": "Safety",
+   "question": "What does 'not your keys, not your coins' mean?",
+   "choices": [
+    "Whoever holds the private keys controls the crypto",
+    "Only Ripple can hold XRP",
+    "You need a physical key to open a wallet",
+    "Coins can't be moved without a bank"
+   ],
+   "answer": 0,
+   "explanation": "If an exchange holds the keys, you're trusting them with your coins. Self-custody means you hold the keys yourself.",
+   "source": "Genius Bot self-custody guide"
+  },
+  {
+   "id": "safety-seed-dm",
+   "category": "Safety",
+   "question": "Someone in your DMs says they're support and need your seed phrase to fix your wallet. What do you do?",
+   "choices": [
+    "Never share it. It's a scam",
+    "Share it if they have a support badge",
+    "Share half of it",
+    "Share it over voice chat only"
+   ],
+   "answer": 0,
+   "explanation": "Real support never asks for your seed phrase or secret. Anyone with it can empty your wallet. Report the DM to a mod.",
+   "source": "xrpl.org: Cryptographic Keys"
+  },
+  {
+   "id": "safety-giveaway",
+   "category": "Safety",
+   "question": "A post says 'Send 100 XRP and get 200 XRP back.' What is it?",
+   "choices": [
+    "A scam, every time",
+    "Legit if a verified account posted it",
+    "Legit if it's on X",
+    "A normal airdrop"
+   ],
+   "answer": 0,
+   "explanation": "Doubling giveaways are always scams, often using fake or hacked celebrity accounts. Nobody sends free crypto back.",
+   "source": "FTC: What to Know About Cryptocurrency and Scams"
+  },
+  {
+   "id": "safety-hardware-wallet",
+   "category": "Safety",
+   "question": "What does a hardware wallet actually do?",
+   "choices": [
+    "Keeps your keys offline and signs on the device",
+    "Stores the coins inside it",
+    "Mines new coins",
+    "Makes transactions free"
+   ],
+   "answer": 0,
+   "explanation": "Coins always live on the ledger. A hardware wallet keeps the private keys offline and signs transactions on the device itself.",
+   "source": "Genius Bot self-custody guide"
+  },
+  {
+   "id": "safety-2fa",
+   "category": "Safety",
+   "question": "Which two-factor option is safest for your exchange account?",
+   "choices": [
+    "An authenticator app or hardware security key",
+    "Text message codes",
+    "Email codes",
+    "No 2FA, just a long password"
+   ],
+   "answer": 0,
+   "explanation": "Text codes can be stolen with a SIM swap. An authenticator app or a hardware key is much harder to steal.",
+   "source": "CISA: More than a Password"
+  },
+  {
+   "id": "safety-bip39-words",
+   "category": "Safety",
+   "question": "How many words are in the standard BIP39 seed phrase word list?",
+   "choices": [
+    "2,048",
+    "1,000",
+    "10,000",
+    "256"
+   ],
+   "answer": 0,
+   "explanation": "BIP39 picks seed words from a fixed list of 2,048 English words.",
+   "source": "github.com/bitcoin/bips: BIP-0039"
+  },
+  {
+   "id": "safety-seed-length",
+   "category": "Safety",
+   "question": "What are the most common seed phrase lengths?",
+   "choices": [
+    "12 or 24 words",
+    "4 or 6 words",
+    "100 words",
+    "8 words"
+   ],
+   "answer": 0,
+   "explanation": "Most wallets use 12 or 24 words. Write them on paper or metal and never store them in photos, email or cloud notes.",
+   "source": "github.com/bitcoin/bips: BIP-0039"
+  },
+  {
+   "id": "safety-explorer",
+   "category": "Safety",
+   "question": "What is a block explorer used for?",
+   "choices": [
+    "Looking up transactions and addresses on a public ledger",
+    "Storing your coins",
+    "Mining new blocks",
+    "Getting your seed phrase back"
+   ],
+   "answer": 0,
+   "explanation": "Explorers like XRPScan or Bithomp let you check any transaction or address. They never need your secret.",
+   "source": "xrpscan.com"
+  },
+  {
+   "id": "btc-cap",
+   "category": "Crypto basics",
+   "question": "What is Bitcoin's maximum supply?",
+   "choices": [
+    "21 million",
+    "100 billion",
+    "18 million",
+    "There's no limit"
+   ],
+   "answer": 0,
+   "explanation": "Bitcoin's code caps supply at just under 21 million BTC.",
+   "source": "bitcoin.org: FAQ"
+  },
+  {
+   "id": "btc-whitepaper",
+   "category": "Crypto basics",
+   "question": "In what year was the Bitcoin white paper published?",
+   "choices": [
+    "2008",
+    "2009",
+    "2012",
+    "2005"
+   ],
+   "answer": 0,
+   "explanation": "Satoshi Nakamoto published 'Bitcoin: A Peer-to-Peer Electronic Cash System' on October 31, 2008.",
+   "source": "bitcoin.org/bitcoin.pdf"
+  },
+  {
+   "id": "btc-genesis",
+   "category": "Crypto basics",
+   "question": "When was Bitcoin's first block, the genesis block, mined?",
+   "choices": [
+    "January 2009",
+    "October 2008",
+    "May 2010",
+    "January 2012"
+   ],
+   "answer": 0,
+   "explanation": "The genesis block was mined on January 3, 2009, with a newspaper headline about bank bailouts in it.",
+   "source": "Bitcoin genesis block (block 0)"
+  },
+  {
+   "id": "btc-satoshi-unit",
+   "category": "Crypto basics",
+   "question": "What is the smallest unit of bitcoin called?",
+   "choices": [
+    "A satoshi",
+    "A drop",
+    "A wei",
+    "A gwei"
+   ],
+   "answer": 0,
+   "explanation": "1 satoshi = 0.00000001 BTC. Drops are XRP's unit and wei is Ethereum's.",
+   "source": "bitcoin.org: Vocabulary"
+  },
+  {
+   "id": "btc-halving",
+   "category": "Crypto basics",
+   "question": "How often does the Bitcoin block reward get cut in half?",
+   "choices": [
+    "Every 210,000 blocks, about 4 years",
+    "Every year",
+    "Every 1 million blocks",
+    "Never"
+   ],
+   "answer": 0,
+   "explanation": "The halving happens every 210,000 blocks, which works out to roughly every four years.",
+   "source": "Bitcoin source code (subsidy halving interval)"
+  },
+  {
+   "id": "btc-pizza",
+   "category": "Crypto basics",
+   "question": "On Bitcoin Pizza Day in May 2010, how much BTC paid for two pizzas?",
+   "choices": [
+    "10,000 BTC",
+    "1 BTC",
+    "100 BTC",
+    "50,000 BTC"
+   ],
+   "answer": 0,
+   "explanation": "Laszlo Hanyecz paid 10,000 BTC for two pizzas on May 22, 2010, the first well-known real-world purchase.",
+   "source": "bitcointalk.org: Pizza for bitcoins? (2010)"
+  },
+  {
+   "id": "satoshi-identity",
+   "category": "Crypto basics",
+   "question": "Has Satoshi Nakamoto's real identity been proven?",
+   "choices": [
+    "No, it's never been confirmed",
+    "Yes, it's Craig Wright",
+    "Yes, it's Hal Finney",
+    "Yes, it's Nick Szabo"
+   ],
+   "answer": 0,
+   "explanation": "Nobody has proven who Satoshi is. A UK court ruled in 2024 that Craig Wright is not Satoshi.",
+   "source": "COPA v Wright, UK High Court (2024)"
+  },
+  {
+   "id": "eth-merge",
+   "category": "Crypto basics",
+   "question": "When did Ethereum switch from proof of work to proof of stake?",
+   "choices": [
+    "2022",
+    "2015",
+    "2018",
+    "2024"
+   ],
+   "answer": 0,
+   "explanation": "The Merge happened on September 15, 2022.",
+   "source": "ethereum.org: The Merge"
+  },
+  {
+   "id": "eth-wei",
+   "category": "Crypto basics",
+   "question": "What is Ethereum's smallest unit called?",
+   "choices": [
+    "Wei",
+    "Satoshi",
+    "Drop",
+    "Lamport"
+   ],
+   "answer": 0,
+   "explanation": "1 ETH = 10^18 wei. Lamports are Solana's smallest unit.",
+   "source": "ethereum.org: Ether denominations"
+  },
+  {
+   "id": "stablecoin",
+   "category": "Crypto basics",
+   "question": "What is a stablecoin?",
+   "choices": [
+    "A token designed to hold a steady value, often $1",
+    "A coin that can't be traded",
+    "A coin only banks can hold",
+    "A coin with a fixed supply of 1"
+   ],
+   "answer": 0,
+   "explanation": "Stablecoins like RLUSD and USDC aim to stay worth about $1, usually backed by cash and short-term Treasuries.",
+   "source": "ripple.com: What is a stablecoin?"
+  },
+  {
+   "id": "tax-property",
+   "category": "Taxes (US)",
+   "question": "How does the IRS treat crypto for US federal taxes?",
+   "choices": [
+    "As property",
+    "As foreign currency",
+    "As a collectible",
+    "It isn't taxed"
+   ],
+   "answer": 0,
+   "explanation": "Since IRS Notice 2014-21, crypto is treated as property, so selling, swapping or spending it can create a gain or loss.",
+   "source": "IRS Notice 2014-21; irs.gov Digital Assets"
+  },
+  {
+   "id": "tax-8949",
+   "category": "Taxes (US)",
+   "question": "Which IRS form lists your crypto sales and trades?",
+   "choices": [
+    "Form 8949",
+    "Form W-2",
+    "Form 1040-ES",
+    "Form 990"
+   ],
+   "answer": 0,
+   "explanation": "Each sale goes on Form 8949, and the totals carry to Schedule D.",
+   "source": "irs.gov: About Form 8949"
+  },
+  {
+   "id": "tax-long-term",
+   "category": "Taxes (US)",
+   "question": "To get long-term capital gains rates in the US, how long must you hold crypto?",
+   "choices": [
+    "More than one year",
+    "30 days",
+    "6 months",
+    "5 years"
+   ],
+   "answer": 0,
+   "explanation": "Hold more than one year and the gain is long-term, which is usually taxed at a lower rate than short-term.",
+   "source": "irs.gov: Topic 409, Capital Gains and Losses"
+  },
+  {
+   "id": "tax-crypto-swap",
+   "category": "Taxes (US)",
+   "question": "In the US, is trading XRP for BTC a taxable event?",
+   "choices": [
+    "Yes, it counts as selling the XRP",
+    "No, crypto-to-crypto is tax free",
+    "Only over $10,000",
+    "Only if you cash out to dollars"
+   ],
+   "answer": 0,
+   "explanation": "Swapping one coin for another is treated as disposing of the first coin, so you figure a gain or loss on it.",
+   "source": "irs.gov: Frequently Asked Questions on Virtual Currency Transactions"
+  },
+  {
+   "id": "tax-cost-basis",
+   "category": "Taxes (US)",
+   "question": "What does 'cost basis' mean for your crypto?",
+   "choices": [
+    "What you paid for it, including fees",
+    "Today's price",
+    "The highest price it hit",
+    "What the exchange says it's worth"
+   ],
+   "answer": 0,
+   "explanation": "Cost basis is usually what you paid plus fees. Gain or loss = what you got when you sold minus your basis.",
+   "source": "irs.gov: Frequently Asked Questions on Virtual Currency Transactions"
+  }
+ ]
+}

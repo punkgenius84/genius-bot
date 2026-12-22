@@ -28,8 +28,11 @@ import discord
 import ai_answer
 import placement_test
 import security_monitor
+import badges
+import trivia
+import welcome
 from discord import app_commands
-from discord.ext import commands
+from discord.ext import commands, tasks
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -232,6 +235,46 @@ last_fact_check_attempt: dict[tuple, float] = {}
 
 
 # ============================================================
+# DAILY XRP TRIVIA + WELCOME MESSAGE (see trivia.py, welcome.py)
+# ============================================================
+
+def _env_int_safe(name: str, default: int) -> int:
+    try:
+        return int(os.getenv(name, str(default)).strip() or default)
+    except ValueError:
+        return default
+
+
+TRIVIA_ENABLED = _env_bool("TRIVIA_ENABLED", True)
+TRIVIA_CHANNEL_ID = _env_int_safe("TRIVIA_CHANNEL_ID", 0)
+TRIVIA_CHANNEL_NAME = os.getenv("TRIVIA_CHANNEL_NAME", "xrp-trivia").strip().lstrip("#")
+TRIVIA_TIMEZONE_NAME = os.getenv("TRIVIA_TIMEZONE", "America/New_York").strip() or "America/New_York"
+TRIVIA_TZ, TRIVIA_TZ_LABEL = trivia.resolve_timezone(TRIVIA_TIMEZONE_NAME)
+try:
+    TRIVIA_POST_TIME = trivia.parse_post_time(os.getenv("TRIVIA_POST_TIME", "12:00"))
+except ValueError:
+    print("[TRIVIA] TRIVIA_POST_TIME must look like 12:00 or 19:30; using 12:00.")
+    TRIVIA_POST_TIME = trivia.parse_post_time("12:00")
+TRIVIA_POINTS_CORRECT = max(0, _env_int_safe("TRIVIA_POINTS_CORRECT", 10))
+TRIVIA_FIRST_BONUS = max(0, _env_int_safe("TRIVIA_FIRST_BONUS", 5))
+TRIVIA_QUESTIONS_FILE = BASE_DIR / "trivia_questions.json"
+TRIVIA_DB_FILE = BASE_DIR / os.getenv("TRIVIA_DB_FILE", "trivia.db").strip()
+BADGES_ENABLED = _env_bool("BADGES_ENABLED", True)
+BADGES_DB_FILE = BASE_DIR / os.getenv("BADGES_DB_FILE", "badges.db").strip()
+
+# The welcome message tags (pings) only the new member. It needs the privileged Server Members
+# intent: turn it on in the Developer Portal (Bot > Privileged Gateway Intents) before WELCOME_ENABLED=true,
+# or Discord refuses the bot's login.
+WELCOME_ENABLED = _env_bool("WELCOME_ENABLED", False)
+WELCOME_CHANNEL_ID = _env_int_safe("WELCOME_CHANNEL_ID", 0)
+WELCOME_CHANNEL_NAME = os.getenv("WELCOME_CHANNEL_NAME", "welcome").strip().lstrip("#")
+WELCOME_CHANNELS = welcome.parse_list(os.getenv("WELCOME_CHANNELS"), welcome.DEFAULT_CHANNELS)
+WELCOME_PRODUCTS = welcome.parse_list(os.getenv("WELCOME_PRODUCTS"), welcome.DEFAULT_PRODUCTS)
+WELCOME_SHOP_LINK = os.getenv("WELCOME_SHOP_LINK", "").strip()
+WELCOME_EXTRA_LINE = os.getenv("WELCOME_EXTRA_LINE", "").strip()
+
+
+# ============================================================
 # DISCORD SETUP
 # ============================================================
 
@@ -241,6 +284,8 @@ intents = discord.Intents.default()
 # without enabling Message Content in the Discord Developer Portal.
 # The security monitor also needs to read message text.
 intents.message_content = AUTO_REPLY_ENABLED or SECURITY_MONITOR_ENABLED
+# Join events for the welcome message need the privileged Server Members intent (off unless WELCOME_ENABLED).
+intents.members = WELCOME_ENABLED
 
 # ============================================================
 # GLOBAL STATE
@@ -2140,8 +2185,12 @@ class GeniusBot(commands.Bot):
             raise RuntimeError("DISCORD_GUILD_ID must be a positive server ID.")
         guild = discord.Object(id=GUILD_ID)
         self.tree.copy_global_to(guild=guild)
+        # Persistent trivia buttons: answers on earlier posts keep working after a restart.
+        self.add_view(TriviaAnswerView(4))
         synced = await self.tree.sync(guild=guild)
         print(f"[DISCORD] Synced {len(synced)} slash commands to guild {GUILD_ID}.")
+        if trivia_ready() and not trivia_scheduler.is_running():
+            trivia_scheduler.start()
 
     async def on_ready(self):
         if not getattr(self, "_images_resolved", False):
@@ -2327,6 +2376,7 @@ async def genius(
             "Never type a secret into Discord, and if it's a real one, move your funds to a new wallet now.",
             ephemeral=True)
         return
+    note_research(interaction.user.id)
 
     result = get_best_match(question, allow_internal=allow_internal)
 
@@ -2358,6 +2408,7 @@ def _send_topic_guidance(question: str):
 
 @bot.tree.command(name="academy", description="Browse subjects, choose a topic, and start learning")
 async def academy(interaction: discord.Interaction):
+    note_research(interaction.user.id)
     groups = academy_category_groups()
     await interaction.response.send_message(
         "**Welcome to Genius Academy**\nChoose a subject area below. Then choose a topic and select Learn, Tutorial, or Resources.\nNot sure where to start in Electronics or Survival? Run `/genius-test`.",
@@ -2376,8 +2427,8 @@ def build_help_embed(include_mod: bool = False) -> discord.Embed:
         title="How to use Genius Bot",
         description=(
             f"Genius is the server's field-guide library: **{topics} guides** on XRP and crypto, markets, "
-            "security, money and LLCs, radio, preparedness and more. Everything it sends you with a slash "
-            "command is private: only you see it."
+            "security, money and LLCs, radio, preparedness and more. What it sends you with a slash "
+            "command is private (only you see it), except the trivia leaderboard, which everyone can see."
         ),
         color=discord.Color.blurple(),
     )
@@ -2398,6 +2449,16 @@ def build_help_embed(include_mod: bool = False) -> discord.Embed:
     embed.add_field(name="🎯 Find your level: /genius-test", value=(
         "A short multiple-choice placement test for **Electronics** or **Survival**. It scores each level, "
         "tells you where to start and opens the right guides. Answers are never saved."
+    ), inline=False)
+    embed.add_field(name="🧠 Daily XRP trivia", value=(
+        "A new question posts every day. Tap A, B, C or D: one answer each, points for a right answer and "
+        "a bonus for the first right answer. The answer shows when the next question posts.\n"
+        "• `/trivia-leaderboard`: the top players (all time or this month).\n"
+        "• `/trivia-stats`: your points, rank and streak (private)."
+    ), inline=False)
+    embed.add_field(name="🏅 Badges: /badges", value=(
+        "Earn 🌱 XRP Rookie, 🔬 Crypto Researcher, 📈 Market Watcher, 🛡️ Scam Hunter and 🏆 Trivia Champion "
+        "by taking part. `/badges` shows yours and how to earn the rest (private). Badges show on the leaderboard."
     ), inline=False)
     embed.add_field(name="🔎 Search by keyword: /genius-search", value=(
         "Lists the closest matching guides, e.g. `/genius-search gmrs` or `/genius-search liquidation`."
@@ -2423,7 +2484,9 @@ def build_help_embed(include_mod: bool = False) -> discord.Embed:
         embed.add_field(name="🛠️ Moderators", value=(
             "`/genius-check`: live health check (AI, images, security monitor).\n"
             "`/genius-gaps`: recent questions Genius couldn't answer.\n"
-            "`/genius-reload`: reload the guides after an update (also clears cached AI answers)."
+            "`/genius-reload`: reload the guides after an update (also clears cached AI answers).\n"
+            "`/trivia-post`: post a trivia question now (reveals the last one).\n"
+            "`/badge-give` / `/badge-take`: give or take back the Scam Hunter badge."
         ), inline=False)
     embed.set_footer(text="Tip: start with /academy if you just want to explore.")
     return embed
@@ -2457,6 +2520,8 @@ def load_placement_tests_safely() -> dict:
 def get_placement_track(track_id: str) -> Optional[dict]:
     if not placement_tests:
         load_placement_tests_safely()
+    load_trivia_safely()
+    load_badges_safely()
     return (placement_tests.get("tracks") or {}).get(track_id)
 
 
@@ -2663,6 +2728,7 @@ async def genius_search(
     query: str,
 ):
     await interaction.response.defer(ephemeral=True)
+    note_research(interaction.user.id)
 
     semantic_results = search_genius(query, SEMANTIC_TOP_K)
     results = [
@@ -3357,6 +3423,468 @@ async def on_message(message: discord.Message):
 
 
 # ============================================================
+# DAILY XRP TRIVIA
+# ============================================================
+
+trivia_questions: list[dict] = []
+trivia_store: Optional[trivia.TriviaStore] = None
+TRIVIA_BUTTON_PREFIX = "genius_trivia:answer:"
+_trivia_post_lock = asyncio.Lock()
+
+
+def load_trivia_safely() -> bool:
+    """Load the question bank and open the score database. Any problem only turns trivia off."""
+    global trivia_questions, trivia_store
+    if not TRIVIA_ENABLED:
+        print("[TRIVIA] Off (TRIVIA_ENABLED=false).")
+        return False
+    try:
+        trivia_questions = trivia.load_bank(TRIVIA_QUESTIONS_FILE)
+        if trivia_store is None:
+            trivia_store = trivia.TriviaStore(TRIVIA_DB_FILE, points_correct=TRIVIA_POINTS_CORRECT,
+                                              first_bonus=TRIVIA_FIRST_BONUS)
+    except Exception as exc:
+        trivia_questions = []
+        print(f"[TRIVIA] Off: {type(exc).__name__}: {exc}")
+        return False
+    print(f"[TRIVIA] {len(trivia_questions)} questions loaded; posts daily at "
+          f"{TRIVIA_POST_TIME.strftime('%H:%M')} {TRIVIA_TZ_LABEL}.")
+    return True
+
+
+def trivia_ready() -> bool:
+    return TRIVIA_ENABLED and trivia_store is not None and bool(trivia_questions)
+
+
+def trivia_question(question_id: str) -> Optional[dict]:
+    return next((q for q in trivia_questions if q["id"] == question_id), None)
+
+
+def find_trivia_channel():
+    if TRIVIA_CHANNEL_ID:
+        return bot.get_channel(TRIVIA_CHANNEL_ID)
+    guild = bot.get_guild(GUILD_ID)
+    if guild is None or not TRIVIA_CHANNEL_NAME:
+        return None
+    return next((c for c in guild.text_channels if c.name.casefold() == TRIVIA_CHANNEL_NAME.casefold()), None)
+
+
+class TriviaAnswerView(discord.ui.View):
+    """Persistent A-D buttons. One view serves every trivia post; the post is looked up by message ID,
+    so the buttons keep working after a restart."""
+
+    def __init__(self, choice_count: int = 4, *, closed: bool = False):
+        super().__init__(timeout=None)
+        for index in range(choice_count):
+            button = discord.ui.Button(label=trivia.LETTERS[index], style=discord.ButtonStyle.primary,
+                                       custom_id=f"{TRIVIA_BUTTON_PREFIX}{index}", disabled=closed)
+            button.callback = self._make_callback(index)
+            self.add_item(button)
+
+    @staticmethod
+    def _make_callback(index: int):
+        async def callback(interaction: discord.Interaction):
+            await handle_trivia_answer(interaction, index)
+        return callback
+
+
+async def handle_trivia_answer(interaction: discord.Interaction, choice: int):
+    if trivia_store is None:
+        await interaction.response.send_message("Trivia is switched off right now.", ephemeral=True)
+        return
+    message_id = getattr(interaction.message, "id", None)
+    result = trivia_store.record_answer(message_id, interaction.user.id, choice)
+    if result.status == "unknown":
+        text = "I can't find that question any more. Watch for the next daily question!"
+    elif result.status == "closed":
+        text = "⏳ That question is closed. The answer is on the post, and a new one comes daily."
+    elif result.status == "already":
+        picked = trivia.LETTERS[result.previous_choice] if result.previous_choice is not None else "?"
+        text = f"You already answered **{picked}** on this one. One answer per person. The answer shows with the next question."
+    elif result.correct:
+        post = trivia_store.post_by_message(message_id)
+        q = trivia_question(post["question_id"]) if post else None
+        bonus = f" (includes +{TRIVIA_FIRST_BONUS} for being first!)" if result.first else ""
+        text = f"✅ Correct! **+{result.points} points**{bonus}"
+        if q:
+            text += f"\n\n{q['explanation']}"
+        text += "\n\nKeep it to yourself until the answer is revealed 😉"
+    else:
+        text = "❌ Not this time. The right answer shows with the next question. Come back tomorrow!"
+    if result.status == "recorded":
+        text += new_badges_note(refresh_badges(interaction.user.id))
+    await interaction.response.send_message(text, ephemeral=True)
+
+
+def build_trivia_embed(post, question: dict, *, previous_line: str = "") -> discord.Embed:
+    choices = json.loads(post["choices_json"])
+    number = post["id"]
+    embed = discord.Embed(title=f"🧠 Daily XRP Trivia #{number}", description=question["question"],
+                          color=discord.Color.gold())
+    embed.add_field(name="Choices", value="\n".join(f"**{trivia.LETTERS[i]}.** {c}" for i, c in enumerate(choices)),
+                    inline=False)
+    if previous_line:
+        embed.add_field(name="Last question", value=previous_line[:1024], inline=False)
+    bonus = f", first correct +{TRIVIA_FIRST_BONUS}" if TRIVIA_FIRST_BONUS else ""
+    embed.set_footer(text=f"Tap a letter. One answer each. Correct = {TRIVIA_POINTS_CORRECT} pts{bonus}. "
+                          "Answer revealed with the next question. /trivia-leaderboard")
+    return embed
+
+
+def build_trivia_reveal_embed(post, question: Optional[dict]) -> discord.Embed:
+    choices = json.loads(post["choices_json"])
+    answered, correct = trivia_store.post_stats(post["id"]) if trivia_store else (0, 0)
+    letter = trivia.LETTERS[post["answer_index"]]
+    embed = discord.Embed(title=f"🧠 Daily XRP Trivia #{post['id']} (closed)",
+                          description=question["question"] if question else "This question was retired.",
+                          color=discord.Color.dark_gold())
+    embed.add_field(name="Choices", value="\n".join(f"**{trivia.LETTERS[i]}.** {c}" for i, c in enumerate(choices)),
+                    inline=False)
+    embed.add_field(name="Answer", value=f"**{letter}. {choices[post['answer_index']]}**", inline=False)
+    if question:
+        embed.add_field(name="Why", value=question["explanation"][:1024], inline=False)
+        embed.set_footer(text=f"{correct} of {answered} got it right • Source: {question['source']}"[:2048])
+    return embed
+
+
+def reveal_line(post, question: Optional[dict]) -> str:
+    choices = json.loads(post["choices_json"])
+    answered, correct = trivia_store.post_stats(post["id"])
+    letter = trivia.LETTERS[post["answer_index"]]
+    return (f"#{post['id']}: **{letter}. {choices[post['answer_index']]}** "
+            f"({correct} of {answered} got it right)")
+
+
+async def close_open_trivia_posts() -> str:
+    """Close earlier questions, edit their posts to show the answer, and return a line for the new post."""
+    line = ""
+    for post in trivia_store.open_posts():
+        trivia_store.close_post(post["id"])
+        question = trivia_question(post["question_id"])
+        line = reveal_line(post, question)
+        channel = bot.get_channel(post["channel_id"]) if post["channel_id"] else None
+        if channel is None or not post["message_id"]:
+            continue
+        try:
+            message = await channel.fetch_message(post["message_id"])
+            await message.edit(embed=build_trivia_reveal_embed(post, question),
+                               view=TriviaAnswerView(len(json.loads(post["choices_json"])), closed=True))
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException) as exc:
+            print(f"[TRIVIA] Couldn't update post #{post['id']}: {type(exc).__name__}")
+    return line
+
+
+async def post_trivia_question(channel, *, now: Optional[datetime] = None) -> Optional[int]:
+    """Reveal the previous question and post a new one. Returns the post number."""
+    if not trivia_ready():
+        return None
+    async with _trivia_post_lock:
+        now = now or datetime.now(timezone.utc)
+        previous = await close_open_trivia_posts()
+        award_trivia_champions(now)
+        question = trivia_store.pick_question(trivia_questions)
+        choices, answer_index = trivia_store.shuffled_choices(question)
+        day = trivia.local_day(now, TRIVIA_TZ).isoformat()
+        post_id = trivia_store.create_post(question["id"], choices, answer_index, day, channel.id, now=now)
+        post = trivia_store.get_post(post_id)
+        try:
+            message = await channel.send(embed=build_trivia_embed(post, question, previous_line=previous),
+                                         view=TriviaAnswerView(len(choices)))
+        except (discord.Forbidden, discord.HTTPException) as exc:
+            trivia_store.delete_post(post_id)
+            print(f"[TRIVIA] Couldn't post in #{getattr(channel, 'name', channel)}: {type(exc).__name__}. "
+                  "The bot needs View Channel, Send Messages and Embed Links there.")
+            return None
+        trivia_store.set_message(post_id, message.id, channel.id)
+        print(f"[TRIVIA] Posted #{post_id} ({question['id']}) in #{getattr(channel, 'name', channel)}.")
+        return post_id
+
+
+@tasks.loop(minutes=1)
+async def trivia_scheduler():
+    if not trivia_ready():
+        return
+    now = datetime.now(timezone.utc)
+    if not trivia.is_post_due(now, TRIVIA_TZ, TRIVIA_POST_TIME, trivia_store.last_post_day()):
+        return
+    channel = find_trivia_channel()
+    if channel is None:
+        if not getattr(trivia_scheduler, "_warned", False):
+            trivia_scheduler._warned = True
+            print(f"[TRIVIA] No channel to post in. Create #{TRIVIA_CHANNEL_NAME} or set TRIVIA_CHANNEL_ID in .env.")
+        return
+    trivia_scheduler._warned = False
+    if now.timestamp() < getattr(trivia_scheduler, "_retry_after", 0):
+        return
+    if await post_trivia_question(channel, now=now) is None:
+        trivia_scheduler._retry_after = now.timestamp() + 30 * 60  # don't retry a failing post every minute
+
+
+@trivia_scheduler.before_loop
+async def _trivia_wait_until_ready():
+    await bot.wait_until_ready()
+
+
+def build_leaderboard_embed(rows: list[dict], title: str, viewer_id: Optional[int] = None,
+                            viewer_stats: Optional[dict] = None) -> discord.Embed:
+    embed = discord.Embed(title=title, color=discord.Color.gold())
+    if not rows:
+        embed.description = "No points yet. Answer the daily question to get on the board!"
+    else:
+        medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+        earned = badge_store.earned_many(r["user_id"] for r in rows) if badge_store else {}
+        embed.description = "\n".join(
+            f"{medals.get(i, f'`{i:>2}.`')} <@{r['user_id']}> **{r['points']} pts** ({r['correct']} right of {r['answered']})"
+            + (f" {badges.badge_icons(earned.get(r['user_id'], ()))}" if earned.get(r["user_id"]) else "")
+            for i, r in enumerate(rows, start=1))
+    if viewer_stats is not None:
+        rank = f"#{viewer_stats['rank']} of {viewer_stats['players']}" if viewer_stats.get("rank") else "not ranked yet"
+        embed.set_footer(text=f"You: {rank} • {viewer_stats['points']} pts all-time • streak {viewer_stats['streak']}")
+    return embed
+
+
+@bot.tree.command(name="trivia-leaderboard", description="Daily XRP trivia: top players by points")
+@app_commands.describe(period="All-time (default) or just this month")
+@app_commands.choices(period=[app_commands.Choice(name="All time", value="all"),
+                              app_commands.Choice(name="This month", value="month")])
+async def trivia_leaderboard(interaction: discord.Interaction, period: Optional[app_commands.Choice[str]] = None):
+    if trivia_store is None:
+        await interaction.response.send_message("Trivia is switched off right now.", ephemeral=True)
+        return
+    monthly = period is not None and period.value == "month"
+    since = trivia.month_start(datetime.now(timezone.utc), TRIVIA_TZ) if monthly else None
+    rows = trivia_store.leaderboard(limit=10, since=since)
+    title = "🏆 XRP Trivia Leaderboard" + (" (this month)" if monthly else " (all time)")
+    stats = trivia_store.user_stats(interaction.user.id)
+    await interaction.response.send_message(embed=build_leaderboard_embed(rows, title, interaction.user.id, stats))
+
+
+@bot.tree.command(name="trivia-stats", description="Daily XRP trivia: your points, rank and streak")
+async def trivia_stats(interaction: discord.Interaction):
+    if trivia_store is None:
+        await interaction.response.send_message("Trivia is switched off right now.", ephemeral=True)
+        return
+    s = trivia_store.user_stats(interaction.user.id)
+    rank = f"#{s['rank']} of {s['players']}" if s["rank"] else "not ranked yet"
+    await interaction.response.send_message(
+        f"🧠 **Your XRP trivia stats**\nPoints: **{s['points']}** • Rank: **{rank}**\n"
+        f"Right answers: **{s['correct']}** of {s['answered']} • Current streak: **{s['streak']}**",
+        ephemeral=True)
+
+
+@bot.tree.command(name="trivia-post", description="Mods: post a trivia question now (reveals the last one)")
+async def trivia_post(interaction: discord.Interaction):
+    if not can_manage_genius(interaction):
+        await interaction.response.send_message("Only moderators can post trivia.", ephemeral=True)
+        return
+    if not trivia_ready():
+        await interaction.response.send_message("Trivia is off or the question file didn't load. Check the bot's console.",
+                                                ephemeral=True)
+        return
+    channel = find_trivia_channel() or interaction.channel
+    await interaction.response.defer(ephemeral=True)
+    post_id = await post_trivia_question(channel)
+    if post_id:
+        await interaction.followup.send(f"Posted trivia #{post_id} in {channel.mention}.", ephemeral=True)
+    else:
+        await interaction.followup.send("Couldn't post. The bot needs Send Messages and Embed Links in that channel.",
+                                        ephemeral=True)
+
+
+# ============================================================
+# ACHIEVEMENT BADGES (see badges.py)
+# ============================================================
+
+badge_store: Optional[badges.BadgeStore] = None
+
+
+def load_badges_safely() -> bool:
+    global badge_store
+    if not BADGES_ENABLED:
+        print("[BADGES] Off (BADGES_ENABLED=false).")
+        return False
+    try:
+        if badge_store is None:
+            badge_store = badges.BadgeStore(BADGES_DB_FILE)
+    except Exception as exc:
+        badge_store = None
+        print(f"[BADGES] Off: {type(exc).__name__}: {exc}")
+        return False
+    print(f"[BADGES] On: {', '.join(b.name for b in badges.BADGES)}.")
+    return True
+
+
+def note_research(user_id: int) -> None:
+    """Count a /genius, /genius-search or /academy use toward XRP Rookie and Crypto Researcher. Never fails a command."""
+    if badge_store is None:
+        return
+    try:
+        badge_store.bump(user_id, "research")
+        refresh_badges(user_id)
+    except Exception as exc:
+        print(f"[BADGES] Couldn't count research: {type(exc).__name__}: {exc}")
+
+
+def refresh_badges(user_id: int) -> list:
+    if badge_store is None:
+        return []
+    try:
+        return badge_store.refresh(user_id, trivia_store)
+    except Exception as exc:
+        print(f"[BADGES] Couldn't update badges: {type(exc).__name__}: {exc}")
+        return []
+
+
+def award_trivia_champions(now: Optional[datetime] = None) -> list[int]:
+    if badge_store is None or trivia_store is None:
+        return []
+    try:
+        winners = trivia_store.monthly_winners(now or datetime.now(timezone.utc), TRIVIA_TZ)
+        return badge_store.award_champions(winners)
+    except Exception as exc:
+        print(f"[BADGES] Couldn't award Trivia Champion: {type(exc).__name__}: {exc}")
+        return []
+
+
+def new_badges_note(new: list) -> str:
+    if not new:
+        return ""
+    return "\n\n" + "\n".join(f"🏅 New badge: {b.emoji} **{b.name}**! See yours with `/badges`." for b in new)
+
+
+def build_badges_embed(user) -> discord.Embed:
+    earned = badge_store.earned(user.id)
+    progress = badge_store.progress(user.id, trivia_store)
+    name = getattr(user, "display_name", None) or getattr(user, "name", "Member")
+    embed = discord.Embed(title=f"🏅 Badges: {name}", color=discord.Color.teal(),
+                          description=f"**{len(earned)} of {len(badges.BADGES)}** earned.")
+    for badge in badges.BADGES:
+        if badge.id in earned:
+            when = earned[badge.id][:10]
+            value = f"✅ Earned {when}"
+        else:
+            value = badge.how
+            if badge.goal > 1 and badge.id in progress:
+                value += f"\nProgress: **{progress[badge.id]}/{badge.goal}**"
+        embed.add_field(name=f"{badge.emoji} {badge.name}", value=value[:1024], inline=False)
+    return embed
+
+
+@bot.tree.command(name="badges", description="Your achievement badges and how to earn the rest")
+@app_commands.describe(member="Someone else's badges (leave empty for your own)")
+async def badges_command(interaction: discord.Interaction, member: Optional[discord.Member] = None):
+    if badge_store is None:
+        await interaction.response.send_message("Badges are switched off right now.", ephemeral=True)
+        return
+    target = member or interaction.user
+    if not getattr(target, "bot", False):
+        refresh_badges(target.id)
+    await interaction.response.send_message(embed=build_badges_embed(target),
+                                            ephemeral=True)
+
+
+MANUAL_BADGE_CHOICES = [app_commands.Choice(name=b.name, value=b.id) for b in badges.MANUAL_BADGES]
+
+
+@bot.tree.command(name="badge-give", description="Mods: give a member a badge (Scam Hunter)")
+@app_commands.describe(member="Who gets it", badge="Which badge")
+@app_commands.choices(badge=MANUAL_BADGE_CHOICES)
+async def badge_give(interaction: discord.Interaction, member: discord.Member, badge: app_commands.Choice[str]):
+    if not can_manage_genius(interaction):
+        await interaction.response.send_message("Only moderators can give badges.", ephemeral=True)
+        return
+    if badge_store is None:
+        await interaction.response.send_message("Badges are switched off right now.", ephemeral=True)
+        return
+    info = badges.BY_ID[badge.value]
+    if badge_store.award(member.id, badge.value, by=interaction.user.id):
+        await interaction.response.send_message(
+            f"{info.emoji} {member.mention} earned **{info.name}**! Thanks for keeping the server safe.")
+    else:
+        await interaction.response.send_message(f"{member.mention} already has **{info.name}**.", ephemeral=True)
+
+
+@bot.tree.command(name="badge-take", description="Mods: take back a badge a mod gave (Scam Hunter)")
+@app_commands.describe(member="Whose badge", badge="Which badge")
+@app_commands.choices(badge=MANUAL_BADGE_CHOICES)
+async def badge_take(interaction: discord.Interaction, member: discord.Member, badge: app_commands.Choice[str]):
+    if not can_manage_genius(interaction):
+        await interaction.response.send_message("Only moderators can take badges back.", ephemeral=True)
+        return
+    if badge_store is None:
+        await interaction.response.send_message("Badges are switched off right now.", ephemeral=True)
+        return
+    info = badges.BY_ID[badge.value]
+    removed = badge_store.revoke(member.id, badge.value)
+    await interaction.response.send_message(
+        f"Took **{info.name}** from {member.mention}." if removed else f"{member.mention} doesn't have **{info.name}**.",
+        ephemeral=True)
+
+
+# ============================================================
+# WELCOME MESSAGE
+# ============================================================
+
+recently_welcomed: dict[int, float] = {}
+WELCOME_REPEAT_SECONDS = 6 * 3600
+
+
+def find_welcome_channel(guild):
+    if WELCOME_CHANNEL_ID:
+        channel = guild.get_channel(WELCOME_CHANNEL_ID) if hasattr(guild, "get_channel") else None
+        return channel or bot.get_channel(WELCOME_CHANNEL_ID)
+    if WELCOME_CHANNEL_NAME:
+        named = next((c for c in getattr(guild, "text_channels", [])
+                      if c.name.casefold() == WELCOME_CHANNEL_NAME.casefold()), None)
+        if named:
+            return named
+    return getattr(guild, "system_channel", None)
+
+
+async def send_welcome(member) -> bool:
+    if not WELCOME_ENABLED or getattr(member, "bot", False):
+        return False
+    guild = member.guild
+    if GUILD_ID and getattr(guild, "id", GUILD_ID) != GUILD_ID:
+        return False
+    now = asyncio.get_running_loop().time()
+    if now - recently_welcomed.get(member.id, -WELCOME_REPEAT_SECONDS - 1) < WELCOME_REPEAT_SECONDS:
+        return False
+    channel = find_welcome_channel(guild)
+    if channel is None:
+        print(f"[WELCOME] No channel. Create #{WELCOME_CHANNEL_NAME}, set WELCOME_CHANNEL_ID, "
+              "or pick a System Messages channel in Server Settings > Overview.")
+        return False
+    text = welcome.build_welcome_text(
+        member.mention, guild.name, channels=welcome.resolve_channels(guild, WELCOME_CHANNELS),
+        products=WELCOME_PRODUCTS, shop_link=WELCOME_SHOP_LINK, trivia_on=trivia_ready(),
+        extra_line=WELCOME_EXTRA_LINE)
+    try:
+        # The one message that pings: only the new member, never @everyone or roles.
+        await channel.send(text, allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=[member]))
+    except (discord.Forbidden, discord.HTTPException) as exc:
+        print(f"[WELCOME] Couldn't post in #{getattr(channel, 'name', channel)}: {type(exc).__name__}")
+        return False
+    recently_welcomed[member.id] = now
+    return True
+
+
+@bot.event
+async def on_member_join(member: discord.Member):
+    # With Discord's Rules Screening on, new members are "pending" until they accept the rules.
+    # Welcome them once they do (on_member_update) so the tag lands when they can actually chat.
+    if getattr(member, "pending", False):
+        return
+    await send_welcome(member)
+
+
+@bot.event
+async def on_member_update(before: discord.Member, after: discord.Member):
+    if getattr(before, "pending", False) and not getattr(after, "pending", False):
+        await send_welcome(after)
+
+
+# ============================================================
 # COMMAND ERROR HANDLER
 # ============================================================
 
@@ -3399,7 +3927,16 @@ def main():
     load_placement_tests_safely()
 
     build_semantic_index()  # Optional: lexical search remains available if this fails.
-    bot.run(TOKEN)
+    print(f"[WELCOME] {'ON' if WELCOME_ENABLED else 'OFF'}"
+          + ("" if WELCOME_ENABLED else " (set WELCOME_ENABLED=true after turning on Server Members Intent)"))
+    try:
+        bot.run(TOKEN)
+    except discord.PrivilegedIntentsRequired:
+        raise SystemExit(
+            "Discord refused the login: a privileged intent is off for this bot. In the Developer Portal open your "
+            "app > Bot > Privileged Gateway Intents and turn on Server Members Intent"
+            + (" and Message Content Intent" if intents.message_content else "")
+            + ", then save and start the bot again. (Or set WELCOME_ENABLED=false in .env.)")
 
 
 if __name__ == "__main__":
