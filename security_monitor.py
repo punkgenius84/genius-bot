@@ -90,6 +90,60 @@ SOLICITATION_PATTERNS: list[tuple[str, str, re.Pattern]] = [
         r"multi(?:ple)?[- ]?wallet\s+farm(?:ing)?|wallet\s+farm|bulk\s+wallets|anti[- ]?detect\s+browser)\b")),
 ]
 
+# --- Wallet buyers -------------------------------------------------------------
+# "Anyone who can get me a wallet that have plenty transactions i will pay him 3SOL" and
+# "paying any amount for an empty wallet that reached 3 months". The buyer describes the wallet
+# by its history or age (what airdrop farmers and launderers want) and offers to pay for it.
+_WALLET_OR_ACCOUNT = r"\b(?:wallets?|accounts?|addresses|address|acc(?:t|ts)?)\b"
+_HISTORY = (r"(?:transactions?|txn?s?|tx\s+history|history|activity|on-?chain|volume|interactions?|"
+            r"\d+\s*\+?\s*(?:months?|mo|years?|yrs?|weeks?)|months?|years?\s+old|age)")
+_OLD = r"(?:empty|old|aged|dormant|unused|inactive|used)"
+_BUY_VERB = (r"\b(?:buy(?:ing)?|purchas(?:e|ing)|get\s+me|find\s+me|sell\s+me|need|want|looking\s+for|"
+             r"wtb|acquir(?:e|ing)|pay(?:ing)?\s+for|collect(?:ing)?|(?:who|anyone|any1|anybody)\s+(?:has|have|got))\b")
+_PAY_SIGNAL = re.compile(
+    r"(?i)\bpay(?:ing|s)?\b|\bany\s+amount\b|\bcash\b|\d+(?:\.\d+)?\s*(?:sol|xrp|eth|usdt|usdc|bnb|btc|usd|dollars?|bucks)\b|"
+    r"\d\s*\$|\$\s?\d|\bwtb\b|\bwill\s+buy\b|\bgoing\s+to\s+buy\b|\bi(?:'?m|\s+am)\s+buying\b|\bdm\s+me\b|\bdm\s*$|"
+    r"\binbox\s+me\b|\bhit\s+me\s+up\b|\bprice\b")
+WALLET_BUYER_PATTERNS = (
+    # "get me a wallet that have plenty transactions", "buying wallets with 6 months history"
+    re.compile(rf"(?i){_BUY_VERB}[^.!?\n]{{0,25}}{_WALLET_OR_ACCOUNT}[^.!?\n]{{0,15}}"
+               rf"\b(?:with|that\s+ha(?:ve|s|d)|having|which\s+ha(?:ve|s))\b[^.!?\n]{{0,25}}\b{_HISTORY}\b"),
+    # "i will pay him 3SOL an empty wallet", "paying any amount for old wallets", "I'll pay 2 SOL for your wallet"
+    re.compile(rf"(?i)\b(?:pay(?:ing)?|offer(?:ing)?)\b[^.!?\n]{{0,30}}\b(?:for\s+(?:your|ur|their|someone'?s|any|(?:an?\s+|the\s+)?{_OLD})"
+               rf"|(?:an?\s+)?{_OLD})\b[^.!?\n]{{0,20}}{_WALLET_OR_ACCOUNT}"),
+    # "need aged wallets 3+ months, will pay 3SOL", "looking for old empty wallets"
+    re.compile(rf"(?i){_BUY_VERB}[^.!?\n]{{0,15}}\b{_OLD}\b[^.!?\n]{{0,15}}{_WALLET_OR_ACCOUNT}"),
+    # "an empty wallet that have reach 3 months or more", "buying wallets older than 6 months"
+    re.compile(rf"(?i)(?:{_BUY_VERB}|\b{_OLD}\b)[^.!?\n]{{0,40}}{_WALLET_OR_ACCOUNT}[^.!?\n]{{0,25}}\b(?:reach(?:ed)?|over|older\s+than|at\s+least|aged|minimum|min)\b"
+               rf"[^.!?\n]{{0,12}}\b\d+\s*\+?\s*(?:months?|mo|years?|yrs?|weeks?)\b"),
+)
+# Someone retelling an offer they got ("a guy DMed me offering 3 SOL for my old wallet") is a warning.
+_REPORTED_OFFER = re.compile(
+    r"(?i)\b(?:someone|somebody|a\s+guy|this\s+guy|some\s+guy|a\s+dude|some\s+dude|scammer|a\s+bot|an?\s+account|a\s+person|a\s+member)\s+"
+    r"(?:just\s+|literally\s+|keeps?\s+)?(?:dm'?d|dmed|dms|messaged|texted|asked|offered|wants?|tried|is\s+(?:trying|offering|asking))\b"
+    r"|\b(?:got|getting|received)\s+(?:a|an|this|these|some)?\s*(?:dm|message|offer)s?\b|\boffered\s+(?:me|us)\b")
+
+
+# Hardware wallets, leather wallets and tax talk ("hold it in your wallet 12 months to pay less tax") aren't wallet buying.
+_HARDWARE_OR_LEATHER = re.compile(
+    r"(?i)\b(?:(?<!xrp )(?<!xrpl )ledger(?!\s+(?:accounts?|address(?:es)?|wallets?\s+with))|trezor|tangem|ellipal|keystone|safepal|bitbox|coldcard|hardware|device|nano\s+[sx]|leather|physical)\b")
+_TAX_TALK = re.compile(r"(?i)\b(?:tax(?:es)?|capital\s+gains?|irs|long[- ]term|short[- ]term|cost\s+basis|holding\s+period)\b")
+
+
+def wallet_buyer_offer(text: str) -> bool:
+    """True when the message offers to pay for someone else's wallet or account because of its history or age."""
+    if not text or SCAM_WARNING.search(text) or _REPORTED_OFFER.search(text) or _HARDWARE_OR_LEATHER.search(text) or _TAX_TALK.search(text):
+        return False
+    for pattern in WALLET_BUYER_PATTERNS:
+        for match in pattern.finditer(text):
+            if NEGATION.search(text[max(0, match.start() - 40):match.start()] + match.group(0)):
+                continue
+            # A buyer always comes with a payment or contact; "I need a wallet with transaction export" doesn't.
+            if _PAY_SIGNAL.search(text):
+                return True
+    return False
+
+
 # --- Airdrop / giveaway scam patterns ---------------------------------------
 # A lure alone is just talk about airdrops. A scam pairs the lure with somewhere to go
 # (a link, an invite, "DM me", Telegram/WhatsApp) or with a "send X, get 2X back" offer.
@@ -322,6 +376,9 @@ def scan_message(text: str) -> ScanResult:
             lead = text[max(0, match.start() - 40):match.start()] + match.group(0)
             if NEGATION.search(lead):
                 continue
+            # "selling my used Ledger wallet" is a device for sale, not someone's wallet history.
+            if category == "wallet_or_account_trade" and _HARDWARE_OR_LEATHER.search(match.group(0) + text[match.end():match.end() + 20]):
+                continue
             seen.add(category)
             # A member asking whether something is safe gets the same safety note, but a
             # lower-priority moderator alert than an actual offer or request.
@@ -329,6 +386,11 @@ def scan_message(text: str) -> ScanResult:
             result.findings.append(Finding("solicitation", category, level,
                                            "question" if asking and level == "medium" else ""))
             break
+    if "wallet_or_account_trade" not in seen and wallet_buyer_offer(text):
+        seen.add("wallet_or_account_trade")
+        level = "medium" if asking else "high"
+        result.findings.append(Finding("solicitation", "wallet_or_account_trade", level,
+                                       "question" if asking else "wallet buyer"))
     scam = airdrop_scam_reason(text)
     if scam:
         asking = asking or bool(SCAM_CHECK.search(text))
