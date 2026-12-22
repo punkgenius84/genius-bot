@@ -18,7 +18,7 @@
   },
   "sha256": {
     "bot.py": "4ab2d6617dd48cf52d33e3107d4f9079d19ab86eb6544be27f1f88be1b7d2f7d",
-    "security_monitor.py": "9b8c945b8704774ed653151fa72090a5021dd8831b32a8c687860c4d5dcc28f8",
+    "security_monitor.py": "ea73708db880acbbd95b70cc0bf2644585dacd714d1519805f4a88942f720b78",
     "placement_test.py": "5216606cd5a363712633771ed74a59deb06851e8ead3d2fdd40beb96448d843b",
     "placement_tests.json": "241eb80eb62c380f95a81765392613a96c32bc6eaaa84b3889724e551d806759",
     "trivia.py": "81feae5dbe7f9809bdbe652c6263a8b651266d70e1448853b130ee337c494e13",

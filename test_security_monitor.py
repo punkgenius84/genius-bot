@@ -220,3 +220,84 @@ def test_airdrop_warnings_point_to_a_live_topic():
     bot.load_genius_data()
     match = bot.exact_keyword_match("airdrop scam")
     assert match and match["key"] == "crypto-scams"
+
+
+# --------------------------------------------------------------------------- wallet buyers
+# The Dec 20, 2026 message a brand-new member posted in #waynes-world, which the monitor missed.
+DEC20_WALLET_BUYER = ("Anyone who can get me a wallet  that have plenty transactions i will pay him 3SOL an empty wallet  "
+                      "that have reach 3 months or more than that i will pay any amount and some dead tokens, i am going to buy DM")
+WALLET_BUYERS = [
+    DEC20_WALLET_BUYER,
+    "anyone who can get me a wallet that have plenty transactions i will pay 3 SOL",
+    "I will pay any amount for an empty wallet that is 6 months old, DM me",
+    "buying wallets with lots of transactions, 2 SOL each, dm",
+    "need wallets that have 1 year history, paying $30 each",
+    "looking for eth wallets with on-chain activity, will pay well, hit me up",
+    "Who has an old wallet with plenty of tx? I'll pay 5 USDT for it",
+    "paying for old wallets, any chain, inbox me",
+    "i'll pay 2 sol for your empty wallet if it's older than 3 months",
+    "I am buying old empty wallets that reached 3 months or more, good price, DM",
+    "wtb solana wallets with history 50+ transactions, pay in SOL",
+    "Anyone got a metamask account with lots of interactions? Paying 20$",
+    "I'll pay you 10 XRP for an empty account that has history",
+    "get me wallets that have 6 months activity and I pay 1 sol per wallet",
+    "Need aged wallets 3+ months, will pay 3SOL",
+    "Sell me your old wallet, I pay 4 sol, wallet must have transactions",
+]
+
+
+@pytest.mark.parametrize("text", WALLET_BUYERS)
+def test_wallet_buyers_are_high_priority(text):
+    result = sm.scan_message(text)
+    assert result.categories == ["wallet_or_account_trade"], text
+    assert result.top_severity == "high" and not result.has_secret
+
+
+@pytest.mark.parametrize("text", [
+    "I need a wallet with transaction history export for my taxes",
+    "which wallet shows the full transaction history?",
+    "looking for a wallet that has low fees and good support",
+    "my wallet is 3 months old and has like 40 transactions lol",
+    "I'll pay you back the 3 SOL for gas tomorrow",
+    "I'd pay for a hardware wallet before buying more XRP",
+    "someone DMed me offering 3 SOL for my old wallet, is that a scam?",
+    "never sell your wallet to anyone who DMs you, no matter what they pay",
+    "how do I export transactions from my wallet so I can pay my taxes?",
+    "my account has been open 6 months and I just got paid my first staking reward",
+    "need a wallet that has XRPL and Solana support, any ideas?",
+    "my coinbase account is over 2 years old and they still want more KYC",
+    "I paid 3 SOL in fees on that wallet last month",
+    "Get me a coffee and I'll pay you back, my wallet is in the car",
+    "Xaman shows your account history, tap the wallet then activity",
+    "when the market dumps I'm buying more, my wallet has room",
+    "the airdrop needs wallets with at least 3 months of activity, mine qualifies",
+    "do you want me to send the 5 XRP to your wallet with the tag?",
+    "I'd pay $40 for a used Ledger wallet if anyone is selling one",
+    "paying $20 for an old leather wallet at the flea market lol",
+    "you need to hold it in your wallet at least 12 months to pay the long-term tax rate",
+    "keep it in a wallet for over 12 months and you pay less in capital gains",
+])
+def test_wallet_talk_that_is_not_a_buyer_is_not_flagged(text):
+    assert not sm.wallet_buyer_offer(text), text
+    assert sm.scan_message(text).categories == [], text
+
+
+def test_member_asking_about_a_wallet_buyer_gets_a_question_flag():
+    result = sm.scan_message("is it safe to sell my old wallet to someone paying 3 SOL?")
+    assert result.categories == ["wallet_or_account_trade"] and result.top_severity == "medium"
+
+
+def test_seed_phrase_protection_is_unchanged_by_the_wallet_buyer_check():
+    seed = sm.scan_message("wtb wallets with history " + TWELVE)
+    assert seed.has_secret and "recovery_phrase" in seed.categories
+    assert not sm.scan_message(DEC20_WALLET_BUYER).has_secret
+
+
+@pytest.mark.parametrize("text,flagged", [
+    ("buying old XRP Ledger accounts $20 each", True),
+    ("I need XRP ledger wallets with history, paying 2 XRP", True),
+    ("selling my used Ledger wallet $40, still in the box", False),
+    ("anyone buying a used trezor wallet? $30", False),
+])
+def test_xrp_ledger_accounts_count_but_hardware_wallets_for_sale_do_not(text, flagged):
+    assert ("wallet_or_account_trade" in sm.scan_message(text).categories) is flagged, text
