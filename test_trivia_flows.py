@@ -265,3 +265,37 @@ def test_welcome_off_bots_other_guilds_and_fallback_channel(welcome_bot, monkeyp
         await welcome_bot.on_member_join(_member(guild, mid=4))
         assert len(system.sent) == 1
     run(go())
+
+
+def test_startup_loads_trivia_and_badges(tmp_path, monkeypatch):
+    """main() must open trivia and badges before connecting (regression: they were only loaded by /genius-test)."""
+    import bot as bot_module
+    monkeypatch.setattr(bot_module, "trivia_store", None)
+    monkeypatch.setattr(bot_module, "trivia_questions", [])
+    monkeypatch.setattr(bot_module, "badge_store", None)
+    monkeypatch.setattr(bot_module, "TRIVIA_ENABLED", True)
+    monkeypatch.setattr(bot_module, "BADGES_ENABLED", True)
+    monkeypatch.setattr(bot_module, "TRIVIA_DB_FILE", tmp_path / "trivia.db")
+    monkeypatch.setattr(bot_module, "BADGES_DB_FILE", tmp_path / "badges.db")
+    monkeypatch.setattr(bot_module, "TOKEN", "test-token-not-used")
+    monkeypatch.setattr(bot_module, "GUILD_ID", 1)
+    monkeypatch.setattr(bot_module, "build_semantic_index", lambda: None)
+    ran = []
+    monkeypatch.setattr(bot_module.bot, "run", lambda token: ran.append(token))
+    try:
+        bot_module.main()
+        assert ran == ["test-token-not-used"]
+        assert bot_module.trivia_ready() and len(bot_module.trivia_questions) >= 60
+        assert bot_module.badge_store is not None
+    finally:
+        if bot_module.trivia_store is not None:
+            bot_module.trivia_store.close()
+        if bot_module.badge_store is not None:
+            bot_module.badge_store.close()
+
+
+def test_every_new_command_is_registered():
+    import bot as bot_module
+    names = {c.name for c in bot_module.bot.tree.get_commands()}
+    assert {"trivia-leaderboard", "trivia-stats", "trivia-post", "badges", "badge-give", "badge-take"} <= names
+    assert len(names) == 14

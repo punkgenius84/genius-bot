@@ -14,6 +14,8 @@
 - `SERVER_RULES.md`: suggested rules for Discord's Rules Screening.
 - `/genius-help` lists the trivia commands. Clear exit message if Discord refuses a privileged intent.
 - Tests: `test_trivia.py`, `test_trivia_flows.py`, `test_badges.py`.
+- Fix (same day): trivia and badges now load at startup. They were only loaded when `/genius-test` ran, so the
+  bot printed no `[TRIVIA]`/`[BADGES]` line and the commands said they were switched off.
 
 ## Part 2.4 — 2026-12-15
 

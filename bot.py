@@ -2520,8 +2520,6 @@ def load_placement_tests_safely() -> dict:
 def get_placement_track(track_id: str) -> Optional[dict]:
     if not placement_tests:
         load_placement_tests_safely()
-    load_trivia_safely()
-    load_badges_safely()
     return (placement_tests.get("tracks") or {}).get(track_id)
 
 
@@ -3910,6 +3908,16 @@ async def on_app_command_error(
 # STARTUP
 # ============================================================
 
+def load_startup_data():
+    """Everything main() loads before connecting. Trivia and badges only turn themselves off on a problem."""
+    load_genius_data()
+    load_curated_resources()
+    load_academy_guides()
+    load_placement_tests_safely()
+    load_trivia_safely()
+    load_badges_safely()
+
+
 def main():
     if not TOKEN:
         raise RuntimeError(
@@ -3921,10 +3929,7 @@ def main():
             "DISCORD_GUILD_ID is missing or invalid in .env"
         )
 
-    load_genius_data()
-    load_curated_resources()
-    load_academy_guides()
-    load_placement_tests_safely()
+    load_startup_data()
 
     build_semantic_index()  # Optional: lexical search remains available if this fails.
     print(f"[WELCOME] {'ON' if WELCOME_ENABLED else 'OFF'}"
