@@ -257,7 +257,7 @@ def test_leaderboard_and_stats_pick_the_game(gbot):
 
 def test_scheduler_posts_each_game_once_at_its_time(gbot, monkeypatch):
     monkeypatch.setattr(gbot, "TRIVIA_POST_TIME", time(0, 0))
-    monkeypatch.setattr(gbot, "GENERAL_TRIVIA_POST_TIME", time(0, 0))
+    monkeypatch.setattr(gbot, "GENERAL_TRIVIA_POST_TIMES", [time(0, 0)])
     monkeypatch.setattr(gbot, "find_trivia_channel",
                         lambda track="xrp": gbot._test.xrp if track == "xrp" else gbot._test.general)
     run(gbot.trivia_scheduler.coro())
@@ -274,4 +274,4 @@ def test_badges_embed_shows_title(gbot):
 
 def test_every_command_still_registered():
     import bot as bot_module
-    assert len(bot_module.bot.tree.get_commands()) == 14
+    assert len(bot_module.bot.tree.get_commands()) == 15

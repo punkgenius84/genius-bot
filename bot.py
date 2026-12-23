@@ -29,6 +29,7 @@ import ai_answer
 import placement_test
 import security_monitor
 import badges
+import opentdb
 import trivia
 import welcome
 from discord import app_commands
@@ -263,14 +264,26 @@ TRIVIA_QUESTIONS_FILE = BASE_DIR / "trivia_questions.json"
 GENERAL_TRIVIA_ENABLED = _env_bool("GENERAL_TRIVIA_ENABLED", True)
 GENERAL_TRIVIA_CHANNEL_ID = _env_int_safe("GENERAL_TRIVIA_CHANNEL_ID", 0)
 GENERAL_TRIVIA_CHANNEL_NAME = os.getenv("GENERAL_TRIVIA_CHANNEL_NAME", "general-trivia").strip().lstrip("#")
+# 10 a day by default, every 90 minutes from 9:00 AM to 10:30 PM. Each new question reveals the last one.
+GENERAL_TRIVIA_DEFAULT_TIMES = "9:00,10:30,12:00,13:30,15:00,16:30,18:00,19:30,21:00,22:30"
 try:
-    GENERAL_TRIVIA_POST_TIME = trivia.parse_post_time(os.getenv("GENERAL_TRIVIA_POST_TIME", "19:00"))
+    GENERAL_TRIVIA_POST_TIMES = trivia.parse_post_times(os.getenv("GENERAL_TRIVIA_POST_TIMES", GENERAL_TRIVIA_DEFAULT_TIMES))
 except ValueError:
-    print("[TRIVIA] GENERAL_TRIVIA_POST_TIME must look like 19:00; using 19:00.")
-    GENERAL_TRIVIA_POST_TIME = trivia.parse_post_time("19:00")
+    print("[TRIVIA] GENERAL_TRIVIA_POST_TIMES must look like 9:00,10:30,12:00; using the default 10 a day.")
+    GENERAL_TRIVIA_POST_TIMES = trivia.parse_post_times(GENERAL_TRIVIA_DEFAULT_TIMES)
 GENERAL_TRIVIA_QUESTIONS_FILE = BASE_DIR / "general_trivia_questions.json"
+# Free Open Trivia DB questions (CC BY-SA 4.0, no key), downloaded once into this file and refreshed now and then.
+GENERAL_TRIVIA_OPENTDB = _env_bool("GENERAL_TRIVIA_OPENTDB", True)
+GENERAL_TRIVIA_OPENTDB_FILE = BASE_DIR / os.getenv("GENERAL_TRIVIA_OPENTDB_FILE", "general_trivia_opentdb.json").strip()
+GENERAL_TRIVIA_REFRESH_DAYS = max(1, _env_int_safe("GENERAL_TRIVIA_REFRESH_DAYS", 90))
+try:
+    GENERAL_TRIVIA_CATEGORIES = [int(c) for c in os.getenv("GENERAL_TRIVIA_CATEGORIES", "").split(",") if c.strip()] \
+        or list(opentdb.DEFAULT_CATEGORIES)
+except ValueError:
+    GENERAL_TRIVIA_CATEGORIES = list(opentdb.DEFAULT_CATEGORIES)
 # "all" = titles follow the all-time leaderboard; "month" = they follow this month's.
-GENERAL_TRIVIA_TITLES_PERIOD = "month" if os.getenv("GENERAL_TRIVIA_TITLES_PERIOD", "all").strip().lower() == "month" else "all"
+_titles_period = os.getenv("GENERAL_TRIVIA_TITLES_PERIOD", "month").strip().lower()
+GENERAL_TRIVIA_TITLES_PERIOD = _titles_period if _titles_period in ("week", "month", "all") else "month"
 TRIVIA_DB_FILE = BASE_DIR / os.getenv("TRIVIA_DB_FILE", "trivia.db").strip()
 BADGES_ENABLED = _env_bool("BADGES_ENABLED", True)
 BADGES_DB_FILE = BASE_DIR / os.getenv("BADGES_DB_FILE", "badges.db").strip()
@@ -2211,6 +2224,7 @@ class GeniusBot(commands.Bot):
             trivia_scheduler.start()
 
     async def on_ready(self):
+        start_opentdb_download_if_needed()
         if not getattr(self, "_badge_roles_backfilled", False):
             self._badge_roles_backfilled = True
             task = asyncio.get_running_loop().create_task(backfill_badge_roles())
@@ -2477,7 +2491,9 @@ def build_help_embed(include_mod: bool = False) -> discord.Embed:
         "Two daily questions: XRP trivia and general trivia, each in its own channel with its own leaderboard. "
         "Tap A, B, C or D: one answer each, points for a right answer and a bonus for the first right answer. "
         "The answer shows when the next question posts.\n"
-        "• `/trivia-leaderboard`: the top players (pick the game, all time or this month).\n"
+        "• `/trivia-leaderboard`: the top players this week, this month or all time (pick the game). "
+        "`back:1` shows last week's or last month's board.\n"
+        "• `/trivia-champions`: winners of past weeks and months; `year:` shows who won the most months and weeks.\n"
         "• `/trivia-stats`: your points, rank and streak (private).\n"
         "• General trivia's top 3 hold 🧠 Genius, 🎓 Savant and 💡 Smart until someone passes them; "
         "everyone else who plays gets 🏅 Participation Trophy."
@@ -3471,8 +3487,36 @@ def game_bank(track: str) -> list[dict]:
     return trivia_questions if track == "xrp" else general_trivia_questions
 
 
-def game_post_time(track: str):
-    return TRIVIA_POST_TIME if track == "xrp" else GENERAL_TRIVIA_POST_TIME
+def game_times_text(track: str) -> str:
+    if track == "xrp":
+        return f"daily at {TRIVIA_POST_TIME.strftime('%H:%M')}"
+    times = GENERAL_TRIVIA_POST_TIMES
+    return f"{len(times)} a day ({', '.join(t.strftime('%H:%M') for t in times)})"
+
+
+_question_index: dict[str, dict] = {}
+
+
+def _rebuild_question_index():
+    _question_index.clear()
+    for q in trivia_questions + general_trivia_questions:
+        _question_index[q["id"]] = q
+
+
+def load_general_bank() -> list[dict]:
+    """The hand-checked general questions plus the downloaded Open Trivia DB set (if there is one)."""
+    bank = trivia.load_bank(GENERAL_TRIVIA_QUESTIONS_FILE)
+    if GENERAL_TRIVIA_OPENTDB:
+        extra, _ = opentdb.load(GENERAL_TRIVIA_OPENTDB_FILE)
+        if extra:
+            try:
+                trivia.validate_bank({"questions": extra})
+            except trivia.TriviaBankError as exc:
+                print(f"[TRIVIA] Ignoring {GENERAL_TRIVIA_OPENTDB_FILE.name}: {exc}"[:400])
+                extra = []
+        seen = {q["id"] for q in bank}
+        bank = bank + [q for q in extra if q["id"] not in seen]
+    return bank
 
 
 def load_trivia_safely() -> bool:
@@ -3488,12 +3532,12 @@ def load_trivia_safely() -> bool:
     except Exception as exc:
         print(f"[TRIVIA] Off: {type(exc).__name__}: {exc}")
         return False
-    for track, path in (("xrp", TRIVIA_QUESTIONS_FILE), ("general", GENERAL_TRIVIA_QUESTIONS_FILE)):
+    for track in TRIVIA_GAMES:
         if not game_enabled(track):
             print(f"[TRIVIA] {GAME_LABELS[track]}: off.")
             continue
         try:
-            bank = trivia.load_bank(path)
+            bank = trivia.load_bank(TRIVIA_QUESTIONS_FILE) if track == "xrp" else load_general_bank()
         except Exception as exc:
             bank = []
             print(f"[TRIVIA] {GAME_LABELS[track]} off: {type(exc).__name__}: {exc}")
@@ -3502,8 +3546,10 @@ def load_trivia_safely() -> bool:
         else:
             general_trivia_questions = bank
         if bank:
-            print(f"[TRIVIA] {GAME_LABELS[track]}: {len(bank)} questions loaded; posts daily at "
-                  f"{game_post_time(track).strftime('%H:%M')} {TRIVIA_TZ_LABEL}.")
+            per_day = 1 if track == "xrp" else len(GENERAL_TRIVIA_POST_TIMES)
+            print(f"[TRIVIA] {GAME_LABELS[track]}: {len(bank)} questions loaded (about {len(bank) // per_day} days "
+                  f"before a repeat); posts {game_times_text(track)} {TRIVIA_TZ_LABEL}.")
+    _rebuild_question_index()
     return any(trivia_ready(t) for t in TRIVIA_GAMES)
 
 
@@ -3511,8 +3557,18 @@ def trivia_ready(track: str = "xrp") -> bool:
     return game_enabled(track) and trivia_store is not None and bool(game_bank(track))
 
 
-def trivia_question(question_id: str) -> Optional[dict]:
-    return next((q for q in trivia_questions + general_trivia_questions if q["id"] == question_id), None)
+def trivia_question(question_id: str, post=None) -> Optional[dict]:
+    if len(_question_index) != len(trivia_questions) + len(general_trivia_questions) or (
+            _question_index and question_id not in _question_index
+            and any(q["id"] == question_id for q in trivia_questions + general_trivia_questions)):
+        _rebuild_question_index()
+    q = _question_index.get(question_id)
+    if q is None and post is not None:
+        try:
+            q = json.loads(post["question_json"]) if post["question_json"] else None
+        except (IndexError, KeyError, ValueError):
+            q = None
+    return q
 
 
 def find_trivia_channel(track: str = "xrp"):
@@ -3560,7 +3616,7 @@ async def handle_trivia_answer(interaction: discord.Interaction, choice: int):
         text = f"You already answered **{picked}** on this one. One answer per person. The answer shows with the next question."
     elif result.correct:
         post = trivia_store.post_by_message(message_id)
-        q = trivia_question(post["question_id"]) if post else None
+        q = trivia_question(post["question_id"], post) if post else None
         bonus = f" (includes +{TRIVIA_FIRST_BONUS} for being first!)" if result.first else ""
         text = f"✅ Correct! **+{result.points} points**{bonus}"
         if q:
@@ -3631,7 +3687,7 @@ async def close_open_trivia_posts(track: str = "xrp") -> str:
     line = ""
     for post in trivia_store.open_posts(track):
         trivia_store.close_post(post["id"])
-        question = trivia_question(post["question_id"])
+        question = trivia_question(post["question_id"], post)
         line = reveal_line(post, question)
         channel = bot.get_channel(post["channel_id"]) if post["channel_id"] else None
         if channel is None or not post["message_id"]:
@@ -3651,6 +3707,7 @@ async def post_trivia_question(channel, *, now: Optional[datetime] = None, track
         return None
     async with _trivia_post_lock:
         now = now or datetime.now(timezone.utc)
+        await maybe_post_year_end(channel, track, now)
         previous = await close_open_trivia_posts(track)
         titles_line = ""
         if track == "xrp":
@@ -3660,7 +3717,8 @@ async def post_trivia_question(channel, *, now: Optional[datetime] = None, track
         question = trivia_store.pick_question(game_bank(track), track=track)
         choices, answer_index = trivia_store.shuffled_choices(question)
         day = trivia.local_day(now, TRIVIA_TZ).isoformat()
-        post_id = trivia_store.create_post(question["id"], choices, answer_index, day, channel.id, now=now, track=track)
+        post_id = trivia_store.create_post(question["id"], choices, answer_index, day, channel.id, now=now, track=track,
+                                           question=question)
         post = trivia_store.get_post(post_id)
         try:
             message = await channel.send(embed=build_trivia_embed(post, question, previous_line=previous,
@@ -3687,7 +3745,11 @@ async def trivia_scheduler():
     for track in TRIVIA_GAMES:
         if not trivia_ready(track):
             continue
-        if not trivia.is_post_due(now, TRIVIA_TZ, game_post_time(track), trivia_store.last_post_day(track)):
+        if track == "xrp":
+            due = trivia.is_post_due(now, TRIVIA_TZ, TRIVIA_POST_TIME, trivia_store.last_post_day(track))
+        else:
+            due = trivia.is_slot_due(now, TRIVIA_TZ, GENERAL_TRIVIA_POST_TIMES, trivia_store.last_posted_at(track))
+        if not due:
             continue
         channel = find_trivia_channel(track)
         if channel is None:
@@ -3729,28 +3791,115 @@ def build_leaderboard_embed(rows: list[dict], title: str, viewer_id: Optional[in
                                              "🏅 Participation Trophy = everyone else who plays", inline=False)
     if viewer_stats is not None:
         rank = f"#{viewer_stats['rank']} of {viewer_stats['players']}" if viewer_stats.get("rank") else "not ranked yet"
-        embed.set_footer(text=f"You: {rank} • {viewer_stats['points']} pts all-time • streak {viewer_stats['streak']}")
+        label = viewer_stats.get("label")
+        pts = (f"{viewer_stats.get('period_points', 0)} pts {label}" if label and label != "all time"
+               else f"{viewer_stats['points']} pts all-time")
+        embed.set_footer(text=f"You: {rank} • {pts} • streak {viewer_stats['streak']}")
     return embed
 
 
-@bot.tree.command(name="trivia-leaderboard", description="Daily trivia: top players by points (XRP or general)")
-@app_commands.describe(period="All-time (default) or just this month", game="XRP trivia (default) or general trivia")
-@app_commands.choices(period=[app_commands.Choice(name="All time", value="all"),
-                              app_commands.Choice(name="This month", value="month")],
-                      game=GAME_CHOICES)
+PERIOD_CHOICES = [app_commands.Choice(name="This week", value="week"),
+                  app_commands.Choice(name="This month", value="month"),
+                  app_commands.Choice(name="All time", value="all")]
+
+
+def period_winner_line(track: str, kind: str, back: int, now: Optional[datetime] = None) -> str:
+    since, until, label = trivia.period_range(kind, back, now or datetime.now(timezone.utc), TRIVIA_TZ)
+    rows = trivia_store.leaderboard(limit=1, since=since, until=until, track=track)
+    if not rows:
+        return f"{label[:1].upper()}{label[1:]}: no winner"
+    r = rows[0]
+    return f"{label[:1].upper()}{label[1:]}: <@{r['user_id']}> ({r['points']} pts)"
+
+
+def champions_field(track: str, now: Optional[datetime] = None) -> str:
+    """Last week's and last month's winners, shown under every leaderboard."""
+    return "🏆 " + period_winner_line(track, "week", 1, now) + "\n👑 " + period_winner_line(track, "month", 1, now)
+
+
+@bot.tree.command(name="trivia-leaderboard", description="Daily trivia: weekly, monthly or all-time leaderboard")
+@app_commands.describe(period="This week, this month (default) or all time",
+                       game="XRP trivia (default) or general trivia",
+                       back="See an earlier board: 1 = last week/month, 2 = the one before, and so on")
+@app_commands.choices(period=PERIOD_CHOICES, game=GAME_CHOICES)
 async def trivia_leaderboard(interaction: discord.Interaction, period: Optional[app_commands.Choice[str]] = None,
-                             game: Optional[app_commands.Choice[str]] = None):
+                             game: Optional[app_commands.Choice[str]] = None,
+                             back: app_commands.Range[int, 0, 104] = 0):
     if trivia_store is None:
         await interaction.response.send_message("Trivia is switched off right now.", ephemeral=True)
         return
     track = game.value if game is not None else "xrp"
-    monthly = period is not None and period.value == "month"
-    since = trivia.month_start(datetime.now(timezone.utc), TRIVIA_TZ) if monthly else None
-    rows = trivia_store.leaderboard(limit=10, since=since, track=track)
-    title = f"🏆 {GAME_LABELS[track]} Leaderboard" + (" (this month)" if monthly else " (all time)")
-    stats = trivia_store.user_stats(interaction.user.id, track=track)
-    await interaction.response.send_message(embed=build_leaderboard_embed(rows, title, interaction.user.id, stats,
-                                                                          track=track))
+    kind = period.value if period is not None else "month"
+    now = datetime.now(timezone.utc)
+    since, until, label = trivia.period_range(kind, back if kind != "all" else 0, now, TRIVIA_TZ)
+    rows = trivia_store.leaderboard(limit=10, since=since, until=until, track=track)
+    title = f"🏆 {GAME_LABELS[track]} Leaderboard ({label})"
+    stats = trivia_store.user_stats(interaction.user.id, since=since, until=until, track=track)
+    stats["label"] = label
+    embed = build_leaderboard_embed(rows, title, interaction.user.id, stats, track=track)
+    embed.add_field(name="Past winners", value=champions_field(track, now)[:1024], inline=False)
+    await interaction.response.send_message(embed=embed)
+
+
+def build_year_end_embed(track: str, year: int, now: Optional[datetime] = None) -> discord.Embed:
+    awards = trivia_store.year_awards(track, year, TRIVIA_TZ, now)
+    embed = discord.Embed(title=f"🎆 {GAME_LABELS[track]}: {year} Champions",
+                          color=discord.Color.gold() if track == "xrp" else discord.Color.blue())
+
+    def who(ids):
+        return " and ".join(f"<@{u}>" for u in ids) if ids else "nobody yet"
+    embed.add_field(name="👑 Most months won",
+                    value=f"{who(awards['most_months'])}" + (f" ({awards['most_months_count']} of "
+                    f"{len(awards['months'])})" if awards["most_months"] else ""), inline=False)
+    embed.add_field(name="🏆 Most weeks won",
+                    value=f"{who(awards['most_weeks'])}" + (f" ({awards['most_weeks_count']} of "
+                    f"{len(awards['weeks'])})" if awards["most_weeks"] else ""), inline=False)
+    month_lines = [f"{start.strftime('%b')}: <@{uid}>" for start, uid in awards["months"] if uid]
+    if month_lines:
+        embed.add_field(name="Monthly winners", value=" • ".join(month_lines)[:1024], inline=False)
+    embed.set_footer(text="Ties for most wins go to whoever scored more points that year; still tied = shared title.")
+    return embed
+
+
+async def maybe_post_year_end(channel, track: str, now: datetime) -> bool:
+    """On the first question of a new year, post last year's champions in the game's channel first."""
+    last = trivia_store.last_posted_at(track)
+    if not last:
+        return False
+    last_year = datetime.fromisoformat(last).astimezone(TRIVIA_TZ).year
+    this_year = now.astimezone(TRIVIA_TZ).year
+    if last_year >= this_year:
+        return False
+    try:
+        await channel.send(embed=build_year_end_embed(track, this_year - 1, now))
+        return True
+    except (discord.Forbidden, discord.HTTPException) as exc:
+        print(f"[TRIVIA] Couldn't post the year-end champions: {type(exc).__name__}")
+        return False
+
+
+@bot.tree.command(name="trivia-champions", description="Daily trivia: winners of past weeks and months, and yearly champions")
+@app_commands.describe(game="XRP trivia (default) or general trivia",
+                       year="Show a year's champions (most months and most weeks won), e.g. 2026")
+@app_commands.choices(game=GAME_CHOICES)
+async def trivia_champions(interaction: discord.Interaction, game: Optional[app_commands.Choice[str]] = None,
+                           year: Optional[app_commands.Range[int, 2026, 2100]] = None):
+    if trivia_store is None:
+        await interaction.response.send_message("Trivia is switched off right now.", ephemeral=True)
+        return
+    track = game.value if game is not None else "xrp"
+    now = datetime.now(timezone.utc)
+    if year is not None:
+        await interaction.response.send_message(embed=build_year_end_embed(track, year, now))
+        return
+    weeks = [period_winner_line(track, "week", b, now) for b in range(1, 9)]
+    months = [period_winner_line(track, "month", b, now) for b in range(1, 7)]
+    embed = discord.Embed(title=f"🏆 {GAME_LABELS[track]} Hall of Champions",
+                          color=discord.Color.gold() if track == "xrp" else discord.Color.blue())
+    embed.add_field(name="Weekly winners (last 8 weeks)", value="\n".join(weeks)[:1024], inline=False)
+    embed.add_field(name="Monthly winners (last 6 months)", value="\n".join(months)[:1024], inline=False)
+    embed.set_footer(text="Older boards: /trivia-leaderboard period:This week back:3 (or This month back:2)")
+    await interaction.response.send_message(embed=embed)
 
 
 @bot.tree.command(name="trivia-stats", description="Daily trivia: your points, rank and streak")
@@ -3796,12 +3945,62 @@ async def trivia_post(interaction: discord.Interaction, game: Optional[app_comma
                                         ephemeral=True)
 
 
+# ---------------------------------------------------------------- Open Trivia DB download
+
+_opentdb_task = None
+
+
+def opentdb_needs_download(now: Optional[datetime] = None) -> bool:
+    if not (GENERAL_TRIVIA_ENABLED and GENERAL_TRIVIA_OPENTDB):
+        return False
+    questions, when = opentdb.load(GENERAL_TRIVIA_OPENTDB_FILE)
+    if not questions or when is None:
+        return True
+    now = now or datetime.now(timezone.utc)
+    return (now - when).days >= GENERAL_TRIVIA_REFRESH_DAYS
+
+
+async def download_opentdb_questions(fetch=None) -> int:
+    """Download (or refresh) the Open Trivia DB set in the background, then reload the general bank.
+    Keeps the old file if anything goes wrong. Returns how many questions the general game now has."""
+    global general_trivia_questions
+    print("[TRIVIA] Downloading Open Trivia DB questions for general trivia (about 7 minutes, runs in the background).")
+    try:
+        questions = await opentdb.download_all(fetch or opentdb.aiohttp_fetch, GENERAL_TRIVIA_CATEGORIES)
+        if len(questions) < 100:
+            raise RuntimeError(f"only {len(questions)} questions came back")
+        old, _ = opentdb.load(GENERAL_TRIVIA_OPENTDB_FILE)
+        merged = {q["id"]: q for q in old}
+        merged.update({q["id"]: q for q in questions})
+        opentdb.save(GENERAL_TRIVIA_OPENTDB_FILE, list(merged.values()))
+    except Exception as exc:
+        print(f"[TRIVIA] Open Trivia DB download failed ({type(exc).__name__}: {exc}). General trivia keeps "
+              "using the questions it already has; the bot tries again at the next start.")
+        return len(general_trivia_questions)
+    try:
+        general_trivia_questions = load_general_bank()
+    except Exception as exc:
+        print(f"[TRIVIA] Couldn't reload general trivia: {type(exc).__name__}: {exc}")
+    _rebuild_question_index()
+    days = len(general_trivia_questions) // max(1, len(GENERAL_TRIVIA_POST_TIMES))
+    print(f"[TRIVIA] General Trivia: {len(general_trivia_questions)} questions now (about {days} days before a repeat).")
+    return len(general_trivia_questions)
+
+
+def start_opentdb_download_if_needed():
+    global _opentdb_task
+    if _opentdb_task is not None and not _opentdb_task.done():
+        return
+    if opentdb_needs_download():
+        _opentdb_task = asyncio.get_running_loop().create_task(download_opentdb_questions())
+
+
 # ---------------------------------------------------------------- moving general trivia titles
 
 def title_period_start(now: Optional[datetime] = None) -> Optional[datetime]:
-    if GENERAL_TRIVIA_TITLES_PERIOD == "month":
-        return trivia.month_start(now or datetime.now(timezone.utc), TRIVIA_TZ)
-    return None
+    """Start of the board the titles follow: this month (default), this week, or None for all time."""
+    since, _, _ = trivia.period_range(GENERAL_TRIVIA_TITLES_PERIOD, 0, now or datetime.now(timezone.utc), TRIVIA_TZ)
+    return since
 
 
 async def update_general_titles(*, now: Optional[datetime] = None, announce: bool = True) -> str:

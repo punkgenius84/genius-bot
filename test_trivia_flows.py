@@ -298,4 +298,4 @@ def test_every_new_command_is_registered():
     import bot as bot_module
     names = {c.name for c in bot_module.bot.tree.get_commands()}
     assert {"trivia-leaderboard", "trivia-stats", "trivia-post", "badges", "badge-give", "badge-take"} <= names
-    assert len(names) == 14
+    assert len(names) == 15
