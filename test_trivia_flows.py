@@ -171,7 +171,7 @@ def test_leaderboard_and_stats_commands(bot):
 
 def test_trivia_post_command_is_mod_only(bot, monkeypatch):
     channel = FakeChannel()
-    monkeypatch.setattr(bot, "find_trivia_channel", lambda: channel)
+    monkeypatch.setattr(bot, "find_trivia_channel", lambda track="xrp": channel)
 
     async def go():
         _fresh_lock(bot)
@@ -181,7 +181,7 @@ def test_trivia_post_command_is_mod_only(bot, monkeypatch):
         assert not channel.sent
         mod = FakeInteraction(user_id=6, mod=True)
         await bot.trivia_post.callback(mod)
-        assert channel.sent and "Posted trivia #1" in mod.followup.sent[0][0]
+        assert channel.sent and "Posted XRP Trivia #1" in mod.followup.sent[0][0]
     run(go())
 
 
@@ -298,4 +298,4 @@ def test_every_new_command_is_registered():
     import bot as bot_module
     names = {c.name for c in bot_module.bot.tree.get_commands()}
     assert {"trivia-leaderboard", "trivia-stats", "trivia-post", "badges", "badge-give", "badge-take"} <= names
-    assert len(names) == 14
+    assert len(names) == 15

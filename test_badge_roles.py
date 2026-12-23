@@ -199,4 +199,4 @@ def test_earning_a_badge_queues_the_role(gbot, monkeypatch):
 
 
 def test_role_names_and_colors_cover_every_badge():
-    assert set(badges.ROLE_COLORS) == set(badges.BY_ID)
+    assert set(badges.ROLE_COLORS) == set(badges.ALL_BY_ID)

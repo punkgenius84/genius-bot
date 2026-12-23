@@ -34,6 +34,19 @@ BADGES = (
     Badge("trivia-champion", "Trivia Champion", "🏆", "Finish a month at #1 on the trivia leaderboard."),
 )
 BY_ID = {b.id: b for b in BADGES}
+
+# Moving titles for the general trivia leaderboard. Unlike badges they aren't kept: each one belongs to
+# whoever holds that spot right now, and moves when someone passes them.
+TITLES = (
+    Badge("genius", "Genius", "🧠", "Hold 1st place on the general trivia leaderboard."),
+    Badge("savant", "Savant", "🎓", "Hold 2nd place on the general trivia leaderboard."),
+    Badge("smart", "Smart", "💡", "Hold 3rd place on the general trivia leaderboard."),
+    Badge("participation-trophy", "Participation Trophy", "🏅",
+          "Play general trivia (everyone outside the top 3)."),
+)
+TITLE_BY_ID = {t.id: t for t in TITLES}
+PODIUM_TITLES = ("genius", "savant", "smart")
+ALL_BY_ID = {**BY_ID, **TITLE_BY_ID}
 # Default Discord role colors (hex) for the badge roles.
 ROLE_COLORS = {
     "xrp-rookie": 0x57F287,         # green
@@ -41,6 +54,10 @@ ROLE_COLORS = {
     "market-watcher": 0xE67E22,     # orange
     "scam-hunter": 0xED4245,        # red
     "trivia-champion": 0xF1C40F,    # gold
+    "genius": 0x9B59B6,             # purple
+    "savant": 0x1ABC9C,             # teal
+    "smart": 0x95A5A6,              # silver
+    "participation-trophy": 0xC27C0E,  # bronze
 }
 MANUAL_BADGES = tuple(b for b in BADGES if b.manual)
 
@@ -50,6 +67,12 @@ CREATE TABLE IF NOT EXISTS activity (
     kind TEXT NOT NULL,
     count INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, kind)
+);
+CREATE TABLE IF NOT EXISTS titles (
+    user_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    since TEXT NOT NULL,
+    PRIMARY KEY (user_id, title)
 );
 CREATE TABLE IF NOT EXISTS earned (
     user_id INTEGER NOT NULL,
@@ -117,10 +140,32 @@ class BadgeStore:
         self.db.commit()
         return cur.rowcount == 1
 
+    # ---------------------------------------------------------------- moving titles
+    def titles(self) -> dict[int, str]:
+        """user_id -> title held now."""
+        return {r["user_id"]: r["title"] for r in self.db.execute("SELECT user_id, title FROM titles")}
+
+    def title_of(self, user_id: int) -> Optional[str]:
+        row = self.db.execute("SELECT title FROM titles WHERE user_id = ?", (user_id,)).fetchone()
+        return row[0] if row else None
+
+    def set_titles(self, assignment: dict[int, str], now: Optional[datetime] = None):
+        """Make the titles table match assignment. Returns (gained, lost), each a list of (user_id, title)."""
+        now = now or datetime.now(timezone.utc)
+        current = self.titles()
+        gained = [(u, t) for u, t in assignment.items() if current.get(u) != t]
+        lost = [(u, t) for u, t in current.items() if assignment.get(u) != t]
+        for u, t in lost:
+            self.db.execute("DELETE FROM titles WHERE user_id = ? AND title = ?", (u, t))
+        for u, t in gained:
+            self.db.execute("INSERT OR REPLACE INTO titles VALUES (?, ?, ?)", (u, t, now.isoformat()))
+        self.db.commit()
+        return gained, lost
+
     # ---------------------------------------------------------------- rules
     def progress(self, user_id: int, trivia_store=None) -> dict[str, int]:
         """Current progress toward each automatic badge."""
-        answered = trivia_store.user_stats(user_id)["answered"] if trivia_store else 0
+        answered = trivia_store.answered_any(user_id) if trivia_store else 0
         research = self.activity(user_id, "research")
         return {
             "xrp-rookie": 1 if (answered or research) else 0,
@@ -147,4 +192,13 @@ class BadgeStore:
 
 
 def badge_icons(earned_ids) -> str:
-    return "".join(b.emoji for b in BADGES if b.id in set(earned_ids))
+    ids = set(earned_ids)
+    return "".join(b.emoji for b in BADGES + TITLES if b.id in ids)
+
+
+def assign_titles(podium: list[int], players) -> dict[int, str]:
+    """1st/2nd/3rd get Genius/Savant/Smart; every other player gets Participation Trophy."""
+    out = {uid: PODIUM_TITLES[i] for i, uid in enumerate(podium[:len(PODIUM_TITLES)])}
+    for uid in players:
+        out.setdefault(uid, "participation-trophy")
+    return out

@@ -326,6 +326,28 @@ bot message that pings, and it pings only that member. With Discord's Rules Scre
 accepts the rules. It needs **Server Members Intent** in the Developer Portal; turn that on first, or Discord
 refuses the login (the bot then exits with a message saying which switch to flip).
 
+**General trivia.** A second game in `#general-trivia`, **10 questions a day** by default (every 90 minutes from
+9:00 AM to 10:30 PM, `GENERAL_TRIVIA_POST_TIMES`). Each new question reveals the last one. Questions come from
+`general_trivia_questions.json` (106 hand-checked, each with an explanation and source) plus the free Open Trivia DB
+(opentdb.com, CC BY-SA 4.0, no key). The bot downloads about 3,500 verified Open Trivia DB questions once, in the
+background, into `general_trivia_opentdb.json`. It drops dated or broken ones, and refreshes every 90 days.
+Altogether that's roughly a year of questions with no repeats; the console prints the exact count and days.
+`/trivia-leaderboard`, `/trivia-stats`, `/trivia-post` and `/trivia-champions` take `game:` (XRP stays the default).
+
+**Leaderboards.** `/trivia-leaderboard` shows this week, this month (default) or all time, and updates as people
+play. `back:1` shows last week's or last month's board, `back:2` the one before, and so on; nothing is ever lost,
+because every board is rebuilt from the saved answers. Every board lists last week's and last month's winners.
+`/trivia-champions` lists the last 8 weekly and 6 monthly winners. `/trivia-champions year:2027` shows who won the
+most months and the most weeks that year, and the bot posts that year-end board in the game's channel with the
+first question of each new year. Ties for most wins go to whoever scored more points that year; if that's tied
+too, they share the title. Weeks start Monday and belong to the year their Monday is in.
+
+**Moving titles (general trivia).** 🧠 Genius goes to 1st place, 🎓 Savant to 2nd, 💡 Smart to 3rd, and 🏅
+Participation Trophy to everyone else who has played. Each has a matching role. They follow this month's board
+by default (`GENERAL_TRIVIA_TITLES_PERIOD=week|month|all`). Titles update each time a new general question posts,
+never mid-question, so a role change can't hint at an open answer. Whoever passed someone takes the title and its
+role; a tie keeps the current holder. The new question post lists the top 3 and marks new holders.
+
 **Achievement badges.** Earned by taking part and shown with `/badges` and next to names on the trivia leaderboard:
 
 | Badge | How to earn it |

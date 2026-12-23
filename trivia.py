@@ -102,6 +102,35 @@ def parse_post_time(value: str) -> time:
     return time(hour, minute)
 
 
+def parse_post_times(value: str) -> list[time]:
+    """'9:00, 10:30,12:00' -> sorted, de-duplicated times. Raises ValueError if any entry is bad or none given."""
+    times = sorted({parse_post_time(part) for part in (value or "").split(",") if part.strip()})
+    if not times:
+        raise ValueError("no post times given")
+    return times
+
+
+def latest_slot_today(now_utc: datetime, tz: tzinfo, times: list[time]) -> Optional[datetime]:
+    """The most recent post time today that has already passed (in UTC), or None before the first one."""
+    local = now_utc.astimezone(tz)
+    passed = [t for t in times if local.time().replace(second=0, microsecond=0) >= t]
+    if not passed:
+        return None
+    slot = local.replace(hour=passed[-1].hour, minute=passed[-1].minute, second=0, microsecond=0)
+    return slot.astimezone(timezone.utc)
+
+
+def is_slot_due(now_utc: datetime, tz: tzinfo, times: list[time], last_posted_at: Optional[str]) -> bool:
+    """Several posts a day: due when today's latest passed slot has no post yet. A slot missed while the bot was
+    off gets one catch-up post (not a burst), and nothing posts overnight before the first slot."""
+    slot = latest_slot_today(now_utc, tz, times)
+    if slot is None:
+        return False
+    if not last_posted_at:
+        return True
+    return datetime.fromisoformat(last_posted_at) < slot
+
+
 def local_day(now_utc: datetime, tz: tzinfo) -> date:
     return now_utc.astimezone(tz).date()
 
@@ -153,6 +182,9 @@ CREATE TABLE IF NOT EXISTS answers (
 
 
 class TriviaStore:
+    """Scores for every trivia game. Each post belongs to a game ("xrp" or "general"); scores, streaks and
+    leaderboards are per game. Databases from before games existed are upgraded in place (all XRP)."""
+
     def __init__(self, path, *, points_correct: int = 10, first_bonus: int = 5):
         self.path = str(path)
         self.points_correct = points_correct
@@ -160,20 +192,27 @@ class TriviaStore:
         self.db = sqlite3.connect(self.path)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        columns = {r["name"] for r in self.db.execute("PRAGMA table_info(posts)")}
+        if "track" not in columns:
+            self.db.execute("ALTER TABLE posts ADD COLUMN track TEXT NOT NULL DEFAULT 'xrp'")
+        if "question_json" not in columns:  # the question as posted, so a reveal works even if the bank changes
+            self.db.execute("ALTER TABLE posts ADD COLUMN question_json TEXT")
+        self.db.execute("CREATE INDEX IF NOT EXISTS posts_track ON posts(track, id)")
         self.db.commit()
 
     def close(self):
         self.db.close()
 
     # ---------------------------------------------------------------- questions
-    def used_question_ids(self) -> list[str]:
-        return [r["question_id"] for r in self.db.execute("SELECT question_id FROM posts ORDER BY id")]
+    def used_question_ids(self, track: str = "xrp") -> list[str]:
+        return [r["question_id"] for r in
+                self.db.execute("SELECT question_id FROM posts WHERE track = ? ORDER BY id", (track,))]
 
-    def pick_question(self, questions: list[dict], rng: Optional[random.Random] = None) -> dict:
+    def pick_question(self, questions: list[dict], rng: Optional[random.Random] = None, track: str = "xrp") -> dict:
         """Random question not asked in the current cycle; a new cycle starts once all have been asked."""
         rng = rng or random.Random()
         ids = {q["id"] for q in questions}
-        used = [qid for qid in self.used_question_ids() if qid in ids]
+        used = [qid for qid in self.used_question_ids(track) if qid in ids]
         cycle_used = set(used[-(len(used) % len(ids)):]) if used and len(used) % len(ids) else set()
         fresh = [q for q in questions if q["id"] not in cycle_used]
         if not fresh:
@@ -193,12 +232,14 @@ class TriviaStore:
 
     # ---------------------------------------------------------------- posts
     def create_post(self, question_id: str, choices: list[str], answer_index: int, day: str,
-                    channel_id: int = 0, now: Optional[datetime] = None) -> int:
+                    channel_id: int = 0, now: Optional[datetime] = None, track: str = "xrp",
+                    question: Optional[dict] = None) -> int:
         now = now or datetime.now(timezone.utc)
         cur = self.db.execute(
-            "INSERT INTO posts (question_id, choices_json, answer_index, channel_id, local_day, posted_at)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
-            (question_id, json.dumps(choices), answer_index, channel_id, day, now.isoformat()))
+            "INSERT INTO posts (question_id, choices_json, answer_index, channel_id, local_day, posted_at, track,"
+            " question_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (question_id, json.dumps(choices), answer_index, channel_id, day, now.isoformat(), track,
+             json.dumps(question, ensure_ascii=False) if question else None))
         self.db.commit()
         return int(cur.lastrowid)
 
@@ -218,22 +259,33 @@ class TriviaStore:
     def get_post(self, post_id: int):
         return self.db.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
 
-    def open_posts(self):
-        return self.db.execute("SELECT * FROM posts WHERE closed = 0 ORDER BY id").fetchall()
+    def post_number(self, post) -> int:
+        """1, 2, 3... within the post's own game (what members see as "#N")."""
+        return int(self.db.execute("SELECT COUNT(*) FROM posts WHERE track = ? AND id <= ?",
+                                   (post["track"], post["id"])).fetchone()[0])
 
-    def last_post(self):
-        return self.db.execute("SELECT * FROM posts ORDER BY id DESC LIMIT 1").fetchone()
+    def open_posts(self, track: str = "xrp"):
+        return self.db.execute("SELECT * FROM posts WHERE closed = 0 AND track = ? ORDER BY id", (track,)).fetchall()
 
-    def last_post_day(self) -> Optional[str]:
-        row = self.last_post()
+    def last_post(self, track: str = "xrp"):
+        return self.db.execute("SELECT * FROM posts WHERE track = ? ORDER BY id DESC LIMIT 1", (track,)).fetchone()
+
+    def last_post_day(self, track: str = "xrp") -> Optional[str]:
+        row = self.last_post(track)
         return row["local_day"] if row else None
+
+    def last_posted_at(self, track: str = "xrp") -> Optional[str]:
+        row = self.last_post(track)
+        return row["posted_at"] if row else None
 
     def close_post(self, post_id: int):
         self.db.execute("UPDATE posts SET closed = 1 WHERE id = ?", (post_id,))
         self.db.commit()
 
-    def post_count(self) -> int:
-        return int(self.db.execute("SELECT COUNT(*) FROM posts").fetchone()[0])
+    def post_count(self, track: Optional[str] = None) -> int:
+        if track is None:
+            return int(self.db.execute("SELECT COUNT(*) FROM posts").fetchone()[0])
+        return int(self.db.execute("SELECT COUNT(*) FROM posts WHERE track = ?", (track,)).fetchone()[0])
 
     # ---------------------------------------------------------------- answers
     def record_answer(self, message_id: int, user_id: int, choice: int,
@@ -273,34 +325,56 @@ class TriviaStore:
         return int(row[0]), int(row[1])
 
     # ---------------------------------------------------------------- scores
-    def leaderboard(self, limit: int = 10, since: Optional[datetime] = None) -> list[dict]:
-        sql = ("SELECT user_id, SUM(points) AS points, SUM(correct) AS correct, COUNT(*) AS answered,"
-               " MIN(answered_at) AS first_at FROM answers")
-        args: tuple = ()
+    def leaderboard(self, limit: int = 10, since: Optional[datetime] = None, track: str = "xrp",
+                    until: Optional[datetime] = None) -> list[dict]:
+        """Top players by points for answers in [since, until). Any past week or month can be rebuilt
+        from the stored answers, so old boards are never lost."""
+        sql = ("SELECT a.user_id AS user_id, SUM(a.points) AS points, SUM(a.correct) AS correct,"
+               " COUNT(*) AS answered, MIN(a.answered_at) AS first_at"
+               " FROM answers a JOIN posts p ON p.id = a.post_id WHERE p.track = ?")
+        args: list = [track]
         if since is not None:
-            sql += " WHERE answered_at >= ?"
-            args = (since.astimezone(timezone.utc).isoformat(),)
-        sql += " GROUP BY user_id HAVING SUM(points) > 0 ORDER BY points DESC, correct DESC, first_at ASC"
+            sql += " AND a.answered_at >= ?"
+            args.append(since.astimezone(timezone.utc).isoformat())
+        if until is not None:
+            sql += " AND a.answered_at < ?"
+            args.append(until.astimezone(timezone.utc).isoformat())
+        sql += " GROUP BY a.user_id HAVING SUM(a.points) > 0 ORDER BY points DESC, correct DESC, first_at ASC"
         if limit:
             sql += f" LIMIT {int(limit)}"
         return [dict(r) for r in self.db.execute(sql, args)]
 
-    def user_stats(self, user_id: int, since: Optional[datetime] = None) -> dict:
-        board = self.leaderboard(limit=0, since=since)
+    def user_stats(self, user_id: int, since: Optional[datetime] = None, track: str = "xrp",
+                   until: Optional[datetime] = None) -> dict:
+        board = self.leaderboard(limit=0, since=since, track=track, until=until)
         rank = next((i + 1 for i, row in enumerate(board) if row["user_id"] == user_id), None)
-        row = self.db.execute("SELECT COALESCE(SUM(points),0), COALESCE(SUM(correct),0), COUNT(*) FROM answers"
-                              " WHERE user_id = ?", (user_id,)).fetchone()
+        mine = next((row for row in board if row["user_id"] == user_id), None)
+        row = self.db.execute(
+            "SELECT COALESCE(SUM(a.points),0), COALESCE(SUM(a.correct),0), COUNT(*) FROM answers a"
+            " JOIN posts p ON p.id = a.post_id WHERE a.user_id = ? AND p.track = ?", (user_id, track)).fetchone()
         return {"points": int(row[0]), "correct": int(row[1]), "answered": int(row[2]),
-                "rank": rank, "players": len(board), "streak": self.streak(user_id)}
+                "rank": rank, "players": len(board), "streak": self.streak(user_id, track),
+                "period_points": int(mine["points"]) if mine else 0}
 
-    def streak(self, user_id: int) -> int:
+    def players(self, track: str) -> list[int]:
+        """Everyone who has answered at least one question in this game."""
+        return [r[0] for r in self.db.execute(
+            "SELECT DISTINCT a.user_id FROM answers a JOIN posts p ON p.id = a.post_id WHERE p.track = ?", (track,))]
+
+    def answered_any(self, user_id: int) -> int:
+        """Answers in every game (for XRP Rookie)."""
+        return int(self.db.execute("SELECT COUNT(*) FROM answers WHERE user_id = ?", (user_id,)).fetchone()[0])
+
+    def _recent(self, user_id: int, track: str):
+        return self.db.execute(
+            "SELECT p.id, p.closed, a.correct, a.choice FROM posts p LEFT JOIN answers a"
+            " ON a.post_id = p.id AND a.user_id = ? WHERE p.track = ? ORDER BY p.id DESC", (user_id, track)).fetchall()
+
+    def streak(self, user_id: int, track: str = "xrp") -> int:
         """Correct answers in a row on the most recent questions. Today's still-open question
         doesn't break the streak until it closes."""
-        rows = self.db.execute(
-            "SELECT p.id, p.closed, a.correct FROM posts p LEFT JOIN answers a"
-            " ON a.post_id = p.id AND a.user_id = ? ORDER BY p.id DESC", (user_id,)).fetchall()
         count = 0
-        for i, r in enumerate(rows):
+        for i, r in enumerate(self._recent(user_id, track)):
             if r["correct"] is None and not r["closed"] and i == 0:
                 continue
             if r["correct"]:
@@ -309,14 +383,11 @@ class TriviaStore:
                 break
         return count
 
-    def participation_streak(self, user_id: int) -> int:
+    def participation_streak(self, user_id: int, track: str = "xrp") -> int:
         """Questions answered in a row (right or wrong) on the most recent posts. Today's open
         question doesn't break the streak until it closes."""
-        rows = self.db.execute(
-            "SELECT p.id, p.closed, a.choice FROM posts p LEFT JOIN answers a"
-            " ON a.post_id = p.id AND a.user_id = ? ORDER BY p.id DESC", (user_id,)).fetchall()
         count = 0
-        for i, r in enumerate(rows):
+        for i, r in enumerate(self._recent(user_id, track)):
             if r["choice"] is None and not r["closed"] and i == 0:
                 continue
             if r["choice"] is None:
@@ -324,12 +395,13 @@ class TriviaStore:
             count += 1
         return count
 
-    def monthly_winners(self, now_utc: datetime, tz: tzinfo) -> list[tuple[str, int]]:
+    def monthly_winners(self, now_utc: datetime, tz: tzinfo, track: str = "xrp") -> list[tuple[str, int]]:
         """(YYYY-MM, user_id) for the #1 player of every month that has finished, in the local timezone.
         Ties go to more right answers, then whoever answered first."""
         current = now_utc.astimezone(tz).strftime("%Y-%m")
         months: dict[str, dict[int, list]] = {}
-        for r in self.db.execute("SELECT user_id, points, correct, answered_at FROM answers"):
+        for r in self.db.execute("SELECT a.user_id, a.points, a.correct, a.answered_at FROM answers a"
+                                 " JOIN posts p ON p.id = a.post_id WHERE p.track = ?", (track,)):
             month = datetime.fromisoformat(r["answered_at"]).astimezone(tz).strftime("%Y-%m")
             if month >= current:
                 continue
@@ -343,6 +415,107 @@ class TriviaStore:
             if ranked and ranked[0][1][0] > 0:
                 winners.append((month, ranked[0][0]))
         return winners
+
+    # ---------------------------------------------------------------- champions
+    def period_winner(self, track: str, since: datetime, until: datetime) -> Optional[dict]:
+        rows = self.leaderboard(limit=1, since=since, until=until, track=track)
+        return rows[0] if rows else None
+
+    def year_awards(self, track: str, year: int, tz: tzinfo, now_utc: Optional[datetime] = None) -> dict:
+        """Winners of every finished week and month in a year, and who won the most of each.
+
+        A week belongs to the year its Monday falls in. Each period's winner is its leaderboard #1 (ties there go
+        to more right answers, then whoever answered first). For most wins, a tie goes to whoever scored more
+        points across the whole year; if that's tied too, they share the title."""
+        now_utc = now_utc or datetime.now(timezone.utc)
+        months, weeks = [], []
+        for m in range(1, 13):
+            start = _local_midnight(datetime(year, m, 1), tz)
+            end = _local_midnight(datetime(year + (m == 12), m % 12 + 1, 1), tz)
+            if end > now_utc:
+                break
+            w = self.period_winner(track, start, end)
+            months.append((start, w["user_id"] if w else None))
+        day = datetime(year, 1, 1)
+        day += timedelta(days=(7 - day.weekday()) % 7)  # first Monday of the year
+        while day.year == year:
+            start = _local_midnight(day, tz)
+            end = _local_midnight(day + timedelta(days=7), tz)
+            if end > now_utc:
+                break
+            w = self.period_winner(track, start, end)
+            weeks.append((start, w["user_id"] if w else None))
+            day += timedelta(days=7)
+        year_start = _local_midnight(datetime(year, 1, 1), tz)
+        year_end = _local_midnight(datetime(year + 1, 1, 1), tz)
+        year_points = {r["user_id"]: r["points"] for r in
+                       self.leaderboard(limit=0, since=year_start, until=year_end, track=track)}
+
+        def most(wins):
+            counts: dict[int, int] = {}
+            for _, uid in wins:
+                if uid is not None:
+                    counts[uid] = counts.get(uid, 0) + 1
+            if not counts:
+                return [], 0
+            top = max(counts.values())
+            tied = [u for u, c in counts.items() if c == top]
+            best_pts = max(year_points.get(u, 0) for u in tied)
+            return sorted(u for u in tied if year_points.get(u, 0) == best_pts), top
+
+        month_champs, month_count = most(months)
+        week_champs, week_count = most(weeks)
+        return {"months": months, "weeks": weeks, "most_months": month_champs, "most_months_count": month_count,
+                "most_weeks": week_champs, "most_weeks_count": week_count}
+
+    # ---------------------------------------------------------------- moving titles (top 3)
+    def podium(self, track: str, since: Optional[datetime] = None, holders: Optional[dict] = None,
+               places: int = 3) -> list[int]:
+        """User IDs in 1st, 2nd, 3rd... right now. On a tie in points, whoever already holds the higher
+        place keeps it (holders maps user_id -> place held, 1-based), so a title only moves when someone
+        actually passes the holder."""
+        holders = holders or {}
+        board = self.leaderboard(limit=0, since=since, track=track)
+        board.sort(key=lambda r: (-r["points"], holders.get(r["user_id"], places + 1), -r["correct"], r["first_at"]))
+        return [r["user_id"] for r in board[:places]]
+
+def week_start(now_utc: datetime, tz: tzinfo) -> datetime:
+    """Monday 00:00 of this week, local time."""
+    local = now_utc.astimezone(tz)
+    monday = local - timedelta(days=local.weekday())
+    return monday.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def period_range(kind: str, back: int, now_utc: datetime, tz: tzinfo):
+    """(since, until, label) for "week", "month" or "all". back=0 is the current one, 1 the one before, and so on."""
+    back = max(0, int(back))
+    if kind == "all":
+        return None, None, "all time"
+    if kind == "week":
+        start = week_start(now_utc, tz) - timedelta(weeks=back)
+        start = start.replace(tzinfo=None).replace(tzinfo=start.tzinfo)
+        end = start + timedelta(weeks=1)
+        # Re-anchor to local midnight in case the jump crossed a daylight-saving change.
+        start = _local_midnight(start, tz)
+        end = _local_midnight(end, tz)
+        label = "this week" if back == 0 else ("last week" if back == 1 else f"week of {start.strftime('%b %d, %Y')}")
+        if back:
+            label += f" ({start.strftime('%b %d')} to {(end - timedelta(days=1)).strftime('%b %d')})"
+        return start, end, label
+    local = now_utc.astimezone(tz)
+    year, month = local.year, local.month - back
+    while month <= 0:
+        month += 12
+        year -= 1
+    start = _local_midnight(datetime(year, month, 1), tz)
+    end = _local_midnight(datetime(year + (month == 12), month % 12 + 1, 1), tz)
+    label = "this month" if back == 0 else start.strftime("%B %Y")
+    return start, end, label
+
+
+def _local_midnight(moment: datetime, tz: tzinfo) -> datetime:
+    naive = moment.replace(tzinfo=None) if moment.tzinfo else moment
+    return naive.replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=tz)
 
 
 def month_start(now_utc: datetime, tz: tzinfo) -> datetime:

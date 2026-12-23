@@ -1,3 +1,20 @@
+## Part 2.7 — 2026-12-23: general trivia, weekly and monthly boards, champions
+
+- **General trivia (new):** a second game in `#general-trivia`, 10 questions a day (every 90 minutes, 9:00 AM to
+  10:30 PM ET, configurable). 106 hand-checked questions plus the free Open Trivia DB (CC BY-SA 4.0, no key),
+  downloaded once in the background and cleaned (dated, broken or over-long questions dropped): about 3,600
+  questions, roughly a year before a repeat. Posts store the question as posted, so reveals work if the bank changes.
+- **Leaderboards:** this week, this month (new default) or all time, for both games, with `back:` for any earlier
+  week or month. Every board shows last week's and last month's winners. New `/trivia-champions`: last 8 weekly and
+  6 monthly winners, and `year:` for most months and most weeks won. The year-end board posts automatically with
+  the first question of a new year.
+- **Moving titles (new):** 🧠 Genius (1st), 🎓 Savant (2nd), 💡 Smart (3rd) and 🏅 Participation Trophy (everyone
+  else who plays), each with a role, following this month's general board by default. They move when someone
+  passes the holder (ties keep the holder), update only as a new general question posts, and are re-checked at startup.
+- XRP Rookie counts an answer in either game. Market Watcher and Trivia Champion stay XRP trivia badges.
+- `trivia.db` is upgraded in place; existing scores stay on the XRP boards.
+- Tests: `test_general_trivia.py`, `test_trivia_schedule_boards.py`.
+
 ## Part 2.6 — 2026-12-22: badge roles
 
 - Each badge now gives a matching Discord role (XRP Rookie, Crypto Researcher, Market Watcher, Scam Hunter, Trivia

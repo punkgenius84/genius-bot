@@ -18,6 +18,11 @@ or on Wayne's Windows PC with `python bot.py`.
   /academy uses (`note_research`), checks badges after trivia answers, awards Trivia Champion when a new month's
   first question posts. /badges, /badge-give, /badge-take. Badge code must never fail a command. Badge roles (grant_badge_roles, backfill on_ready)
   need Manage Roles and the bot's role above them; failures print once and never raise.
+- `general_trivia_questions.json` — general trivia bank (ids start `gen-`). trivia.db posts carry a `track`
+  ("xrp" or "general"); scores, streaks and leaderboards are per track. General's top 3 + everyone else hold moving
+  titles (badges.TITLES, badges.db `titles`), updated in `update_general_titles()` when a general question posts.
+- `opentdb.py` — downloads and cleans Open Trivia DB questions (CC BY-SA 4.0) into general_trivia_opentdb.json
+  (git-ignored) in the background; posts never need the network. Keep the attribution on every question.
 - `welcome.py` — welcome text for new members (off unless WELCOME_ENABLED; needs Server Members intent).
 - `security_monitor.py` — detects posted wallet secrets, wallet/account solicitations and airdrop/giveaway scams.
   Runs locally only. bot.py deletes, DMs, alerts mods and can ban new members who post scams (SECURITY_BAN_*).

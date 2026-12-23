@@ -22,3 +22,6 @@ trivia.db-journal
 # Achievement badges (member IDs, counts, earn dates)
 badges.db
 badges.db-journal
+# Downloaded Open Trivia DB questions (rebuilt by the bot)
+general_trivia_opentdb.json
+general_trivia_opentdb.tmp
