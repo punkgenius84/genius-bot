@@ -1,3 +1,15 @@
+## Part 2.7 — 2026-12-23: general trivia and moving titles
+
+- **General trivia (new):** a second daily question in `#general-trivia` at 7:00 PM ET (both configurable), with
+  its own leaderboard and stats. 106 sourced everyday questions in `general_trivia_questions.json`, no API key.
+  `/trivia-leaderboard`, `/trivia-stats` and `/trivia-post` take `game:` (XRP stays the default). Post numbers
+  count per game. Old `trivia.db` files are upgraded in place; their scores stay on the XRP board.
+- **Moving titles (new):** 🧠 Genius (1st), 🎓 Savant (2nd), 💡 Smart (3rd) and 🏅 Participation Trophy (everyone
+  else who plays), each with a role. They move when someone passes the holder (ties keep the holder), update when
+  each general question posts, and are re-checked at startup. `/badges` and the general leaderboard show them.
+- XRP Rookie now counts an answer in either game. Market Watcher and Trivia Champion stay XRP trivia badges.
+- Tests: `test_general_trivia.py`.
+
 ## Part 2.6 — 2026-12-22: badge roles
 
 - Each badge now gives a matching Discord role (XRP Rookie, Crypto Researcher, Market Watcher, Scam Hunter, Trivia

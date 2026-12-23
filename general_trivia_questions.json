@@ -1,0 +1,1490 @@
+{
+ "version": 1,
+ "about": "General trivia for Genius Bot. answer is the index of the correct choice; choices are shuffled when posted.",
+ "questions": [
+  {
+   "id": "gen-water-boil",
+   "category": "Science",
+   "question": "At sea level, what temperature does water boil at in Fahrenheit?",
+   "choices": [
+    "212°F",
+    "100°F",
+    "180°F",
+    "250°F"
+   ],
+   "answer": 0,
+   "explanation": "Water boils at 212°F (100°C) at sea level. Higher up, it boils at a lower temperature.",
+   "source": "NIST; standard reference"
+  },
+  {
+   "id": "gen-h2o",
+   "category": "Science",
+   "question": "What does the chemical formula H2O stand for?",
+   "choices": [
+    "Water",
+    "Hydrogen peroxide",
+    "Salt",
+    "Oxygen gas"
+   ],
+   "answer": 0,
+   "explanation": "H2O is two hydrogen atoms and one oxygen atom: water. Hydrogen peroxide is H2O2.",
+   "source": "Chemistry basics"
+  },
+  {
+   "id": "gen-gold-symbol",
+   "category": "Science",
+   "question": "What is the chemical symbol for gold?",
+   "choices": [
+    "Au",
+    "Ag",
+    "Go",
+    "Gd"
+   ],
+   "answer": 0,
+   "explanation": "Au comes from the Latin aurum. Ag is silver.",
+   "source": "Periodic table (IUPAC)"
+  },
+  {
+   "id": "gen-silver-symbol",
+   "category": "Science",
+   "question": "What is the chemical symbol for silver?",
+   "choices": [
+    "Ag",
+    "Si",
+    "Au",
+    "Sv"
+   ],
+   "answer": 0,
+   "explanation": "Ag comes from the Latin argentum. Si is silicon.",
+   "source": "Periodic table (IUPAC)"
+  },
+  {
+   "id": "gen-iron-symbol",
+   "category": "Science",
+   "question": "What is the chemical symbol for iron?",
+   "choices": [
+    "Fe",
+    "Ir",
+    "In",
+    "I"
+   ],
+   "answer": 0,
+   "explanation": "Fe comes from the Latin ferrum. Ir is iridium and I is iodine.",
+   "source": "Periodic table (IUPAC)"
+  },
+  {
+   "id": "gen-lightest-element",
+   "category": "Science",
+   "question": "Which is the lightest chemical element?",
+   "choices": [
+    "Hydrogen",
+    "Helium",
+    "Lithium",
+    "Oxygen"
+   ],
+   "answer": 0,
+   "explanation": "Hydrogen is element 1, the lightest and most common element in the universe.",
+   "source": "Periodic table (IUPAC)"
+  },
+  {
+   "id": "gen-red-planet",
+   "category": "Science",
+   "question": "Which planet is known as the Red Planet?",
+   "choices": [
+    "Mars",
+    "Jupiter",
+    "Venus",
+    "Mercury"
+   ],
+   "answer": 0,
+   "explanation": "Iron oxide (rust) in Mars's dust and rocks gives it the red color.",
+   "source": "NASA: Mars"
+  },
+  {
+   "id": "gen-largest-planet",
+   "category": "Science",
+   "question": "What's the largest planet in our solar system?",
+   "choices": [
+    "Jupiter",
+    "Saturn",
+    "Neptune",
+    "Earth"
+   ],
+   "answer": 0,
+   "explanation": "Jupiter is more than twice as massive as all the other planets combined.",
+   "source": "NASA: Jupiter"
+  },
+  {
+   "id": "gen-closest-sun",
+   "category": "Science",
+   "question": "Which planet is closest to the Sun?",
+   "choices": [
+    "Mercury",
+    "Venus",
+    "Mars",
+    "Earth"
+   ],
+   "answer": 0,
+   "explanation": "Mercury orbits closest to the Sun, about 36 million miles out on average.",
+   "source": "NASA: Mercury"
+  },
+  {
+   "id": "gen-hottest-planet",
+   "category": "Science",
+   "question": "Which planet has the hottest surface?",
+   "choices": [
+    "Venus",
+    "Mercury",
+    "Mars",
+    "Jupiter"
+   ],
+   "answer": 0,
+   "explanation": "Venus, not Mercury. Its thick carbon dioxide atmosphere traps heat, around 900°F at the surface.",
+   "source": "NASA: Venus"
+  },
+  {
+   "id": "gen-moon-landing",
+   "category": "Science",
+   "question": "In what year did people first land on the Moon?",
+   "choices": [
+    "1969",
+    "1959",
+    "1975",
+    "1965"
+   ],
+   "answer": 0,
+   "explanation": "Apollo 11 landed on July 20, 1969. Neil Armstrong was the first to step out, then Buzz Aldrin.",
+   "source": "NASA: Apollo 11"
+  },
+  {
+   "id": "gen-light-speed",
+   "category": "Science",
+   "question": "About how fast does light travel?",
+   "choices": [
+    "186,000 miles per second",
+    "186,000 miles per hour",
+    "1,000 miles per second",
+    "Speed of sound"
+   ],
+   "answer": 0,
+   "explanation": "Light moves about 186,000 miles (300,000 km) per second in a vacuum.",
+   "source": "NIST: speed of light"
+  },
+  {
+   "id": "gen-sun-light-time",
+   "category": "Science",
+   "question": "About how long does sunlight take to reach Earth?",
+   "choices": [
+    "About 8 minutes",
+    "About 8 seconds",
+    "About 1 hour",
+    "About 1 day"
+   ],
+   "answer": 0,
+   "explanation": "At about 93 million miles away, sunlight takes roughly 8 minutes 20 seconds to get here.",
+   "source": "NASA"
+  },
+  {
+   "id": "gen-bones-adult",
+   "category": "Science",
+   "question": "How many bones does an adult human have?",
+   "choices": [
+    "206",
+    "300",
+    "186",
+    "250"
+   ],
+   "answer": 0,
+   "explanation": "Adults have 206 bones. Babies start with around 270 that fuse as they grow.",
+   "source": "Human anatomy references"
+  },
+  {
+   "id": "gen-largest-organ",
+   "category": "Science",
+   "question": "What is the largest organ of the human body?",
+   "choices": [
+    "Skin",
+    "Liver",
+    "Brain",
+    "Lungs"
+   ],
+   "answer": 0,
+   "explanation": "Skin is the largest organ by area and weight. The liver is the largest internal organ.",
+   "source": "Human anatomy references"
+  },
+  {
+   "id": "gen-blood-type-universal",
+   "category": "Science",
+   "question": "Which blood type is the universal donor for red blood cells?",
+   "choices": [
+    "O negative",
+    "AB positive",
+    "A positive",
+    "B negative"
+   ],
+   "answer": 0,
+   "explanation": "O negative red cells can go to almost anyone, which is why hospitals keep it on hand for emergencies.",
+   "source": "American Red Cross"
+  },
+  {
+   "id": "gen-photosynthesis-gas",
+   "category": "Science",
+   "question": "What gas do plants take in from the air to make food?",
+   "choices": [
+    "Carbon dioxide",
+    "Oxygen",
+    "Nitrogen",
+    "Helium"
+   ],
+   "answer": 0,
+   "explanation": "Plants use carbon dioxide, water and sunlight to make sugar, and give off oxygen.",
+   "source": "Biology basics"
+  },
+  {
+   "id": "gen-air-nitrogen",
+   "category": "Science",
+   "question": "Which gas makes up most of Earth's air?",
+   "choices": [
+    "Nitrogen",
+    "Oxygen",
+    "Carbon dioxide",
+    "Argon"
+   ],
+   "answer": 0,
+   "explanation": "Air is about 78% nitrogen and 21% oxygen.",
+   "source": "NOAA"
+  },
+  {
+   "id": "gen-dna",
+   "category": "Science",
+   "question": "What does DNA stand for?",
+   "choices": [
+    "Deoxyribonucleic acid",
+    "Dynamic nuclear acid",
+    "Dual nitrogen atom",
+    "Deoxygenated nucleus array"
+   ],
+   "answer": 0,
+   "explanation": "DNA, deoxyribonucleic acid, carries the genetic instructions for living things.",
+   "source": "NIH: National Human Genome Research Institute"
+  },
+  {
+   "id": "gen-ohms-law",
+   "category": "Science",
+   "question": "In electronics, Ohm's law says voltage equals what?",
+   "choices": [
+    "Current times resistance",
+    "Power times time",
+    "Current divided by resistance",
+    "Resistance squared"
+   ],
+   "answer": 0,
+   "explanation": "V = I × R. Double the resistance at the same current and the voltage doubles.",
+   "source": "Electronics basics (Genius Bot field guide)"
+  },
+  {
+   "id": "gen-freeze-celsius",
+   "category": "Science",
+   "question": "At what temperature does water freeze in Celsius?",
+   "choices": [
+    "0°C",
+    "32°C",
+    "-10°C",
+    "100°C"
+   ],
+   "answer": 0,
+   "explanation": "Water freezes at 0°C, which is 32°F.",
+   "source": "NIST; standard reference"
+  },
+  {
+   "id": "gen-sound-vacuum",
+   "category": "Science",
+   "question": "Can sound travel through the vacuum of space?",
+   "choices": [
+    "No, it needs air or another material",
+    "Yes, faster than on Earth",
+    "Yes, but slower",
+    "Only low sounds"
+   ],
+   "answer": 0,
+   "explanation": "Sound is a vibration that travels through matter. Empty space has nothing to carry it.",
+   "source": "NASA"
+  },
+  {
+   "id": "gen-newton-gravity",
+   "category": "Science",
+   "question": "Who described the law of universal gravitation in 1687?",
+   "choices": [
+    "Isaac Newton",
+    "Albert Einstein",
+    "Galileo Galilei",
+    "Nikola Tesla"
+   ],
+   "answer": 0,
+   "explanation": "Newton published it in the Principia in 1687.",
+   "source": "Newton, Principia (1687)"
+  },
+  {
+   "id": "gen-einstein-relativity",
+   "category": "Science",
+   "question": "Which scientist is famous for the theory of relativity?",
+   "choices": [
+    "Albert Einstein",
+    "Isaac Newton",
+    "Marie Curie",
+    "Stephen Hawking"
+   ],
+   "answer": 0,
+   "explanation": "Einstein published special relativity in 1905 and general relativity in 1915.",
+   "source": "Einstein papers (1905, 1915)"
+  },
+  {
+   "id": "gen-curie-nobel",
+   "category": "Science",
+   "question": "Who was the first person to win Nobel Prizes in two different sciences?",
+   "choices": [
+    "Marie Curie",
+    "Albert Einstein",
+    "Linus Pauling",
+    "Niels Bohr"
+   ],
+   "answer": 0,
+   "explanation": "Marie Curie won Physics in 1903 and Chemistry in 1911.",
+   "source": "nobelprize.org"
+  },
+  {
+   "id": "gen-diamond-carbon",
+   "category": "Science",
+   "question": "Diamonds are made of which element?",
+   "choices": [
+    "Carbon",
+    "Silicon",
+    "Quartz",
+    "Calcium"
+   ],
+   "answer": 0,
+   "explanation": "Diamond and graphite (pencil lead) are both pure carbon, just arranged differently.",
+   "source": "Geology basics"
+  },
+  {
+   "id": "gen-largest-ocean",
+   "category": "Geography",
+   "question": "What's the largest ocean on Earth?",
+   "choices": [
+    "Pacific",
+    "Atlantic",
+    "Indian",
+    "Arctic"
+   ],
+   "answer": 0,
+   "explanation": "The Pacific covers about a third of Earth's surface, more than all the land combined.",
+   "source": "NOAA"
+  },
+  {
+   "id": "gen-longest-river",
+   "category": "Geography",
+   "question": "Which river is usually listed as the longest in the world?",
+   "choices": [
+    "The Nile",
+    "The Amazon",
+    "The Mississippi",
+    "The Yangtze"
+   ],
+   "answer": 0,
+   "explanation": "The Nile is usually listed first at about 4,130 miles, though some measurements put the Amazon close or ahead.",
+   "source": "Encyclopaedia Britannica"
+  },
+  {
+   "id": "gen-tallest-mountain",
+   "category": "Geography",
+   "question": "What's the tallest mountain above sea level?",
+   "choices": [
+    "Mount Everest",
+    "K2",
+    "Denali",
+    "Kilimanjaro"
+   ],
+   "answer": 0,
+   "explanation": "Everest stands about 29,032 feet above sea level, on the Nepal-China border.",
+   "source": "National Geographic (2020 survey)"
+  },
+  {
+   "id": "gen-largest-desert-hot",
+   "category": "Geography",
+   "question": "What's the largest hot desert in the world?",
+   "choices": [
+    "Sahara",
+    "Gobi",
+    "Mojave",
+    "Kalahari"
+   ],
+   "answer": 0,
+   "explanation": "The Sahara is the largest hot desert. Antarctica is the largest desert overall, a cold one.",
+   "source": "National Geographic"
+  },
+  {
+   "id": "gen-continents",
+   "category": "Geography",
+   "question": "How many continents are there in the usual count taught in the US?",
+   "choices": [
+    "7",
+    "5",
+    "6",
+    "8"
+   ],
+   "answer": 0,
+   "explanation": "Africa, Antarctica, Asia, Australia, Europe, North America and South America.",
+   "source": "National Geographic"
+  },
+  {
+   "id": "gen-smallest-country",
+   "category": "Geography",
+   "question": "What's the smallest country in the world?",
+   "choices": [
+    "Vatican City",
+    "Monaco",
+    "San Marino",
+    "Liechtenstein"
+   ],
+   "answer": 0,
+   "explanation": "Vatican City is about 0.17 square miles, inside Rome.",
+   "source": "CIA World Factbook"
+  },
+  {
+   "id": "gen-largest-country",
+   "category": "Geography",
+   "question": "What's the largest country by area?",
+   "choices": [
+    "Russia",
+    "Canada",
+    "China",
+    "United States"
+   ],
+   "answer": 0,
+   "explanation": "Russia covers about 6.6 million square miles, nearly twice Canada.",
+   "source": "CIA World Factbook"
+  },
+  {
+   "id": "gen-australia-capital",
+   "category": "Geography",
+   "question": "What's the capital of Australia?",
+   "choices": [
+    "Canberra",
+    "Sydney",
+    "Melbourne",
+    "Perth"
+   ],
+   "answer": 0,
+   "explanation": "Canberra was built as a compromise between rivals Sydney and Melbourne.",
+   "source": "Australian Government"
+  },
+  {
+   "id": "gen-canada-capital",
+   "category": "Geography",
+   "question": "What's the capital of Canada?",
+   "choices": [
+    "Ottawa",
+    "Toronto",
+    "Vancouver",
+    "Montreal"
+   ],
+   "answer": 0,
+   "explanation": "Ottawa, in Ontario, has been Canada's capital since before 1867.",
+   "source": "Government of Canada"
+  },
+  {
+   "id": "gen-japan-capital",
+   "category": "Geography",
+   "question": "What's the capital of Japan?",
+   "choices": [
+    "Tokyo",
+    "Kyoto",
+    "Osaka",
+    "Hiroshima"
+   ],
+   "answer": 0,
+   "explanation": "Tokyo became the capital in 1868. Kyoto was the old imperial capital.",
+   "source": "Government of Japan"
+  },
+  {
+   "id": "gen-brazil-capital",
+   "category": "Geography",
+   "question": "What's the capital of Brazil?",
+   "choices": [
+    "Brasília",
+    "Rio de Janeiro",
+    "São Paulo",
+    "Salvador"
+   ],
+   "answer": 0,
+   "explanation": "Brasília was built as the new capital and opened in 1960.",
+   "source": "Government of Brazil"
+  },
+  {
+   "id": "gen-egypt-pyramids",
+   "category": "Geography",
+   "question": "The Great Pyramid of Giza is in which country?",
+   "choices": [
+    "Egypt",
+    "Mexico",
+    "Sudan",
+    "Peru"
+   ],
+   "answer": 0,
+   "explanation": "It's the oldest of the Seven Wonders of the Ancient World and the only one still standing.",
+   "source": "UNESCO World Heritage"
+  },
+  {
+   "id": "gen-equator-country",
+   "category": "Geography",
+   "question": "Which of these countries does the equator pass through?",
+   "choices": [
+    "Ecuador",
+    "Mexico",
+    "Egypt",
+    "India"
+   ],
+   "answer": 0,
+   "explanation": "Ecuador is even named after it: ecuador is Spanish for equator.",
+   "source": "National Geographic"
+  },
+  {
+   "id": "gen-great-lakes",
+   "category": "Geography",
+   "question": "How many Great Lakes are there?",
+   "choices": [
+    "5",
+    "3",
+    "7",
+    "4"
+   ],
+   "answer": 0,
+   "explanation": "Superior, Michigan, Huron, Erie and Ontario. A trick to remember them: HOMES.",
+   "source": "NOAA Great Lakes"
+  },
+  {
+   "id": "gen-largest-lake-area",
+   "category": "Geography",
+   "question": "Which is the largest freshwater lake by surface area?",
+   "choices": [
+    "Lake Superior",
+    "Lake Victoria",
+    "Lake Baikal",
+    "Lake Michigan"
+   ],
+   "answer": 0,
+   "explanation": "Lake Superior has the most surface area. Lake Baikal holds the most water by volume.",
+   "source": "NOAA Great Lakes"
+  },
+  {
+   "id": "gen-mount-kilimanjaro",
+   "category": "Geography",
+   "question": "Mount Kilimanjaro, Africa's tallest mountain, is in which country?",
+   "choices": [
+    "Tanzania",
+    "Kenya",
+    "South Africa",
+    "Ethiopia"
+   ],
+   "answer": 0,
+   "explanation": "Kilimanjaro is in northern Tanzania, near the Kenya border.",
+   "source": "UNESCO World Heritage"
+  },
+  {
+   "id": "gen-amazon-country",
+   "category": "Geography",
+   "question": "Most of the Amazon rainforest is in which country?",
+   "choices": [
+    "Brazil",
+    "Peru",
+    "Colombia",
+    "Venezuela"
+   ],
+   "answer": 0,
+   "explanation": "About 60% of the Amazon is in Brazil.",
+   "source": "WWF"
+  },
+  {
+   "id": "gen-uk-countries",
+   "category": "Geography",
+   "question": "Which of these is NOT part of the United Kingdom?",
+   "choices": [
+    "Ireland (the Republic)",
+    "Scotland",
+    "Wales",
+    "Northern Ireland"
+   ],
+   "answer": 0,
+   "explanation": "The UK is England, Scotland, Wales and Northern Ireland. The Republic of Ireland is its own country.",
+   "source": "UK Government"
+  },
+  {
+   "id": "gen-declaration-year",
+   "category": "History",
+   "question": "In what year was the Declaration of Independence adopted?",
+   "choices": [
+    "1776",
+    "1787",
+    "1492",
+    "1812"
+   ],
+   "answer": 0,
+   "explanation": "Congress adopted it on July 4, 1776.",
+   "source": "National Archives"
+  },
+  {
+   "id": "gen-constitution-year",
+   "category": "History",
+   "question": "In what year was the US Constitution signed?",
+   "choices": [
+    "1787",
+    "1776",
+    "1791",
+    "1803"
+   ],
+   "answer": 0,
+   "explanation": "It was signed on September 17, 1787, in Philadelphia.",
+   "source": "National Archives"
+  },
+  {
+   "id": "gen-first-president",
+   "category": "History",
+   "question": "Who was the first President of the United States?",
+   "choices": [
+    "George Washington",
+    "John Adams",
+    "Thomas Jefferson",
+    "Benjamin Franklin"
+   ],
+   "answer": 0,
+   "explanation": "Washington took office in 1789 and served two terms.",
+   "source": "whitehouse.gov"
+  },
+  {
+   "id": "gen-lincoln-number",
+   "category": "History",
+   "question": "Abraham Lincoln was which number President?",
+   "choices": [
+    "16th",
+    "12th",
+    "20th",
+    "3rd"
+   ],
+   "answer": 0,
+   "explanation": "Lincoln was the 16th President, from 1861 until his assassination in 1865.",
+   "source": "whitehouse.gov"
+  },
+  {
+   "id": "gen-columbus-year",
+   "category": "History",
+   "question": "In what year did Columbus first reach the Americas?",
+   "choices": [
+    "1492",
+    "1607",
+    "1521",
+    "1776"
+   ],
+   "answer": 0,
+   "explanation": "His first voyage landed in the Bahamas in October 1492.",
+   "source": "Library of Congress"
+  },
+  {
+   "id": "gen-wright-brothers",
+   "category": "History",
+   "question": "Where did the Wright brothers make the first powered airplane flight in 1903?",
+   "choices": [
+    "Kitty Hawk, North Carolina",
+    "Dayton, Ohio",
+    "Cape Canaveral, Florida",
+    "Detroit, Michigan"
+   ],
+   "answer": 0,
+   "explanation": "The first flight on December 17, 1903 lasted 12 seconds, near Kitty Hawk at Kill Devil Hills.",
+   "source": "National Park Service: Wright Brothers"
+  },
+  {
+   "id": "gen-ww2-end",
+   "category": "History",
+   "question": "In what year did World War II end?",
+   "choices": [
+    "1945",
+    "1918",
+    "1941",
+    "1950"
+   ],
+   "answer": 0,
+   "explanation": "Germany surrendered in May 1945 and Japan in September 1945.",
+   "source": "National WWII Museum"
+  },
+  {
+   "id": "gen-ww1-start",
+   "category": "History",
+   "question": "In what year did World War I begin?",
+   "choices": [
+    "1914",
+    "1918",
+    "1939",
+    "1905"
+   ],
+   "answer": 0,
+   "explanation": "It began in 1914 and ended with the armistice of November 11, 1918.",
+   "source": "Imperial War Museums"
+  },
+  {
+   "id": "gen-berlin-wall",
+   "category": "History",
+   "question": "In what year did the Berlin Wall fall?",
+   "choices": [
+    "1989",
+    "1961",
+    "1991",
+    "1975"
+   ],
+   "answer": 0,
+   "explanation": "The wall opened on November 9, 1989. Germany reunified in 1990.",
+   "source": "German Federal Government"
+  },
+  {
+   "id": "gen-titanic",
+   "category": "History",
+   "question": "In what year did the Titanic sink?",
+   "choices": [
+    "1912",
+    "1905",
+    "1921",
+    "1898"
+   ],
+   "answer": 0,
+   "explanation": "It hit an iceberg on its first voyage and sank on April 15, 1912.",
+   "source": "Encyclopaedia Britannica"
+  },
+  {
+   "id": "gen-printing-press",
+   "category": "History",
+   "question": "Who is credited with the movable-type printing press in Europe around 1440?",
+   "choices": [
+    "Johannes Gutenberg",
+    "Leonardo da Vinci",
+    "Martin Luther",
+    "Galileo"
+   ],
+   "answer": 0,
+   "explanation": "Gutenberg's press made books cheap enough to spread widely.",
+   "source": "Encyclopaedia Britannica"
+  },
+  {
+   "id": "gen-magna-carta",
+   "category": "History",
+   "question": "The Magna Carta was signed in which country?",
+   "choices": [
+    "England",
+    "France",
+    "Italy",
+    "Spain"
+   ],
+   "answer": 0,
+   "explanation": "King John agreed to it in 1215. It limited the king's power.",
+   "source": "British Library"
+  },
+  {
+   "id": "gen-rome-colosseum",
+   "category": "History",
+   "question": "The Colosseum is in which city?",
+   "choices": [
+    "Rome",
+    "Athens",
+    "Istanbul",
+    "Paris"
+   ],
+   "answer": 0,
+   "explanation": "It opened in AD 80 and held about 50,000 people.",
+   "source": "UNESCO World Heritage"
+  },
+  {
+   "id": "gen-civil-rights-1964",
+   "category": "History",
+   "question": "In what year did the Civil Rights Act become law?",
+   "choices": [
+    "1964",
+    "1954",
+    "1968",
+    "1972"
+   ],
+   "answer": 0,
+   "explanation": "President Lyndon Johnson signed it on July 2, 1964.",
+   "source": "National Archives"
+  },
+  {
+   "id": "gen-alamo-state",
+   "category": "History",
+   "question": "The Alamo is in which state?",
+   "choices": [
+    "Texas",
+    "New Mexico",
+    "Arizona",
+    "California"
+   ],
+   "answer": 0,
+   "explanation": "The 1836 battle happened at the mission in San Antonio, Texas.",
+   "source": "National Park Service"
+  },
+  {
+   "id": "gen-pearl-harbor",
+   "category": "History",
+   "question": "Pearl Harbor was attacked on December 7 of which year?",
+   "choices": [
+    "1941",
+    "1939",
+    "1944",
+    "1917"
+   ],
+   "answer": 0,
+   "explanation": "The attack brought the US into World War II.",
+   "source": "National Park Service: Pearl Harbor"
+  },
+  {
+   "id": "gen-states-count",
+   "category": "United States",
+   "question": "How many states are in the USA?",
+   "choices": [
+    "50",
+    "48",
+    "52",
+    "51"
+   ],
+   "answer": 0,
+   "explanation": "Alaska and Hawaii became the 49th and 50th states in 1959.",
+   "source": "usa.gov"
+  },
+  {
+   "id": "gen-stars-flag",
+   "category": "United States",
+   "question": "How many stars are on the US flag?",
+   "choices": [
+    "50",
+    "13",
+    "48",
+    "51"
+   ],
+   "answer": 0,
+   "explanation": "One star for each state. The 13 stripes stand for the original colonies.",
+   "source": "usa.gov"
+  },
+  {
+   "id": "gen-florida-capital",
+   "category": "United States",
+   "question": "What's the capital of Florida?",
+   "choices": [
+    "Tallahassee",
+    "Miami",
+    "Orlando",
+    "Tampa"
+   ],
+   "answer": 0,
+   "explanation": "Tallahassee has been the capital since 1824.",
+   "source": "myflorida.com"
+  },
+  {
+   "id": "gen-texas-capital",
+   "category": "United States",
+   "question": "What's the capital of Texas?",
+   "choices": [
+    "Austin",
+    "Houston",
+    "Dallas",
+    "San Antonio"
+   ],
+   "answer": 0,
+   "explanation": "Austin is the capital. Houston is the largest city.",
+   "source": "texas.gov"
+  },
+  {
+   "id": "gen-california-capital",
+   "category": "United States",
+   "question": "What's the capital of California?",
+   "choices": [
+    "Sacramento",
+    "Los Angeles",
+    "San Francisco",
+    "San Diego"
+   ],
+   "answer": 0,
+   "explanation": "Sacramento became the permanent capital in 1854.",
+   "source": "ca.gov"
+  },
+  {
+   "id": "gen-largest-state",
+   "category": "United States",
+   "question": "What's the largest US state by area?",
+   "choices": [
+    "Alaska",
+    "Texas",
+    "California",
+    "Montana"
+   ],
+   "answer": 0,
+   "explanation": "Alaska is more than twice the size of Texas.",
+   "source": "US Census Bureau"
+  },
+  {
+   "id": "gen-smallest-state",
+   "category": "United States",
+   "question": "What's the smallest US state by area?",
+   "choices": [
+    "Rhode Island",
+    "Delaware",
+    "Connecticut",
+    "Hawaii"
+   ],
+   "answer": 0,
+   "explanation": "Rhode Island is about 1,500 square miles.",
+   "source": "US Census Bureau"
+  },
+  {
+   "id": "gen-florida-nickname",
+   "category": "United States",
+   "question": "What's Florida's state nickname?",
+   "choices": [
+    "The Sunshine State",
+    "The Golden State",
+    "The Lone Star State",
+    "The Peach State"
+   ],
+   "answer": 0,
+   "explanation": "Florida adopted 'Sunshine State' in 1970. Golden is California, Lone Star is Texas, Peach is Georgia.",
+   "source": "myflorida.com"
+  },
+  {
+   "id": "gen-statue-liberty",
+   "category": "United States",
+   "question": "Which country gave the Statue of Liberty to the US?",
+   "choices": [
+    "France",
+    "England",
+    "Spain",
+    "Italy"
+   ],
+   "answer": 0,
+   "explanation": "France gave it as a gift of friendship. It was dedicated in 1886.",
+   "source": "National Park Service"
+  },
+  {
+   "id": "gen-senators",
+   "category": "United States",
+   "question": "How many US senators does each state get?",
+   "choices": [
+    "2",
+    "1",
+    "Depends on population",
+    "4"
+   ],
+   "answer": 0,
+   "explanation": "Every state gets two senators. House seats depend on population.",
+   "source": "senate.gov"
+  },
+  {
+   "id": "gen-house-seats",
+   "category": "United States",
+   "question": "How many voting members are in the US House of Representatives?",
+   "choices": [
+    "435",
+    "100",
+    "538",
+    "50"
+   ],
+   "answer": 0,
+   "explanation": "The number has been 435 since 1913, except briefly after Alaska and Hawaii joined.",
+   "source": "house.gov"
+  },
+  {
+   "id": "gen-electoral-votes",
+   "category": "United States",
+   "question": "How many electoral votes does it take to win the presidency?",
+   "choices": [
+    "270",
+    "218",
+    "300",
+    "538"
+   ],
+   "answer": 0,
+   "explanation": "There are 538 electoral votes, and a majority is 270.",
+   "source": "National Archives"
+  },
+  {
+   "id": "gen-mount-rushmore",
+   "category": "United States",
+   "question": "Mount Rushmore is in which state?",
+   "choices": [
+    "South Dakota",
+    "Wyoming",
+    "Montana",
+    "North Dakota"
+   ],
+   "answer": 0,
+   "explanation": "It's in the Black Hills. The faces are Washington, Jefferson, Theodore Roosevelt and Lincoln.",
+   "source": "National Park Service"
+  },
+  {
+   "id": "gen-yellowstone",
+   "category": "United States",
+   "question": "Yellowstone, the first US national park, opened in which year?",
+   "choices": [
+    "1872",
+    "1916",
+    "1901",
+    "1850"
+   ],
+   "answer": 0,
+   "explanation": "Congress created it in 1872. It sits mostly in Wyoming.",
+   "source": "National Park Service"
+  },
+  {
+   "id": "gen-grand-canyon-state",
+   "category": "United States",
+   "question": "The Grand Canyon is in which state?",
+   "choices": [
+    "Arizona",
+    "Utah",
+    "Nevada",
+    "Colorado"
+   ],
+   "answer": 0,
+   "explanation": "The Colorado River carved it over millions of years.",
+   "source": "National Park Service"
+  },
+  {
+   "id": "gen-mississippi-mouth",
+   "category": "United States",
+   "question": "The Mississippi River empties into which body of water?",
+   "choices": [
+    "Gulf of Mexico",
+    "Atlantic Ocean",
+    "Great Lakes",
+    "Pacific Ocean"
+   ],
+   "answer": 0,
+   "explanation": "It flows south and empties into the Gulf below New Orleans.",
+   "source": "National Park Service"
+  },
+  {
+   "id": "gen-fastest-land",
+   "category": "Nature",
+   "question": "What's the fastest land animal?",
+   "choices": [
+    "Cheetah",
+    "Lion",
+    "Pronghorn",
+    "Greyhound"
+   ],
+   "answer": 0,
+   "explanation": "Cheetahs hit about 60 to 70 mph in short bursts.",
+   "source": "Smithsonian's National Zoo"
+  },
+  {
+   "id": "gen-largest-animal",
+   "category": "Nature",
+   "question": "What's the largest animal ever known to have lived?",
+   "choices": [
+    "Blue whale",
+    "African elephant",
+    "Megalodon",
+    "Brachiosaurus"
+   ],
+   "answer": 0,
+   "explanation": "Blue whales can reach about 100 feet long and 200 tons.",
+   "source": "NOAA Fisheries"
+  },
+  {
+   "id": "gen-spider-legs",
+   "category": "Nature",
+   "question": "How many legs does a spider have?",
+   "choices": [
+    "8",
+    "6",
+    "10",
+    "12"
+   ],
+   "answer": 0,
+   "explanation": "Spiders have 8 legs. Insects have 6.",
+   "source": "Smithsonian"
+  },
+  {
+   "id": "gen-insect-legs",
+   "category": "Nature",
+   "question": "How many legs does an insect have?",
+   "choices": [
+    "6",
+    "8",
+    "4",
+    "10"
+   ],
+   "answer": 0,
+   "explanation": "Every adult insect has 6 legs and 3 body parts.",
+   "source": "Smithsonian"
+  },
+  {
+   "id": "gen-mammal-fly",
+   "category": "Nature",
+   "question": "Which mammal can truly fly?",
+   "choices": [
+    "Bat",
+    "Flying squirrel",
+    "Sugar glider",
+    "Flying lemur"
+   ],
+   "answer": 0,
+   "explanation": "Bats are the only mammals that truly fly. The others glide.",
+   "source": "US Fish and Wildlife Service"
+  },
+  {
+   "id": "gen-florida-gator",
+   "category": "Nature",
+   "question": "Florida is home to both alligators and which other wild reptile?",
+   "choices": [
+    "Crocodiles",
+    "Komodo dragons",
+    "Gila monsters",
+    "Iguanas only"
+   ],
+   "answer": 0,
+   "explanation": "South Florida is the only place in the world where wild alligators and crocodiles live side by side.",
+   "source": "Florida Fish and Wildlife Conservation Commission"
+  },
+  {
+   "id": "gen-octopus-hearts",
+   "category": "Nature",
+   "question": "How many hearts does an octopus have?",
+   "choices": [
+    "3",
+    "1",
+    "2",
+    "8"
+   ],
+   "answer": 0,
+   "explanation": "Two pump blood through the gills and one pumps it to the rest of the body.",
+   "source": "Smithsonian Ocean"
+  },
+  {
+   "id": "gen-bee-honey",
+   "category": "Nature",
+   "question": "Which insect makes honey?",
+   "choices": [
+    "Honeybee",
+    "Wasp",
+    "Hornet",
+    "Ant"
+   ],
+   "answer": 0,
+   "explanation": "Honeybees turn flower nectar into honey and store it in wax comb.",
+   "source": "USDA"
+  },
+  {
+   "id": "gen-panda-diet",
+   "category": "Nature",
+   "question": "What do giant pandas eat most of the time?",
+   "choices": [
+    "Bamboo",
+    "Fish",
+    "Fruit",
+    "Insects"
+   ],
+   "answer": 0,
+   "explanation": "Bamboo makes up about 99% of a giant panda's diet.",
+   "source": "Smithsonian's National Zoo"
+  },
+  {
+   "id": "gen-tallest-animal",
+   "category": "Nature",
+   "question": "What's the tallest animal?",
+   "choices": [
+    "Giraffe",
+    "Elephant",
+    "Moose",
+    "Ostrich"
+   ],
+   "answer": 0,
+   "explanation": "Giraffes can stand up to about 18 feet tall.",
+   "source": "Smithsonian's National Zoo"
+  },
+  {
+   "id": "gen-tree-rings",
+   "category": "Nature",
+   "question": "What does one ring in a tree trunk usually show?",
+   "choices": [
+    "One year of growth",
+    "One month",
+    "Ten years",
+    "One storm"
+   ],
+   "answer": 0,
+   "explanation": "Trees in seasonal climates add one ring a year, so counting them gives the age.",
+   "source": "USDA Forest Service"
+  },
+  {
+   "id": "gen-pi",
+   "category": "Math",
+   "question": "What is the value of pi to two decimal places?",
+   "choices": [
+    "3.14",
+    "3.41",
+    "2.71",
+    "1.61"
+   ],
+   "answer": 0,
+   "explanation": "Pi is about 3.14159. 2.71 is e and 1.61 is the golden ratio.",
+   "source": "Math basics"
+  },
+  {
+   "id": "gen-prime-2",
+   "category": "Math",
+   "question": "What's the only even prime number?",
+   "choices": [
+    "2",
+    "4",
+    "0",
+    "6"
+   ],
+   "answer": 0,
+   "explanation": "Every other even number divides by 2, so 2 is the only even prime.",
+   "source": "Math basics"
+  },
+  {
+   "id": "gen-triangle-angles",
+   "category": "Math",
+   "question": "The angles inside a triangle add up to how many degrees?",
+   "choices": [
+    "180",
+    "360",
+    "90",
+    "270"
+   ],
+   "answer": 0,
+   "explanation": "Always 180 degrees on a flat surface.",
+   "source": "Math basics"
+  },
+  {
+   "id": "gen-dozen",
+   "category": "Math",
+   "question": "How many items are in a baker's dozen?",
+   "choices": [
+    "13",
+    "12",
+    "11",
+    "14"
+   ],
+   "answer": 0,
+   "explanation": "Bakers added an extra one so they'd never be accused of shorting a customer.",
+   "source": "Common usage"
+  },
+  {
+   "id": "gen-roman-x",
+   "category": "Math",
+   "question": "What number is X in Roman numerals?",
+   "choices": [
+    "10",
+    "5",
+    "50",
+    "100"
+   ],
+   "answer": 0,
+   "explanation": "I = 1, V = 5, X = 10, L = 50, C = 100.",
+   "source": "Math basics"
+  },
+  {
+   "id": "gen-hexagon-sides",
+   "category": "Math",
+   "question": "How many sides does a hexagon have?",
+   "choices": [
+    "6",
+    "5",
+    "8",
+    "7"
+   ],
+   "answer": 0,
+   "explanation": "Hexa means six. A pentagon has 5 and an octagon has 8.",
+   "source": "Math basics"
+  },
+  {
+   "id": "gen-compound-interest",
+   "category": "Math",
+   "question": "Albert Einstein is often (likely wrongly) quoted calling what the eighth wonder of the world?",
+   "choices": [
+    "Compound interest",
+    "The internet",
+    "Gold",
+    "The pyramids"
+   ],
+   "answer": 0,
+   "explanation": "The quote is widely shared but there's no solid proof Einstein said it. Compound interest is still powerful.",
+   "source": "Quote Investigator"
+  },
+  {
+   "id": "gen-mile-feet",
+   "category": "Math",
+   "question": "How many feet are in a mile?",
+   "choices": [
+    "5,280",
+    "1,000",
+    "3,280",
+    "5,000"
+   ],
+   "answer": 0,
+   "explanation": "A mile is 5,280 feet, or about 1.6 kilometers.",
+   "source": "NIST"
+  },
+  {
+   "id": "gen-gold-troy",
+   "category": "Math",
+   "question": "Precious metals like gold and silver are weighed in which unit?",
+   "choices": [
+    "Troy ounces",
+    "Regular ounces",
+    "Carats",
+    "Grams only"
+   ],
+   "answer": 0,
+   "explanation": "A troy ounce is about 31.1 grams, a bit heavier than a regular 28.35-gram ounce.",
+   "source": "US Mint"
+  },
+  {
+   "id": "gen-shakespeare-romeo",
+   "category": "Arts & words",
+   "question": "Who wrote Romeo and Juliet?",
+   "choices": [
+    "William Shakespeare",
+    "Charles Dickens",
+    "Mark Twain",
+    "Homer"
+   ],
+   "answer": 0,
+   "explanation": "Shakespeare wrote it in the 1590s.",
+   "source": "Folger Shakespeare Library"
+  },
+  {
+   "id": "gen-mona-lisa",
+   "category": "Arts & words",
+   "question": "Who painted the Mona Lisa?",
+   "choices": [
+    "Leonardo da Vinci",
+    "Michelangelo",
+    "Vincent van Gogh",
+    "Pablo Picasso"
+   ],
+   "answer": 0,
+   "explanation": "Da Vinci began it around 1503. It hangs in the Louvre in Paris.",
+   "source": "Musée du Louvre"
+  },
+  {
+   "id": "gen-sistine-chapel",
+   "category": "Arts & words",
+   "question": "Who painted the ceiling of the Sistine Chapel?",
+   "choices": [
+    "Michelangelo",
+    "Raphael",
+    "Leonardo da Vinci",
+    "Donatello"
+   ],
+   "answer": 0,
+   "explanation": "Michelangelo painted it between 1508 and 1512.",
+   "source": "Vatican Museums"
+  },
+  {
+   "id": "gen-starry-night",
+   "category": "Arts & words",
+   "question": "Who painted The Starry Night?",
+   "choices": [
+    "Vincent van Gogh",
+    "Claude Monet",
+    "Salvador Dalí",
+    "Rembrandt"
+   ],
+   "answer": 0,
+   "explanation": "Van Gogh painted it in 1889. It's at the Museum of Modern Art in New York.",
+   "source": "MoMA"
+  },
+  {
+   "id": "gen-tom-sawyer",
+   "category": "Arts & words",
+   "question": "Who wrote The Adventures of Tom Sawyer?",
+   "choices": [
+    "Mark Twain",
+    "Ernest Hemingway",
+    "Jack London",
+    "Edgar Allan Poe"
+   ],
+   "answer": 0,
+   "explanation": "Mark Twain was the pen name of Samuel Clemens. The book came out in 1876.",
+   "source": "Library of Congress"
+  },
+  {
+   "id": "gen-piano-keys",
+   "category": "Arts & words",
+   "question": "How many keys are on a standard piano?",
+   "choices": [
+    "88",
+    "76",
+    "100",
+    "64"
+   ],
+   "answer": 0,
+   "explanation": "52 white keys and 36 black keys.",
+   "source": "Steinway & Sons"
+  },
+  {
+   "id": "gen-language-most-native",
+   "category": "Arts & words",
+   "question": "Which language has the most native speakers?",
+   "choices": [
+    "Mandarin Chinese",
+    "English",
+    "Spanish",
+    "Hindi"
+   ],
+   "answer": 0,
+   "explanation": "Mandarin has the most native speakers. English has the most total speakers when second-language speakers count.",
+   "source": "Ethnologue"
+  },
+  {
+   "id": "gen-guitar-strings",
+   "category": "Arts & words",
+   "question": "How many strings does a standard guitar have?",
+   "choices": [
+    "6",
+    "4",
+    "5",
+    "12"
+   ],
+   "answer": 0,
+   "explanation": "Standard guitars have 6 strings. Bass guitars usually have 4.",
+   "source": "Music basics"
+  },
+  {
+   "id": "gen-morse-sos",
+   "category": "Arts & words",
+   "question": "In Morse code, SOS is which pattern?",
+   "choices": [
+    "... --- ...",
+    "--- ... ---",
+    ".-.- .-.-",
+    "-.- -.-"
+   ],
+   "answer": 0,
+   "explanation": "Three short, three long, three short. It was picked because it's easy to send and recognize.",
+   "source": "ITU radio regulations; Genius Bot radio guide"
+  },
+  {
+   "id": "gen-olympic-rings",
+   "category": "Arts & words",
+   "question": "How many rings are on the Olympic flag?",
+   "choices": [
+    "5",
+    "4",
+    "6",
+    "7"
+   ],
+   "answer": 0,
+   "explanation": "The five rings stand for the united continents taking part.",
+   "source": "olympics.com"
+  }
+ ]
+}

@@ -326,6 +326,19 @@ bot message that pings, and it pings only that member. With Discord's Rules Scre
 accepts the rules. It needs **Server Members Intent** in the Developer Portal; turn that on first, or Discord
 refuses the login (the bot then exits with a message saying which switch to flip).
 
+**General trivia.** A second daily game (default 7:00 PM, same time zone) in `#general-trivia`, with 106 everyday
+questions in `general_trivia_questions.json` (science, geography, history, US, nature, math, arts and words), each
+with an explanation and a source. It has its own leaderboard and stats: `/trivia-leaderboard game:General`,
+`/trivia-stats game:General`, `/trivia-post game:General`. XRP trivia stays the default for all three commands.
+Scores from before this update stay on the XRP board.
+
+**Moving titles (general trivia).** 🧠 Genius goes to 1st place, 🎓 Savant to 2nd, 💡 Smart to 3rd, and 🏅
+Participation Trophy to everyone else who has played. Each has a matching role. Titles update every time a new
+general question posts (so nobody learns the answer early from a role change): whoever passed someone takes the
+title and its role, and the other player gets their new spot. A tie keeps the current holder. They follow the
+all-time board by default; `GENERAL_TRIVIA_TITLES_PERIOD=month` makes it a fresh race each month. The new question
+post lists the top 3 and marks new holders.
+
 **Achievement badges.** Earned by taking part and shown with `/badges` and next to names on the trivia leaderboard:
 
 | Badge | How to earn it |
