@@ -319,6 +319,21 @@ class TriviaStore:
             return AnswerResult("already")
         return AnswerResult("recorded", correct=correct, points=points, first=first)
 
+    def reset_answer(self, user_id: int, track: str = "xrp") -> Optional[dict]:
+        """Delete a member's answer on the game's open question so they can answer again.
+        Returns {"post": row, "choice": int, "points": int} for what was removed, or None if there was nothing."""
+        post = self.db.execute("SELECT * FROM posts WHERE closed = 0 AND track = ? ORDER BY id DESC LIMIT 1",
+                               (track,)).fetchone()
+        if post is None:
+            return None
+        row = self.db.execute("SELECT choice, points FROM answers WHERE post_id = ? AND user_id = ?",
+                              (post["id"], user_id)).fetchone()
+        if row is None:
+            return {"post": post, "choice": None, "points": 0}
+        self.db.execute("DELETE FROM answers WHERE post_id = ? AND user_id = ?", (post["id"], user_id))
+        self.db.commit()
+        return {"post": post, "choice": int(row["choice"]), "points": int(row["points"])}
+
     def post_stats(self, post_id: int) -> tuple[int, int]:
         row = self.db.execute("SELECT COUNT(*), COALESCE(SUM(correct), 0) FROM answers WHERE post_id = ?",
                               (post_id,)).fetchone()

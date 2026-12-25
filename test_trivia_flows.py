@@ -298,4 +298,42 @@ def test_every_new_command_is_registered():
     import bot as bot_module
     names = {c.name for c in bot_module.bot.tree.get_commands()}
     assert {"trivia-leaderboard", "trivia-stats", "trivia-post", "badges", "badge-give", "badge-take"} <= names
-    assert len(names) == 15
+    assert len(names) == 16
+
+
+def test_trivia_reset_clears_an_answer_so_it_can_be_redone(bot, monkeypatch):
+    channel = FakeChannel()
+    monkeypatch.setattr(bot.bot, "get_channel", lambda cid: channel if cid == channel.id else None)
+
+    async def go():
+        _fresh_lock(bot)
+        await bot.post_trivia_question(channel)
+        post = bot.trivia_store.get_post(1)
+        right = post["answer_index"]
+        await bot.handle_trivia_answer(FakeInteraction(user_id=6, message_id=post["message_id"]), (right + 1) % 4)
+
+        member = FakeInteraction(user_id=7)
+        await bot.trivia_reset.callback(member)
+        assert "Only moderators" in member.response.sent[0][0]
+
+        mod = FakeInteraction(user_id=6, mod=True)  # a mod resetting their own answer
+        await bot.trivia_reset.callback(mod)
+        text = mod.response.sent[0][0]
+        assert "Cleared your answer" in text and mod.response.sent[0][1]["ephemeral"]
+
+        again = FakeInteraction(user_id=6, message_id=post["message_id"])
+        await bot.handle_trivia_answer(again, right)
+        assert "Correct" in again.response.sent[0][0]
+        assert bot.trivia_store.user_stats(6)["points"] == 15  # first right answer after the reset
+
+        other = SimpleNamespace(id=6, mention="<@6>")
+        mod2 = FakeInteraction(user_id=1, mod=True)
+        await bot.trivia_reset.callback(mod2, other)
+        assert "took back 15 points" in mod2.response.sent[0][0] and "<@6>" in mod2.response.sent[0][0]
+        mod3 = FakeInteraction(user_id=1, mod=True)
+        await bot.trivia_reset.callback(mod3, other)
+        assert "Nothing to clear" in mod3.response.sent[0][0]
+        mod4 = FakeInteraction(user_id=1, mod=True)
+        await bot.trivia_reset.callback(mod4, other, SimpleNamespace(value="general"))
+        assert "no open General Trivia question" in mod4.response.sent[0][0]
+    run(go())

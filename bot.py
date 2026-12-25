@@ -2529,6 +2529,7 @@ def build_help_embed(include_mod: bool = False) -> discord.Embed:
             "`/genius-gaps`: recent questions Genius couldn't answer.\n"
             "`/genius-reload`: reload the guides after an update (also clears cached AI answers).\n"
             "`/trivia-post`: post a trivia question now (reveals the last one).\n"
+            "`/trivia-reset`: clear a member's answer on the open question so they can answer again.\n"
             "`/badge-give` / `/badge-take`: give or take back the Scam Hunter badge."
         ), inline=False)
     embed.set_footer(text="Tip: start with /academy if you just want to explore.")
@@ -3919,6 +3920,36 @@ async def trivia_stats(interaction: discord.Interaction, game: Optional[app_comm
         if held:
             t = badges.TITLE_BY_ID[held]
             text += f"\nTitle: {t.emoji} **{t.name}**"
+    await interaction.response.send_message(text, ephemeral=True)
+
+
+@bot.tree.command(name="trivia-reset", description="Mods: clear a member's answer on the open question so they can answer again")
+@app_commands.describe(member="Whose answer to clear (leave empty for your own)", game="XRP trivia (default) or general trivia")
+@app_commands.choices(game=GAME_CHOICES)
+async def trivia_reset(interaction: discord.Interaction, member: Optional[discord.Member] = None,
+                       game: Optional[app_commands.Choice[str]] = None):
+    if not can_manage_genius(interaction):
+        await interaction.response.send_message("Only moderators can reset trivia answers.", ephemeral=True)
+        return
+    if trivia_store is None:
+        await interaction.response.send_message("Trivia is switched off right now.", ephemeral=True)
+        return
+    track = game.value if game is not None else "xrp"
+    target = member or interaction.user
+    self_reset = target.id == interaction.user.id
+    who = "your" if self_reset else f"{target.mention}'s"
+    result = trivia_store.reset_answer(target.id, track)
+    if result is None:
+        text = f"There's no open {GAME_LABELS[track]} question right now."
+    elif result["choice"] is None:
+        text = (f"Nothing to clear: {'you have' if self_reset else target.mention + ' has'} no answer on "
+                f"{GAME_LABELS[track]} #{trivia_store.post_number(result['post'])} yet.")
+    else:
+        letter = trivia.LETTERS[result["choice"]]
+        lost = f" and took back {result['points']} points" if result["points"] else ""
+        text = (f"Cleared {who} answer (**{letter}**) on {GAME_LABELS[track]} #{trivia_store.post_number(result['post'])}{lost}. "
+                "They can tap a letter again.")
+    print(f"[TRIVIA] {interaction.user} reset {target}'s answer on {GAME_LABELS[track]}.")
     await interaction.response.send_message(text, ephemeral=True)
 
 
