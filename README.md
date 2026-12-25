@@ -77,6 +77,7 @@ All structured learning is accessed through `/academy`; direct questions use `/g
 | `/trivia-leaderboard period:` | Daily XRP trivia top 10, all time or this month (public reply) |
 | `/trivia-stats` | Your trivia points, rank, right answers and streak (private reply) |
 | `/trivia-post` | Moderators: post a trivia question now and reveal the last one |
+| `/trivia-reset member: game:` | Moderators: clear a member's answer (or your own) on the open question so they can answer again; points from that answer come off |
 | `/badges member:` | Achievement badges earned and how to earn the rest (private reply) |
 | `/badge-give` / `/badge-take` | Moderators: give or take back the Scam Hunter badge |
 | `/genius-reload` | Reload knowledge (also clears cached AI answers); requires Manage Server or the configured moderator role |

@@ -17,11 +17,11 @@
     "academy_guides": 17
   },
   "sha256": {
-    "bot.py": "2e393793992fd2ce2fe41c430d62e537bca9817ddda5cdd83277f560c9b511dc",
+    "bot.py": "036716f7bcd5ca5e9b3f870485f646812264e3c96d97ddb459eef378a3ef98ea",
     "security_monitor.py": "ea73708db880acbbd95b70cc0bf2644585dacd714d1519805f4a88942f720b78",
     "placement_test.py": "5216606cd5a363712633771ed74a59deb06851e8ead3d2fdd40beb96448d843b",
     "placement_tests.json": "241eb80eb62c380f95a81765392613a96c32bc6eaaa84b3889724e551d806759",
-    "trivia.py": "ec90831ddde1600c3466d07f4139abc391050299e96fda01cf1b1395bde63bde",
+    "trivia.py": "33f3db3def646662b066c2cd6a8d42e3a96beb5ce4a13db1e9a8519eabef3eb1",
     "opentdb.py": "b273ab1d04d16cb6ad5d17a2a83808f5b6673e3708a5c4bdc375214b1867afc8",
     "trivia_questions.json": "5ba604494f5794ae2fa771b2036e3ad26a58e903cab492f816a0bbfc90e6253f",
     "general_trivia_questions.json": "34f400cc715cc26788139c88cbe7646ce8c763d1a66b535b6877366a80c8572f",

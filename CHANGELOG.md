@@ -1,3 +1,8 @@
+## Part 2.8 — 2026-12-25: trivia answer reset
+
+- New mod command `/trivia-reset member: game:` clears a member's answer on the open question (leave `member`
+  empty for your own) so they can answer again. Points from that answer come off. Private reply. Tests added.
+
 ## Part 2.7 — 2026-12-23: general trivia, weekly and monthly boards, champions
 
 - **General trivia (new):** a second game in `#general-trivia`, 10 questions a day (every 90 minutes, 9:00 AM to

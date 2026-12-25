@@ -274,4 +274,4 @@ def test_badges_embed_shows_title(gbot):
 
 def test_every_command_still_registered():
     import bot as bot_module
-    assert len(bot_module.bot.tree.get_commands()) == 15
+    assert len(bot_module.bot.tree.get_commands()) == 16
